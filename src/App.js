@@ -13,6 +13,7 @@ import './assets/css/ui-polish.css';
 import './assets/css/shell-polish.css';
 import process from 'process';
 import { AuthProvider } from './contexts/AuthContext';
+import AppLock from './components/AppLock/AppLock';
 import { CallMinimizeProvider } from './contexts/CallMinimizeContext';
 import { WatchPipProvider } from './contexts/WatchPipContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -111,6 +112,7 @@ function App() {
             <Fragment>
               {/* <SimpleEmotionTest /> */}
               <Main />
+              <AppLock />
               <VoiceInputEnhancer />
               <VoiceHelp />
               {showDownloadModal && (

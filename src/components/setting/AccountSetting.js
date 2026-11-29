@@ -10,6 +10,13 @@ import {
   setUserInStorage,
 } from "../../utils/storageUtils";
 import { refuseIfCallBusy } from "../../utils/callSession";
+import {
+  confirmWithDeviceLock,
+  getAppLockEnabled,
+  isDeviceUnlockAvailable,
+  setAppLockEnabled,
+  subscribeAppLock,
+} from "../../utils/deviceUnlock";
 
 const getProfileEmail = (profile) => {
   const user = profile?.user;
@@ -160,8 +167,44 @@ const AccountSetting = () => {
     }
   }, [dispatch, myProfile]);
 
+  const toggleFaceCapture = useCallback(async () => {
+    if (showFaceCapture) {
+      setShowFaceCapture(false);
+      return;
+    }
+    if (await confirmWithDeviceLock(showErrorToast)) setShowFaceCapture(true);
+  }, [showFaceCapture]);
+
+  const [appLockOn, setAppLockOn] = useState(getAppLockEnabled);
+  const [appLockAvailable, setAppLockAvailable] = useState(false);
+  const [appLockBusy, setAppLockBusy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    isDeviceUnlockAvailable().then((value) => alive && setAppLockAvailable(value));
+    const unsubscribe = subscribeAppLock(setAppLockOn);
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const handleAppLockToggle = useCallback(async (e) => {
+    const next = e.target.checked;
+    if (appLockBusy) return;
+    setAppLockBusy(true);
+    try {
+      if (await confirmWithDeviceLock(showErrorToast)) {
+        setAppLockEnabled(next);
+        showSuccessToast(next ? "App lock is on" : "App lock is off");
+      }
+    } finally {
+      setAppLockBusy(false);
+    }
+  }, [appLockBusy]);
+
   const handleRemoveFace = useCallback(async () => {
     if (!window.confirm("Remove face login from this account?")) return;
+    if (!(await confirmWithDeviceLock(showErrorToast))) return;
     setIsRemovingFace(true);
     try {
       await api.post("auth/face/remove", {}, { skipAuthRefresh: true });
@@ -391,6 +434,8 @@ const AccountSetting = () => {
         }
       }
 
+      if (!(await confirmWithDeviceLock(showErrorToast))) return;
+
       setIsSaving(true);
 
       try {
@@ -448,6 +493,7 @@ const AccountSetting = () => {
       "Delete your account permanently? This cannot be undone.",
     );
     if (!confirmed) return;
+    if (!(await confirmWithDeviceLock(showErrorToast))) return;
 
     setIsDeleting(true);
     try {
@@ -494,12 +540,35 @@ const AccountSetting = () => {
         </p>
 
         <div className="mb-4 pb-4" style={{ borderBottom: "1px solid #e0e0e0" }}>
+          <h3 className="fs-4"><i className="fas fa-lock me-2"></i>Device Lock</h3>
+          <p className="text-muted small">
+            {appLockAvailable
+              ? "Changing your email, password or face login, and opening secure messages, ask for this device's lock (Windows Hello, Touch ID, fingerprint or PIN)."
+              : "This browser or device has no lock Connect can use (Windows Hello, Touch ID, fingerprint or PIN), so Connect works without it here."}
+          </p>
+          <div className="form-check form-switch">
+            <input
+              className="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="app-lock-toggle"
+              checked={appLockOn}
+              onChange={handleAppLockToggle}
+              disabled={!appLockAvailable || appLockBusy}
+            />
+            <label className="form-check-label" htmlFor="app-lock-toggle">
+              Lock Connect with this device's lock when it opens
+            </label>
+          </div>
+        </div>
+
+        <div className="mb-4 pb-4" style={{ borderBottom: "1px solid #e0e0e0" }}>
           <h3 className="fs-4"><i className="fas fa-user-shield me-2"></i>Face Login</h3>
           <p className="text-muted small">
             {isFaceRegistered ? "Face login is enabled for this account. Replace it any time with a new capture." : "Register your face to sign in without a password. Your face can only belong to one Connect account."}
           </p>
           <div className="d-flex flex-wrap gap-2 mt-3">
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowFaceCapture((value) => !value)} disabled={isRegisteringFace || isRemovingFace}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={toggleFaceCapture} disabled={isRegisteringFace || isRemovingFace}>
               <i className={`fas ${isFaceRegistered ? "fa-sync-alt" : "fa-user-plus"} me-2`}></i>
               {showFaceCapture ? "Close face camera" : isFaceRegistered ? "Improve face login" : "Register face login"}
             </button>

@@ -181,3 +181,38 @@ export const requireDeviceUnlock = () => {
   });
   return pending;
 };
+
+/**
+ * For sensitive actions: asks for the device lock and resolves whether the
+ * action may go ahead. A dismissed prompt resolves false quietly; any other
+ * failure is shown as a toast-style message through onError.
+ */
+export const confirmWithDeviceLock = async (onError) => {
+  try {
+    await requireDeviceUnlock();
+    return true;
+  } catch (error) {
+    if (error?.code !== "cancelled") {
+      onError?.(error?.message || "Couldn't verify it's you on this device");
+    }
+    return false;
+  }
+};
+
+// "Lock Connect with this device's lock" (Settings → Account). Kept in this
+// browser only: the device lock belongs to the device, not the account.
+const APP_LOCK_KEY = "connect.appLock.enabled";
+const appLockListeners = new Set();
+
+export const getAppLockEnabled = () => storage.get(APP_LOCK_KEY) === "1";
+
+export const setAppLockEnabled = (enabled) => {
+  if (enabled) storage.set(APP_LOCK_KEY, "1");
+  else storage.remove(APP_LOCK_KEY);
+  appLockListeners.forEach((listener) => listener(Boolean(enabled)));
+};
+
+export const subscribeAppLock = (listener) => {
+  appLockListeners.add(listener);
+  return () => appLockListeners.delete(listener);
+};
