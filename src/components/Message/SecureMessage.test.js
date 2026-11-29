@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import api from "../../api/api";
 import { showErrorToast } from "../../utils/toastUtils";
+import { requireDeviceUnlock } from "../../utils/deviceUnlock";
 import { SecureMessageBubble, secureStateOf } from "./SecureMessage";
 
 jest.mock("../../api/api", () => ({ __esModule: true, default: { post: jest.fn() } }));
 jest.mock("../../utils/toastUtils", () => ({ showErrorToast: jest.fn() }));
+jest.mock("../../utils/deviceUnlock", () => ({ requireDeviceUnlock: jest.fn(() => Promise.resolve(true)) }));
 
 const inOneHour = () => new Date(Date.now() + 3600 * 1000).toISOString();
 const sealed = (extra = {}) => ({
@@ -88,5 +90,27 @@ describe("SecureMessageBubble", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open secure message" }));
     await waitFor(() => expect(onStateChange).toHaveBeenCalledWith("m1", "opened", null));
     expect(showErrorToast).toHaveBeenCalledWith("Already opened");
+  });
+
+  it("asks for the device lock first and stays sealed when it is cancelled", async () => {
+    requireDeviceUnlock.mockRejectedValueOnce(Object.assign(new Error("Device unlock was cancelled"), { code: "cancelled" }));
+    render(<SecureMessageBubble msg={sealed()} isMine={false} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open secure message" }));
+    await waitFor(() => expect(requireDeviceUnlock).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Open secure message" })).not.toBeDisabled(),
+    );
+    expect(api.post).not.toHaveBeenCalled();
+    expect(showErrorToast).not.toHaveBeenCalled();
+  });
+
+  it("explains a failed device check without opening the message", async () => {
+    requireDeviceUnlock.mockRejectedValueOnce(Object.assign(new Error("Your device didn't confirm it was you"), { code: "failed" }));
+    render(<SecureMessageBubble msg={sealed()} isMine={false} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open secure message" }));
+    await waitFor(() => expect(showErrorToast).toHaveBeenCalledWith("Your device didn't confirm it was you"));
+    expect(api.post).not.toHaveBeenCalled();
   });
 });
