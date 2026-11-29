@@ -105,6 +105,18 @@ const STATIC_ROUTE_MAP = [
     label: "Notification Settings",
   },
   {
+    keys: [
+      "permission settings",
+      "permissions settings",
+      "permission setting",
+      "app permissions",
+      "microphone permission",
+      "camera permission",
+    ],
+    route: "/settings/permissions",
+    label: "Permission Settings",
+  },
+  {
     keys: ["message settings", "message setting"],
     route: "/settings/message",
     label: "Message Settings",

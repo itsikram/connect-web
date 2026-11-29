@@ -3,6 +3,7 @@ import { mergeTranscriptChunk } from "./transcriptText";
 import store from "../store";
 import { getServerAddress } from "../utils/offlineUtils";
 import { isCallBusy, onCallBusyChange } from "../utils/callSession";
+import { isMediaAccessProblem } from "../utils/mediaPermissions";
 
 const TARGET_SAMPLE_RATE = 16000;
 // Smaller buffers reduce the delay before Deepgram receives each audio frame.
@@ -254,6 +255,14 @@ export default function useComposerLiveTranscribe({
   const onRefiningRef = useRef(onRefining);
   // Server reports whether it re-checks each utterance with Gemini.
   const refineRef = useRef(false);
+  // Why the last start() failed, so the composer can say what is wrong
+  // (blocked, in use, no microphone, speech service down) instead of always
+  // "allow microphone access". A microphone problem outranks the rest.
+  const startErrorRef = useRef(null);
+  const noteStartError = (error) => {
+    if (!error || isMediaAccessProblem(startErrorRef.current)) return;
+    if (!startErrorRef.current || isMediaAccessProblem(error)) startErrorRef.current = error;
+  };
   const drainingRef = useRef(null);
 
   const allowDuringCallRef = useRef(allowDuringCall);
@@ -786,6 +795,7 @@ export default function useComposerLiveTranscribe({
         stop();
         return false;
       }
+      startErrorRef.current = null;
       try {
         stop();
         lastPartialRef.current = "";
@@ -816,6 +826,7 @@ export default function useComposerLiveTranscribe({
             primedStream = await requestMicStream();
           } catch (error) {
             console.warn("Microphone permission failed:", error);
+            noteStartError(error);
           }
         }
 
@@ -832,6 +843,7 @@ export default function useComposerLiveTranscribe({
                 `Browser speech recognition failed (${lang}):`,
                 error,
               );
+              noteStartError(error);
             }
           }
           return false;
@@ -844,6 +856,7 @@ export default function useComposerLiveTranscribe({
             return true;
           } catch (error) {
             console.warn("Deepgram speech recognition failed:", error);
+            noteStartError(error);
             stopTracks(primedStream);
             primedStream = null;
           }
@@ -857,12 +870,14 @@ export default function useComposerLiveTranscribe({
             return true;
           } catch (error) {
             console.warn("Deepgram speech recognition failed:", error);
+            noteStartError(error);
           }
         }
 
         return false;
       } catch (error) {
         console.error("Live transcription failed:", error);
+        noteStartError(error);
         try {
           stop();
         } catch {
@@ -875,6 +890,8 @@ export default function useComposerLiveTranscribe({
   );
 
   useEffect(() => () => stop(), [stop]);
+
+  const getStartError = useCallback(() => startErrorRef.current, []);
 
   // A call started: give the microphone up straight away.
   useEffect(() => {
@@ -893,5 +910,7 @@ export default function useComposerLiveTranscribe({
     browserEnglishSupported,
     deepgramSupported,
     supported: browserEnglishSupported || deepgramSupported,
+    /** Why the last start() returned false (null if it did not fail). */
+    getStartError,
   };
 }

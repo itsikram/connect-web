@@ -32,6 +32,7 @@ import {
   isOtherCallActive,
 } from "../../utils/callSession";
 import { joinWithRetry } from "../../rtc/agoraClient";
+import { isMediaAccessProblem, reportMediaFailure } from "../../utils/mediaPermissions";
 import {
   unlockAudio,
   playAudioWithWebAudio,
@@ -1365,11 +1366,10 @@ const VideoCall = ({ myId }) => {
         }
         console.error("Failed to start call:", error);
         stopRingtone();
-        alert(
-          isPermissionError(error)
-            ? "Connect needs camera and microphone access for video calls. Allow them in your browser settings and try again."
-            : "Failed to start call. Please try again.",
-        );
+        // The camera falls back to voice only, so a device error here is the
+        // microphone's: say what is wrong with it (blocked, in use, missing).
+        if (isMediaAccessProblem(error)) reportMediaFailure(error, "microphone");
+        else alert("Failed to start call. Please try again.");
         // The other side is already waiting in the channel; end the call for
         // them instead of leaving them connected to nobody.
         const peer = callerRef.current;
@@ -1490,11 +1490,7 @@ const VideoCall = ({ myId }) => {
       startLocalPreview(channelName).catch((error) => {
         if (currentChannelRef.current !== channelName) return;
         socket.emit("video-call-cancel", { to: String(to), channelName });
-        alert(
-          isPermissionError(error)
-            ? "Connect needs camera and microphone access for video calls. Allow them in your browser settings and try again."
-            : "Could not start your camera or microphone.",
-        );
+        reportMediaFailure(error, "microphone");
         cleanupVideoCallRef.current?.();
       });
     };

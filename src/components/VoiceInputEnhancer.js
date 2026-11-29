@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import useComposerLiveTranscribe from "../hooks/useComposerLiveTranscribe";
 import { refuseIfCallBusy } from "../utils/callSession";
+import { reportMediaFailure } from "../utils/mediaPermissions";
 import "./VoiceInputEnhancer.css";
 
 // Mirrors the Expo app's VoiceTextInput: every visible text field gets a mic
@@ -233,7 +234,7 @@ export default function VoiceInputEnhancer() {
     setInputValue(element, value);
   }, []);
 
-  const { listening, start, stop } = useComposerLiveTranscribe({
+  const { listening, start, stop, getStartError } = useComposerLiveTranscribe({
     onFinal: (text) => {
       const normalized = String(text || "").trim().replace(/\s+/g, " ").toLowerCase();
       if (!normalized || normalized === lastFinalRef.current) return;
@@ -555,13 +556,13 @@ export default function VoiceInputEnhancer() {
     lastFinalRef.current = "";
     baseTextRef.current = mic.field.value;
     setActiveId(mic.id);
+    // Say what is actually wrong (blocked, in use, no microphone, speech
+    // service down), not always "allow microphone access".
     start(nextLanguage).then((started) => {
-      if (!started) {
-        window.alert("Microphone unavailable. Allow microphone access and try again.");
-      }
+      if (!started) reportMediaFailure(getStartError(), "microphone");
     }).catch((error) => {
       console.error("Unable to start voice input:", error);
-      window.alert("Microphone unavailable. Allow microphone access and try again.");
+      reportMediaFailure(error, "microphone");
     });
   };
 

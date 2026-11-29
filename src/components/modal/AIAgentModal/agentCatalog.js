@@ -282,6 +282,7 @@ export const CONNECT_ROUTES = [
   { route: "/settings/account", label: "Account settings" },
   { route: "/settings/privacy", label: "Privacy settings" },
   { route: "/settings/notification", label: "Notification settings" },
+  { route: "/settings/permissions", label: "Permission settings" },
   { route: "/settings/message", label: "Message settings" },
   { route: "/settings/sound", label: "Sound settings" },
   { route: "/settings/cache", label: "Cache settings" },

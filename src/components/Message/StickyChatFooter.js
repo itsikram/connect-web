@@ -22,6 +22,7 @@ import useComposerLiveTranscribe from "../../hooks/useComposerLiveTranscribe";
 import { mergeTranscriptChunk } from "../../hooks/transcriptText";
 import useConnectChatSettings from "../../hooks/useConnectChatSettings";
 import useAutoGrowTextarea from "../../hooks/useAutoGrowTextarea";
+import { reportMediaFailure } from "../../utils/mediaPermissions";
 
 const StickyChatFooter = ({
   room,
@@ -201,6 +202,7 @@ const StickyChatFooter = ({
     supported: isTranscribeSupported,
     start: startTranscription,
     stop: stopTranscription,
+    getStartError: getTranscriptionError,
   } = useComposerLiveTranscribe({
     onFinal: handleTranscriptFinal,
     onInterim: handleTranscriptInterim,
@@ -507,6 +509,8 @@ const StickyChatFooter = ({
     } catch (err) {
       console.error("Recording error:", err);
       setIsRecording(false);
+      // Tapping record used to do nothing at all when the mic failed.
+      reportMediaFailure(err, "microphone");
     }
   }, [isRecording, isUploadingAudio, stopTranscription]);
 
@@ -532,12 +536,12 @@ const StickyChatFooter = ({
       if (started) {
         messageInput?.current?.focus?.({ preventScroll: true });
       } else {
-        window.alert(
-          "Could not start live transcription. Please allow microphone access and try again.",
-        );
+        // Say what is actually wrong (blocked, in use, no microphone,
+        // speech service down), not always "allow microphone access".
+        reportMediaFailure(getTranscriptionError(), "microphone");
       }
     },
-    [isTranscribeSupported, startTranscription],
+    [isTranscribeSupported, startTranscription, getTranscriptionError],
   );
 
   const startVoiceMessage = useCallback(() => {

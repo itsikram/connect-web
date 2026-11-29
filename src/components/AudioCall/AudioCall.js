@@ -42,6 +42,11 @@ import {
   isOtherCallActive,
 } from "../../utils/callSession";
 import { joinWithRetry } from "../../rtc/agoraClient";
+import {
+  describeMediaError,
+  isMediaAccessProblem,
+  reportMediaFailure,
+} from "../../utils/mediaPermissions";
 
 const RINGTONE_DB_NAME = "connect-audio-cache";
 const RINGTONE_DB_VERSION = 1;
@@ -913,16 +918,10 @@ const AudioCall = ({ myId }) => {
           isTerminating.current || String(error?.message || error).includes("LEAVE");
         // Only show alert for certain errors
         if (!isTeardown) {
-          const denied =
-            error?.name === "NotAllowedError" ||
-            /permission|NOT_READABLE|NotAllowed/i.test(
-              String(error?.code || error?.message || ""),
-            );
-          alert(
-            denied
-              ? "Connect needs microphone access for calls. Allow the microphone in your browser settings and try again."
-              : "Failed to start audio call. Please try again.",
-          );
+          // Say what is wrong with the microphone: a busy one (another app
+          // or tab has it) used to be reported as "needs microphone access".
+          if (isMediaAccessProblem(error)) reportMediaFailure(error, "microphone");
+          else alert("Failed to start audio call. Please try again.");
           // The other side already accepted/placed the call and is waiting in
           // the channel; end it for them instead of leaving them connected
           // to nobody.
@@ -1384,16 +1383,13 @@ const AudioCall = ({ myId }) => {
           })
           .catch((error) => {
             if (currentChannelRef.current !== channelName) return;
-            if (
-              error?.name === "NotAllowedError" ||
-              /PERMISSION_DENIED|NotAllowed/i.test(
-                String(error?.code || error?.message || ""),
-              )
-            ) {
+            // Blocked or missing: the call cannot work, cancel it and say
+            // why. A busy microphone may free up before the answer, when
+            // the call tries again.
+            const { reason } = describeMediaError(error);
+            if (["blocked", "system-blocked", "not-found", "insecure"].includes(reason)) {
               socket.emit("audio-call-cancel", { to: String(to), channelName });
-              alert(
-                "Connect needs microphone access for calls. Allow the microphone in your browser settings and try again.",
-              );
+              reportMediaFailure(error, "microphone");
               cleanupAudioCallRef.current?.();
             }
           });

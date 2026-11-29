@@ -28,6 +28,7 @@ import {
   refuseIfCallBusy,
 } from "../../utils/callSession";
 import useAutoGrowTextarea from "../../hooks/useAutoGrowTextarea";
+import { reportMediaFailure } from "../../utils/mediaPermissions";
 import "./SecureMessage.css";
 
 const UPLOAD_PLACEHOLDER =
@@ -243,6 +244,7 @@ const ChatFooter = ({
     supported: isTranscribeSupported,
     start: startTranscription,
     stop: stopTranscription,
+    getStartError: getTranscriptionError,
   } = useComposerLiveTranscribe({
     onFinal: handleTranscriptFinal,
     onInterim: handleTranscriptInterim,
@@ -736,6 +738,8 @@ const ChatFooter = ({
     } catch (err) {
       console.error("Microphone permission or recording error:", err);
       setIsRecording(false);
+      // Tapping record used to do nothing at all when the mic failed.
+      reportMediaFailure(err, "microphone");
     }
   }, [isRecording, isUploadingAudio, stopTranscription]);
 
@@ -765,12 +769,12 @@ const ChatFooter = ({
           messageInput?.current?.focus?.({ preventScroll: true });
         });
       } else {
-        window.alert(
-          "Could not start live transcription. Please allow microphone access and try again.",
-        );
+        // Say what is actually wrong (blocked, in use, no microphone,
+        // speech service down), not always "allow microphone access".
+        reportMediaFailure(getTranscriptionError(), "microphone");
       }
     },
-    [isTranscribeSupported, startTranscription, messageInput],
+    [isTranscribeSupported, startTranscription, getTranscriptionError, messageInput],
   );
 
   const startVoiceMessage = useCallback(() => {
