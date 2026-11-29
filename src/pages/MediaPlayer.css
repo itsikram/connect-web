@@ -1,3 +1,9 @@
+/* The site header is hidden here, so drop any space reserved for it. */
+body:has(.video-player-page) #main-container {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
+
 /* ---------- Media page (MediaPlayer) ---------- */
 .video-player-page {
     --vp-bg: #0b1120;

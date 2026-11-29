@@ -74,6 +74,8 @@ const Header = ({ pendingLudoInvites = [], pendingChessInvites = [], onAIAgentOp
     return () => {
       window.removeEventListener("scroll", onScroll);
       media.removeEventListener("change", onMedia);
+      // Header-less routes must not inherit the stuck-header padding.
+      if (mainEl) mainEl.classList.remove("header-stuck");
     };
   }, []);
 
