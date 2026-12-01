@@ -20,6 +20,7 @@ import checkImgLoading from "../../utils/checkImgLoading";
 import isValidUrl from "../../utils/isValiUrl";
 import { useCallMinimize } from "../../contexts/CallMinimizeContext";
 import { emotionEmojiMap } from "../../utils/emotionDetection";
+import { startOnDeviceExpressionDetection } from "../../utils/onDeviceExpressions";
 import config from "../../config/config.json";
 import ringtones from "../../config/ringtones.json";
 import { normalizeRingtoneId } from "../../utils/normalizeRingtoneId";
@@ -133,6 +134,15 @@ const ChatHeader = ({
   // Track connection state to prevent race conditions
   const isConnectingRef = useRef(false);
   const lastChatPathRef = useRef(null);
+  // On-device expression detection (MediaPipe in this browser). The server
+  // pipeline above is only the fallback when the model cannot load here.
+  const onDeviceDetectorRef = useRef(null);
+  const onDeviceStartingRef = useRef(false);
+  const onDeviceFailedRef = useRef(false);
+  const deviceEmitRef = useRef({ lastKey: null, lastSentAt: 0, timer: null, pending: null });
+  const sendDeviceExpressionRef = useRef(null);
+  // Friends get at most one update per this interval; the latest always goes.
+  const DEVICE_EMIT_MIN_INTERVAL_MS = 200;
 
   const isMobile = useIsMobile();
   const navigate = useNavigate();
@@ -1333,6 +1343,13 @@ const ChatHeader = ({
       clearInterval(emotionIntervalRef.current);
       emotionIntervalRef.current = null;
     }
+    if (onDeviceDetectorRef.current) {
+      onDeviceDetectorRef.current.stop();
+      onDeviceDetectorRef.current = null;
+    }
+    const deviceEmit = deviceEmitRef.current;
+    if (deviceEmit.timer) clearTimeout(deviceEmit.timer);
+    deviceEmitRef.current = { lastKey: null, lastSentAt: 0, timer: null, pending: null };
     // Reset rolling majority buffers
     labelHistoryRef.current = [];
     lastMajorityLabelRef.current = null;
@@ -2003,7 +2020,120 @@ const ChatHeader = ({
     detectEmotionFromServer,
   ]);
 
-  // No need to load models on client side - server handles it
+  /**
+   * Send an on-device expression change to the friend over the signed-in
+   * socket. Changes closer together than DEVICE_EMIT_MIN_INTERVAL_MS are
+   * coalesced, and the latest one is always sent.
+   */
+  const sendDeviceExpression = useCallback(
+    (out) => {
+      const state = deviceEmitRef.current;
+      const key = `${out.label}|${out.expression}`;
+      const emoji = out.emoji || emotionEmojiMap[out.label] || "😐";
+      setMyEmotion(`${emoji} ${out.label}`);
+      if (key === state.lastKey && !state.timer) return;
+
+      const emitNow = (item) => {
+        const currentConnectId = connectId || connectProfile?._id;
+        if (!profileId || !currentConnectId) return;
+        state.lastKey = `${item.label}|${item.expression}`;
+        state.lastSentAt = Date.now();
+        const itemEmoji = item.emoji || emotionEmojiMap[item.label] || "😐";
+        const confidence = Math.round((Number(item.confidence) || 0) * 100) / 100;
+        socket.emit(
+          "emotion_change",
+          {
+            profileId,
+            connectId: currentConnectId,
+            emotion: `${itemEmoji} ${item.label}`,
+            emotionText: item.label,
+            emoji: itemEmoji,
+            confidence,
+            quality: confidence,
+            expression: item.expression || "none",
+            source: "device",
+          },
+          (ack) => {
+            if (!ack?.ok) {
+              console.warn("[ChatHeader] ⚠️ Emotion delivery was not acknowledged:", ack);
+            }
+          },
+        );
+      };
+
+      const wait = DEVICE_EMIT_MIN_INTERVAL_MS - (Date.now() - state.lastSentAt);
+      if (wait <= 0 && !state.timer) {
+        emitNow(out);
+        return;
+      }
+      state.pending = out;
+      if (!state.timer) {
+        state.timer = setTimeout(() => {
+          state.timer = null;
+          const latest = state.pending;
+          state.pending = null;
+          if (latest && `${latest.label}|${latest.expression}` !== state.lastKey) {
+            emitNow(latest);
+          }
+        }, Math.max(0, wait));
+      }
+    },
+    [profileId, connectId, connectProfile?._id],
+  );
+
+  useEffect(() => {
+    sendDeviceExpressionRef.current = sendDeviceExpression;
+  }, [sendDeviceExpression]);
+
+  /**
+   * Detect on this device; fall back to the face service only when the
+   * model cannot run here (no WebAssembly/WebGL, CDN blocked, ...).
+   */
+  const startDetector = useCallback(() => {
+    const startServerDetection = () => {
+      if (emotionIntervalRef.current) return;
+      initializeEmotionServerSocket();
+      detectEmotions();
+    };
+    const video = cameraVideoRef.current;
+    if (onDeviceFailedRef.current || !video) {
+      startServerDetection();
+      return;
+    }
+    if (onDeviceDetectorRef.current || onDeviceStartingRef.current) return;
+    onDeviceStartingRef.current = true;
+    const startId = cameraStartIdRef.current;
+    const stillWanted = () =>
+      startId === cameraStartIdRef.current && isCameraRunningRef.current;
+    startOnDeviceExpressionDetection(video, {
+      onChange: (out) => sendDeviceExpressionRef.current?.(out),
+      onError: (error) => {
+        console.warn("[ChatHeader] On-device expression detection stopped:", error?.message || error);
+        onDeviceDetectorRef.current = null;
+        onDeviceFailedRef.current = true;
+        if (stillWanted()) startServerDetection();
+      },
+    })
+      .then((detector) => {
+        onDeviceStartingRef.current = false;
+        if (!stillWanted()) {
+          detector.stop();
+          return;
+        }
+        onDeviceDetectorRef.current = detector;
+        console.log("[ChatHeader] ✅ On-device expression detection running");
+      })
+      .catch((error) => {
+        onDeviceStartingRef.current = false;
+        onDeviceFailedRef.current = true;
+        console.warn(
+          "[ChatHeader] On-device expression detection unavailable, using the face service:",
+          error?.message || error,
+        );
+        if (stillWanted()) startServerDetection();
+      });
+  }, [initializeEmotionServerSocket, detectEmotions]);
+
   const startEmotionDetection = useCallback(() => {
     // Use connectProfile._id directly if connectId state is not yet set
     const currentConnectId = connectId || connectProfile?._id;
@@ -2027,18 +2157,8 @@ const ChatHeader = ({
       return;
     }
 
-    // Initialize Python server socket connection
-    initializeEmotionServerSocket();
-
-    // Start server-side emotion detection
-    detectEmotions();
-  }, [
-    profileId,
-    connectId,
-    connectProfile?._id,
-    detectEmotions,
-    initializeEmotionServerSocket,
-  ]);
+    startDetector();
+  }, [profileId, connectId, connectProfile?._id, startDetector]);
 
   const handleBumpBtnClick = useCallback(async (e) => {
     e?.preventDefault?.();
@@ -2100,7 +2220,11 @@ const ChatHeader = ({
         })();
       } else {
         // Camera already running, just ensure detection is running
-        if (!emotionIntervalRef.current) {
+        if (
+          !emotionIntervalRef.current &&
+          !onDeviceDetectorRef.current &&
+          !onDeviceStartingRef.current
+        ) {
           startEmotionDetection();
         }
       }
