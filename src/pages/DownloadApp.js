@@ -104,6 +104,15 @@ export const DOWNLOAD_JSON_LD = {
   ],
 };
 
+const formatSize = (bytes) => (bytes ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : "");
+
+const formatDate = (value) => {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime())
+    ? date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+    : "";
+};
+
 const detectPlatform = () => {
   // scripts/prerender-public.js renders this page in Node.
   if (typeof window === "undefined") return "other";
@@ -171,7 +180,30 @@ const DownloadCard = ({ accent, icon, name, desc, badge, disabled, href, to, onC
 const DownloadApp = () => {
   const [links, setLinks] = useState({ apkUrl: "", ipaUrl: "", appVersion: "" });
   const [loaded, setLoaded] = useState(false);
+  // Every Android version the admin uploaded, newest first
+  const [versions, setVersions] = useState([]);
   const platform = detectPlatform();
+
+  useEffect(() => {
+    let cancelled = false;
+    axios
+      .get(`${getServerAddress()}/api/connect/apk-versions`)
+      .then((res) => {
+        const list = Array.isArray(res.data?.versions) ? res.data.versions : [];
+        if (cancelled) return;
+        setVersions(list);
+        // Linked as /download-app#android-versions: scroll once the list exists
+        if (list.length && window.location.hash === "#android-versions") {
+          window.requestAnimationFrame(() =>
+            document.getElementById("android-versions")?.scrollIntoView({ behavior: "smooth" })
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -228,7 +260,9 @@ const DownloadApp = () => {
             badge={recommended("android")}
             desc={
               links.apkUrl
-                ? "Download the APK, then open it to install."
+                ? versions.length > 1
+                  ? "Download the latest APK, or pick another version below."
+                  : "Download the APK, then open it to install."
                 : loaded
                   ? "The Android download is not available yet."
                   : "Download the Connect APK for Android phones and tablets."
@@ -270,6 +304,45 @@ const DownloadApp = () => {
             to="/expo"
           />
         </nav>
+
+        {versions.length > 0 && (
+          <section
+            id="android-versions"
+            className="download-app-section download-app-versions"
+            aria-labelledby="download-versions"
+          >
+            <h2 id="download-versions">All Android versions</h2>
+            <p>
+              Choose the version of the Connect App you want to install. The latest version is
+              recommended. To install an older version than the one on your phone, uninstall the
+              Connect App first.
+            </p>
+            <ul className="download-app-version-list">
+              {versions.map((item) => (
+                <li key={item.id || item.version} className="download-app-version">
+                  <span className="download-app-version-info">
+                    <span className="download-app-version-name">
+                      Version {item.version}
+                      {item.latest && <span className="download-app-badge">Latest</span>}
+                    </span>
+                    <span className="download-app-version-meta">
+                      {[formatSize(item.size), formatDate(item.createdAt)].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  <a
+                    className="download-app-version-btn"
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Download Connect App version ${item.version}`}
+                  >
+                    <i className="fas fa-download" aria-hidden="true" /> Download
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <p className="download-app-note">
           New to Expo Go? Install it from the{" "}

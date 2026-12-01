@@ -176,3 +176,60 @@
     display: inline-block;
   }
 }
+
+/* All Android versions: one row per uploaded APK */
+.download-app-version-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.download-app-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.download-app-version-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.download-app-version-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.download-app-version-meta {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.download-app-section a.download-app-version-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #3ddc84;
+  color: #052e16;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.download-app-section a.download-app-version-btn:hover {
+  background: #57e396;
+}

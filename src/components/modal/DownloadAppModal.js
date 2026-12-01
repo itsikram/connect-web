@@ -204,6 +204,15 @@ const DownloadAppModal = ({ isOpen, onClose }) => {
             />
           ) : null}
 
+          {hasApk && !isIos ? (
+            <a
+              href="/download-app#android-versions"
+              style={{ textAlign: "center", fontSize: 13, color: "#7dd3fc" }}
+            >
+              Choose another Android version
+            </a>
+          ) : null}
+
           {hasIpa && isIos ? (
             <StoreButton
               href={connectData.ipaUrl}
