@@ -116,6 +116,9 @@ const ChatHeader = ({
   const MAJORITY_WINDOW_MS = 1500;
   // Server-side detection request tracking
   const serverRequestInFlightRef = useRef(false);
+  const serverRequestSentAtRef = useRef(0);
+  // A frame reply that never arrives must not stop detection for good.
+  const EXPRESSION_REPLY_TIMEOUT_MS = 10000;
   const serverRequestSeqRef = useRef(0);
   // Python emotion detection server socket connection
   const emotionServerSocketRef = useRef(null);
@@ -1496,6 +1499,8 @@ const ChatHeader = ({
         console.warn(
           "[ChatHeader] ⚠️ Disconnected from Python emotion detection server",
         );
+        // The reply to a frame in flight is lost with the connection.
+        serverRequestInFlightRef.current = false;
         isConnectingRef.current = false;
       });
 
@@ -1588,6 +1593,10 @@ const ChatHeader = ({
         return;
       }
 
+      // Nobody in view is not a "Neutral" face: keep the last real emotion
+      // and send the friend nothing.
+      if (String(data.label || "").toLowerCase() === "no_face") return;
+
       // Safely extract emotion data with fallbacks
       const emotions = data.emotions || {};
       const rawDominant =
@@ -1612,9 +1621,12 @@ const ChatHeader = ({
         neutral: "Neutral",
         sad: "Sad",
         surprise: "Surprised",
+        surprised: "Surprised",
         angry: "Angry",
         fear: "Surprised", // Map fear to surprised for now
+        fearful: "Surprised",
         disgust: "Neutral", // Map disgust to neutral for now
+        disgusted: "Neutral",
       };
 
       // Extract expression data
@@ -1842,7 +1854,10 @@ const ChatHeader = ({
         return;
       }
 
-      if (serverRequestInFlightRef.current) {
+      if (
+        serverRequestInFlightRef.current &&
+        Date.now() - serverRequestSentAtRef.current < EXPRESSION_REPLY_TIMEOUT_MS
+      ) {
         return; // Skip if request already in flight
       }
 
@@ -1882,6 +1897,7 @@ const ChatHeader = ({
 
       const reqId = ++serverRequestSeqRef.current;
       serverRequestInFlightRef.current = true;
+      serverRequestSentAtRef.current = Date.now();
       const t0 = Date.now();
 
       try {
