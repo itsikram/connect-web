@@ -792,6 +792,11 @@ const ChatFooter = ({
     mediaStreamRef.current = null;
   };
 
+  // stopRecording is memoised once, so it reaches the current chat's upload
+  // through this ref. Calling uploadAndSendAudio directly kept the first
+  // chat's copy and sent voice notes to the wrong person after a chat switch.
+  const uploadAndSendAudioRef = useRef(null);
+
   const stopRecording = useCallback(async (shouldSend) => {
     if (!recorderRef.current) return;
     try {
@@ -809,7 +814,7 @@ const ChatFooter = ({
     recordingChunksRef.current = [];
     recorderRef.current = null;
     if (shouldSend) {
-      await uploadAndSendAudio(blob, mimeType);
+      await uploadAndSendAudioRef.current?.(blob, mimeType);
     }
   }, []);
 
@@ -828,6 +833,19 @@ const ChatFooter = ({
       }),
     [],
   );
+
+  // A recording belongs to the chat it was started in: discard it when the
+  // user switches to another chat instead of sending it there.
+  const recordingConnectRef = useRef(connectId);
+  useEffect(() => {
+    if (recordingConnectRef.current === connectId) return;
+    recordingConnectRef.current = connectId;
+    if (!recorderRef.current) return;
+    stopRecordingRef.current(false);
+    showInfoToast("Voice message discarded because you switched chats.", {
+      toastId: "chat-switch-voice-message",
+    });
+  }, [connectId]);
 
   const cancelRecording = useCallback(async () => {
     await stopRecording(false);
@@ -895,12 +913,16 @@ const ChatFooter = ({
         }
       } catch (e) {
         console.error("Audio upload error:", e);
+        showErrorToast(
+          e?.response?.data?.message || "Voice message not sent. Please try again.",
+        );
       } finally {
         setIsUploadingAudio(false);
       }
     },
     [room, userId, connectId, isAi, sendMessage],
   );
+  uploadAndSendAudioRef.current = uploadAndSendAudio;
 
   useEffect(() => {
     return () => {
