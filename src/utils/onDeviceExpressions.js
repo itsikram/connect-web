@@ -150,12 +150,14 @@ export function isOnDeviceExpressionDetectionRunning() {
  * Start detecting on `video` (a playing camera stream).
  * `onChange({ label, expression, emoji, confidence })` runs when the shown
  * expression changes; `onError(error)` when detection had to stop.
+ * `onFrame({ result, inspect, landmarks, blendshapes, ms, at, delegate,
+ * width, height })` runs after every analysed frame (test page only).
  * Resolves to { stop } once the model is ready; rejects if it cannot load.
  * Starting a detection stops the one already running in this tab.
  */
 export async function startOnDeviceExpressionDetection(
   video,
-  { onChange, onError } = {},
+  { onChange, onError, onFrame } = {},
 ) {
   users += 1;
   if (idleTimer) {
@@ -238,6 +240,23 @@ export async function startOnDeviceExpressionDetection(
             onChange?.(out);
           } catch (callbackError) {
             console.error("[expressions] onChange failed:", callbackError);
+          }
+        }
+        if (onFrame && !stopped) {
+          try {
+            onFrame({
+              result: out,
+              inspect: classifier.inspect(),
+              landmarks: landmarks || null,
+              blendshapes: frame ? frame.blendshapes : null,
+              ms: performance.now() - startedAt,
+              at: startedAt,
+              delegate: useCpu ? "CPU" : "GPU",
+              width: video.videoWidth,
+              height: video.videoHeight,
+            });
+          } catch (callbackError) {
+            console.error("[expressions] onFrame failed:", callbackError);
           }
         }
       } catch (error) {

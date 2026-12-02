@@ -7,6 +7,7 @@ const SETTINGS_NAV = [
     { to: '/settings/privacy', label: 'Privacy', icon: 'fa-shield-alt' },
     { to: '/settings/notification', label: 'Notifications', icon: 'fa-bell' },
     { to: '/settings/permissions', label: 'Permissions', icon: 'fa-key' },
+    { to: '/settings/expressions', label: 'Expression test', icon: 'fa-smile' },
     { to: '/settings/account', label: 'Account', icon: 'fa-id-card' },
     { to: '/settings/preference', label: 'Preferences', icon: 'fa-sliders-h' },
     { to: '/settings/message', label: 'Messaging', icon: 'fa-comments' },

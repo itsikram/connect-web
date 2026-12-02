@@ -180,6 +180,7 @@ const PreferenceSetting = lazy(() => import("../components/setting/PreferenceSet
 const SoundSetting = lazy(() => import("../components/setting/SoundSetting.js"));
 const CacheSetting = lazy(() => import("../components/setting/CacheSetting.js"));
 const PermissionsSetting = lazy(() => import("../components/setting/PermissionsSetting.js"));
+const ExpressionTestSetting = lazy(() => import("../components/setting/ExpressionTestSetting.js"));
 const Youtebe = lazy(() => import("./Youtebe.js"));
 const LudoGame = lazy(() => import("./ludo"));
 const ChessGame = lazy(() => import("./ChessGame"));
@@ -2952,6 +2953,7 @@ const Main = () => {
               <Route path="storage" element={<StorageSetting />} />
               <Route path="cache" element={<CacheSetting />} />
               <Route path="permissions" element={<PermissionsSetting />} />
+              <Route path="expressions" element={<ExpressionTestSetting />} />
             </Route>
 
             <Route

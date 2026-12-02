@@ -202,6 +202,27 @@ describe("expression classifier", () => {
   });
 });
 
+describe("inspect (test and debug views)", () => {
+  it("shows the scores, speech state and the label waiting to be shown", () => {
+    const { classifier, clock } = setup();
+    classifier.update({ blendshapes: { ...REST, ...FACES.smile }, pose: FRONTAL }, clock.t);
+    const inside = classifier.inspect();
+    expect(inside).toMatchObject({ face: true, reliable: true, emotion: "Smiling", candidate: "Smiling" });
+    expect(inside.scores.Smiling).toBeGreaterThan(0.38);
+    expect(inside.features.smile).toBeGreaterThan(0.38);
+    expect(inside.pendingMs).toBe(0);
+    expect(inside.speaking).toBe(false);
+  });
+
+  it("reports an empty frame and a turned head", () => {
+    const { classifier, clock } = setup();
+    classifier.update(null, clock.t);
+    expect(classifier.inspect()).toEqual({ face: false, reliable: false });
+    classifier.update({ blendshapes: REST, pose: { reliable: false, yaw: 0.05 } }, clock.t + STEP);
+    expect(classifier.inspect()).toMatchObject({ face: true, reliable: false });
+  });
+});
+
 describe("helpers", () => {
   it("maps MediaPipe categories", () => {
     expect(
