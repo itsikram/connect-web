@@ -7,7 +7,8 @@ import api from "../../api/api";
 import { fetchProfileHasStoryCached, prependProfilePostCache } from "../../utils/requestCache";
 import { addPost } from "../../services/actions/postActions";
 import CacheManager from "../../utils/cacheManager";
-import { generatePostCaption } from "../../services/geminiService";
+import { generatePostCaption, helpMeWritePost } from "../../services/geminiService";
+import { WRITE_MODES } from "../../services/postWriter";
 import useSpeechToText from "../../hooks/useSpeechToText";
 import "./ComposerAssist.css";
 import MentionInput from "./MentionInput";
@@ -112,6 +113,29 @@ let CreatePost = ({ setPosts = null }) => {
     const [tagProfiles, setTagProfiles] = useState([])
     const [isLoadingTagProfiles, setIsLoadingTagProfiles] = useState(false)
     const [isWritingCaption, setIsWritingCaption] = useState(false)
+    // "Help me write": rewrite the draft in a chosen style, with one-step undo.
+    const [showWriteMenu, setShowWriteMenu] = useState(false)
+    const [writingMode, setWritingMode] = useState(null)
+    const [captionBeforeRewrite, setCaptionBeforeRewrite] = useState(null)
+    const [writeError, setWriteError] = useState('')
+    const writeRequestRef = React.useRef(0)
+    const latestCaptionRef = React.useRef('')
+    latestCaptionRef.current = postData.caption
+    const isRewriting = writingMode !== null
+
+    const resetHelpMeWrite = useCallback(() => {
+        writeRequestRef.current += 1
+        setShowWriteMenu(false)
+        setWritingMode(null)
+        setCaptionBeforeRewrite(null)
+        setWriteError('')
+    }, [])
+
+    // Every way the composer closes (cancel or a successful post) starts the
+    // next draft clean and ignores any rewrite still in flight.
+    useEffect(() => {
+        if (!isPostModal) resetHelpMeWrite()
+    }, [isPostModal, resetHelpMeWrite])
 
     const openTagMenu = async () => {
         setShowTagMenu(true)
@@ -154,8 +178,48 @@ let CreatePost = ({ setPosts = null }) => {
     const { listening, interim, supported: speechSupported, toggle: toggleSpeech } =
         useSpeechToText({ onFinal: appendSpeechCaption })
 
+    const handleHelpMeWrite = useCallback(async (modeId) => {
+        setShowWriteMenu(false)
+        if (isRewriting || isWritingCaption) return
+        const draft = String(postData.caption || '')
+        if (!draft.trim()) {
+            setWriteError('Write a few words first, then let AI polish them.')
+            return
+        }
+        const requestId = ++writeRequestRef.current
+        setWritingMode(modeId)
+        setWriteError('')
+        try {
+            const rewritten = await helpMeWritePost({ draft, mode: modeId, preferredLanguage })
+            if (requestId !== writeRequestRef.current) return
+            // Never overwrite words typed (or dictated) while AI was working.
+            if (latestCaptionRef.current !== draft) {
+                setWriteError('Your draft changed while AI was writing, so it was kept. Try again.')
+                return
+            }
+            if (rewritten !== draft) {
+                setCaptionBeforeRewrite(draft)
+                setPostData((prev) => ({ ...prev, caption: rewritten }))
+                setAttachmentType((prev) => prev || 'caption')
+            }
+        } catch (error) {
+            if (requestId !== writeRequestRef.current) return
+            console.warn('Help me write failed:', error)
+            setWriteError(error?.message || 'AI could not rewrite your post right now.')
+        } finally {
+            if (requestId === writeRequestRef.current) setWritingMode(null)
+        }
+    }, [isRewriting, isWritingCaption, postData.caption, preferredLanguage])
+
+    const undoHelpMeWrite = useCallback(() => {
+        if (captionBeforeRewrite === null) return
+        setPostData((prev) => ({ ...prev, caption: captionBeforeRewrite }))
+        setCaptionBeforeRewrite(null)
+        setWriteError('')
+    }, [captionBeforeRewrite])
+
     const handleWriteCaption = useCallback(async () => {
-        if (isWritingCaption) return
+        if (isWritingCaption || isRewriting) return
         setIsWritingCaption(true)
         try {
             const currentCaption = String(postData.caption || '').trim()
@@ -168,6 +232,7 @@ let CreatePost = ({ setPosts = null }) => {
                     : "Write a short natural caption for Connect."
             const caption = await generatePostCaption(hint, preferredLanguage)
             if (caption) {
+                setCaptionBeforeRewrite(null)
                 setPostData((prev) => ({ ...prev, caption }))
                 setAttachmentType("caption")
             }
@@ -176,7 +241,7 @@ let CreatePost = ({ setPosts = null }) => {
         } finally {
             setIsWritingCaption(false)
         }
-    }, [isWritingCaption, postData.caption, postData.type, preferredLanguage])
+    }, [isRewriting, isWritingCaption, postData.caption, postData.type, preferredLanguage])
 
     const [hasStory, setHasStory] = useState(false);
 
@@ -207,16 +272,19 @@ let CreatePost = ({ setPosts = null }) => {
             if (showTagMenu && !event.target.closest('.cpm-tag-selector-wrapper')) {
                 setShowTagMenu(false)
             }
+            if (showWriteMenu && !event.target.closest('.cpm-write-wrapper')) {
+                setShowWriteMenu(false)
+            }
         }
 
-        if (showAudienceMenu || showTagMenu) {
+        if (showAudienceMenu || showTagMenu || showWriteMenu) {
             document.addEventListener('mousedown', handleClickOutside)
         }
 
         return () => {
             document.removeEventListener('mousedown', handleClickOutside)
         }
-    }, [showAudienceMenu, showTagMenu])
+    }, [showAudienceMenu, showTagMenu, showWriteMenu])
 
 
     let profileName = profileData.user && profileData.user.firstName + ' ' + profileData.user.surname || ''
@@ -269,6 +337,11 @@ let CreatePost = ({ setPosts = null }) => {
 
         if (name === 'audience') {
             value = parseInt(value, 10)
+        }
+
+        if (name === 'caption') {
+            setCaptionBeforeRewrite(null)
+            setWriteError('')
         }
 
         setPostData(state => ({
@@ -682,11 +755,55 @@ let CreatePost = ({ setPosts = null }) => {
                                             type="button"
                                             className="cpm-assist-chip"
                                             onClick={handleWriteCaption}
-                                            disabled={isWritingCaption}
+                                            disabled={isWritingCaption || isRewriting}
                                         >
                                             <i className={`fas ${isWritingCaption ? "fa-spinner fa-spin" : "fa-magic"}`}></i>
                                             <span>{isWritingCaption ? "Writing…" : postData.urls ? "Write caption" : "Write caption"}</span>
                                         </button>
+                                        <div className="cpm-write-wrapper">
+                                            <button
+                                                type="button"
+                                                className="cpm-assist-chip"
+                                                onClick={() => setShowWriteMenu((open) => !open)}
+                                                disabled={isRewriting || isWritingCaption}
+                                                aria-expanded={showWriteMenu}
+                                                aria-haspopup="menu"
+                                                title={postData.caption.trim() ? 'Rewrite your draft with AI' : 'Write a few words first'}
+                                            >
+                                                <i className={`fas ${isRewriting ? "fa-spinner fa-spin" : "fa-pen-fancy"}`}></i>
+                                                <span>{isRewriting ? "Rewriting…" : "Help me write"}</span>
+                                            </button>
+                                            {showWriteMenu && (
+                                                <div className="cpm-write-menu" role="menu" aria-label="Help me write">
+                                                    {WRITE_MODES.map((mode) => (
+                                                        <button
+                                                            type="button"
+                                                            role="menuitem"
+                                                            key={mode.id}
+                                                            className="cpm-write-option"
+                                                            onClick={() => handleHelpMeWrite(mode.id)}
+                                                            disabled={!postData.caption.trim()}
+                                                        >
+                                                            <i className={`fas ${mode.icon}`}></i>
+                                                            <span>{mode.label}</span>
+                                                        </button>
+                                                    ))}
+                                                    {!postData.caption.trim() && (
+                                                        <div className="cpm-write-hint">Write a few words first, then pick a style.</div>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                        {captionBeforeRewrite !== null && !isRewriting && (
+                                            <button
+                                                type="button"
+                                                className="cpm-assist-chip"
+                                                onClick={undoHelpMeWrite}
+                                            >
+                                                <i className="fas fa-undo"></i>
+                                                <span>Undo</span>
+                                            </button>
+                                        )}
                                         {speechSupported && (
                                             <button
                                                 type="button"
@@ -698,6 +815,9 @@ let CreatePost = ({ setPosts = null }) => {
                                             </button>
                                         )}
                                     </div>
+                                    {writeError && (
+                                        <div className="cpm-write-error" role="status">{writeError}</div>
+                                    )}
                                 </div>
                                 <div className="cpm-attachment-control">
                                     <div className="cpm-attachment-preview">

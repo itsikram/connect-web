@@ -253,3 +253,66 @@
 .cpm-form-text .mention-suggestion small {
   opacity: 0.72;
 }
+
+/* Help me write */
+.cpm-write-wrapper {
+  position: relative;
+}
+
+.cpm-write-menu {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 210px;
+  padding: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.98);
+  box-shadow: 0 16px 30px rgba(15, 23, 42, 0.36);
+}
+
+.cpm-write-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cpm-write-option i {
+  width: 16px;
+  color: #29b1a9;
+  text-align: center;
+}
+
+.cpm-write-option:hover:not(:disabled),
+.cpm-write-option:focus-visible {
+  background: rgba(41, 177, 169, 0.14);
+  outline: none;
+}
+
+.cpm-write-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cpm-write-hint {
+  padding: 6px 10px 4px;
+  color: rgba(226, 232, 240, 0.72);
+  font-size: 12px;
+}
+
+.cpm-write-error {
+  margin-top: 6px;
+  color: #fca5a5;
+  font-size: 12px;
+}
