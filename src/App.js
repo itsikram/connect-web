@@ -14,6 +14,7 @@ import './assets/css/shell-polish.css';
 import './assets/css/liquid-glass.css';
 import process from 'process';
 import { AuthProvider } from './contexts/AuthContext';
+import AppLock from './components/AppLock/AppLock';
 import { CallMinimizeProvider } from './contexts/CallMinimizeContext';
 import { WatchPipProvider } from './contexts/WatchPipContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -94,6 +95,7 @@ function App() {
           <WatchPipProvider>
             <Fragment>
               <Main />
+              <AppLock />
               <VoiceInputEnhancer />
               <VoiceHelp />
               {showDownloadModal && (

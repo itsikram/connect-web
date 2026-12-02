@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import api from "../../api/api";
 import { showErrorToast } from "../../utils/toastUtils";
+import { requireDeviceUnlock } from "../../utils/deviceUnlock";
 import "./SecureMessage.css";
 
 export const SECURE_MESSAGE_TYPE = "secure";
@@ -169,6 +170,17 @@ export const SecureMessageBubble = ({ msg, isMine, senderName, onStateChange }) 
   const open = async () => {
     if (opening || isMine || state !== "sealed" || msg.isOptimistic) return;
     setOpening(true);
+    try {
+      // The device's own lock (Windows Hello, Touch ID, fingerprint, PIN)
+      // comes first, so a borrowed or unattended device can't open it.
+      await requireDeviceUnlock();
+    } catch (error) {
+      if (error?.code !== "cancelled") {
+        showErrorToast(error?.message || "Couldn't verify it's you on this device");
+      }
+      setOpening(false);
+      return;
+    }
     try {
       const { data } = await api.post("/message/secure/open", { messageId: msg._id });
       setContent(data?.content || { text: "" });
