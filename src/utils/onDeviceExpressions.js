@@ -5,6 +5,17 @@
  * The wasm runtime (~9.5 MB) and the model (~3.7 MB) come from public CDNs
  * that browsers cache, and one landmarker is shared by every chat opened
  * in this tab, so only the first chat of a visit waits for the download.
+ *
+ * Resource rules (the camera page must not slow down or fight anything else):
+ * - Only one detection runs per tab: starting one stops the previous one.
+ * - While the tab is hidden nothing runs (no timers, no inference); the loop
+ *   waits for the tab to come back.
+ * - The landmarker (wasm heap + WebGL context) is closed a while after the
+ *   last detection stopped, so switching chats reuses it but leaving the
+ *   chat frees it.
+ * - A model that failed to load is not fetched again on every chat open:
+ *   later attempts fail fast until a growing back-off has passed, so the
+ *   caller falls back to the face service at once.
  */
 import {
   blendshapeMap,
@@ -22,9 +33,45 @@ const MODEL_URL =
 // keeping a laptop or phone CPU busy for a hidden camera.
 const FRAME_INTERVAL_MS = 66;
 const MAX_CONSECUTIVE_ERRORS = 5;
+// Kept this long after the last detection stopped (switching chats, a short
+// call) before the landmarker is closed.
+export const IDLE_CLOSE_MS = 60000;
+// After a failed load: wait this long before trying again, doubling per
+// failure up to the maximum.
+export const LOAD_RETRY_BASE_MS = 30000;
+export const LOAD_RETRY_MAX_MS = 10 * 60000;
 
 let landmarkerPromise = null;
 let useCpu = false;
+let users = 0;
+let idleTimer = null;
+let loadFailures = 0;
+let retryAt = 0;
+let lastLoadError = null;
+let activeSession = null;
+
+const closeLandmarker = (landmarker) => {
+  try {
+    landmarker?.close?.();
+  } catch (_) {
+    /* already closed */
+  }
+};
+
+/** Closes the shared landmarker now (or once its pending load finishes). */
+function dropLandmarker() {
+  const pending = landmarkerPromise;
+  landmarkerPromise = null;
+  if (pending) pending.then(closeLandmarker, () => {});
+}
+
+function scheduleIdleClose() {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    idleTimer = null;
+    if (users === 0) dropLandmarker();
+  }, IDLE_CLOSE_MS);
+}
 
 async function createLandmarker() {
   const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
@@ -50,15 +97,53 @@ async function createLandmarker() {
   return FaceLandmarker.createFromOptions(fileset, options("CPU"));
 }
 
-/** The shared landmarker; a failed load is retried on the next call. */
+/**
+ * The shared landmarker. A failed load is retried only after a back-off
+ * (offline, CDN blocked): until then this rejects at once.
+ */
 export function loadFaceLandmarker() {
-  if (!landmarkerPromise) {
-    landmarkerPromise = createLandmarker().catch((error) => {
-      landmarkerPromise = null;
-      throw error;
-    });
+  if (landmarkerPromise) return landmarkerPromise;
+  const now = Date.now();
+  if (now < retryAt) {
+    const error = new Error(
+      `face model unavailable, next try in ${Math.ceil((retryAt - now) / 1000)} s: ${
+        lastLoadError?.message || lastLoadError || "load failed"
+      }`,
+    );
+    error.code = "EXPRESSIONS_BACKOFF";
+    error.cause = lastLoadError;
+    return Promise.reject(error);
   }
-  return landmarkerPromise;
+  const promise = createLandmarker().then(
+    (landmarker) => {
+      loadFailures = 0;
+      retryAt = 0;
+      lastLoadError = null;
+      // Dropped while loading (idle close, GPU -> CPU switch): do not leak it.
+      if (landmarkerPromise !== promise) closeLandmarker(landmarker);
+      return landmarker;
+    },
+    (error) => {
+      if (landmarkerPromise === promise) landmarkerPromise = null;
+      loadFailures += 1;
+      lastLoadError = error;
+      retryAt =
+        Date.now() + Math.min(LOAD_RETRY_MAX_MS, LOAD_RETRY_BASE_MS * 2 ** (loadFailures - 1));
+      throw error;
+    },
+  );
+  landmarkerPromise = promise;
+  return promise;
+}
+
+/** Stops the detection running in this tab, if any (the camera is the caller's). */
+export function stopOnDeviceExpressionDetection() {
+  activeSession?.stop();
+}
+
+/** Whether a detection loop is running in this tab. */
+export function isOnDeviceExpressionDetectionRunning() {
+  return !!activeSession;
 }
 
 /**
@@ -66,30 +151,75 @@ export function loadFaceLandmarker() {
  * `onChange({ label, expression, emoji, confidence })` runs when the shown
  * expression changes; `onError(error)` when detection had to stop.
  * Resolves to { stop } once the model is ready; rejects if it cannot load.
+ * Starting a detection stops the one already running in this tab.
  */
-export async function startOnDeviceExpressionDetection(video, { onChange, onError } = {}) {
-  let landmarker = await loadFaceLandmarker();
+export async function startOnDeviceExpressionDetection(
+  video,
+  { onChange, onError } = {},
+) {
+  users += 1;
+  if (idleTimer) {
+    clearTimeout(idleTimer);
+    idleTimer = null;
+  }
+  let landmarker;
+  try {
+    landmarker = await loadFaceLandmarker();
+  } catch (error) {
+    users -= 1;
+    if (users === 0) scheduleIdleClose();
+    throw error;
+  }
+
   const classifier = createExpressionClassifier();
   let stopped = false;
   let timer = null;
+  let waitingForVisible = false;
   let lastVideoTime = -1;
   let errors = 0;
 
-  const stop = () => {
-    stopped = true;
-    if (timer) clearTimeout(timer);
-    timer = null;
+  const onVisibilityChange = () => {
+    if (document.hidden || stopped) return;
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    waitingForVisible = false;
+    if (!timer) tick();
   };
 
-  const tick = async () => {
+  const session = {
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      timer = null;
+      if (waitingForVisible) {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        waitingForVisible = false;
+      }
+      if (activeSession === session) activeSession = null;
+      users -= 1;
+      if (users === 0) scheduleIdleClose();
+    },
+  };
+
+  const fail = (error) => {
+    session.stop();
+    onError?.(error);
+  };
+
+  async function tick() {
     timer = null;
     if (stopped) return;
+    // Hidden tab: no timers and no inference until it is visible again.
+    if (document.hidden) {
+      if (!waitingForVisible) {
+        waitingForVisible = true;
+        document.addEventListener("visibilitychange", onVisibilityChange);
+      }
+      return;
+    }
     const startedAt = performance.now();
     const ready =
-      !document.hidden &&
-      video.readyState >= 2 &&
-      video.videoWidth > 0 &&
-      video.currentTime !== lastVideoTime;
+      video.readyState >= 2 && video.videoWidth > 0 && video.currentTime !== lastVideoTime;
     if (ready) {
       lastVideoTime = video.currentTime;
       try {
@@ -114,21 +244,18 @@ export async function startOnDeviceExpressionDetection(video, { onChange, onErro
         errors += 1;
         console.warn("[expressions] detection failed:", error?.message || error);
         if (errors >= MAX_CONSECUTIVE_ERRORS) {
+          if (useCpu) {
+            fail(error);
+            return;
+          }
           // A GPU context can be lost on some machines; try once on the CPU.
-          if (!useCpu) {
-            useCpu = true;
-            landmarkerPromise = null;
-            try {
-              landmarker = await loadFaceLandmarker();
-              errors = 0;
-            } catch (loadError) {
-              stop();
-              onError?.(loadError);
-              return;
-            }
-          } else {
-            stop();
-            onError?.(error);
+          useCpu = true;
+          dropLandmarker();
+          try {
+            landmarker = await loadFaceLandmarker();
+            errors = 0;
+          } catch (loadError) {
+            if (!stopped) fail(loadError);
             return;
           }
         }
@@ -138,8 +265,25 @@ export async function startOnDeviceExpressionDetection(video, { onChange, onErro
     const spent = performance.now() - startedAt;
     // Slow devices get a breather instead of a busy loop.
     timer = setTimeout(tick, Math.max(FRAME_INTERVAL_MS - spent, spent * 0.5, 15));
-  };
+  }
 
+  // One detection per tab (several chat windows, a remount racing the old one).
+  if (activeSession) activeSession.stop();
+  activeSession = session;
   tick();
-  return { stop };
+  return { stop: session.stop };
+}
+
+/** Test helper: forget the shared landmarker, back-off and running detection. */
+export function __resetOnDeviceExpressionsForTests() {
+  activeSession?.stop();
+  activeSession = null;
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = null;
+  landmarkerPromise = null;
+  useCpu = false;
+  users = 0;
+  loadFailures = 0;
+  retryAt = 0;
+  lastLoadError = null;
 }

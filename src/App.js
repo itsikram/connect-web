@@ -28,23 +28,6 @@ const DownloadAppModal = lazy(() =>
 function App() {
   const [showDownloadModal, setShowDownloadModal] = useState(false);
 
-  // Wake emotion-detection service after first paint so it does not compete with feed load
-  useEffect(() => {
-    const wake = () => {
-      fetch("https://emotion-detection-z1b2.onrender.com").catch(() => {});
-    };
-    const idle = window.requestIdleCallback
-      ? window.requestIdleCallback(wake, { timeout: 8000 })
-      : window.setTimeout(wake, 4000);
-    return () => {
-      if (window.cancelIdleCallback && typeof idle === "number") {
-        window.cancelIdleCallback(idle);
-      } else {
-        window.clearTimeout(idle);
-      }
-    };
-  }, []);
-
   // Block pinch / multi-touch zoom on mobile (esp. iOS Safari / home-screen app)
   useEffect(() => {
     const preventGesture = (e) => e.preventDefault();
@@ -109,7 +92,6 @@ function App() {
         <CallMinimizeProvider>
           <WatchPipProvider>
             <Fragment>
-              {/* <SimpleEmotionTest /> */}
               <Main />
               <VoiceInputEnhancer />
               <VoiceHelp />
