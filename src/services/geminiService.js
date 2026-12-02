@@ -35,6 +35,7 @@ import {
   hasConfiguredApiKey,
   parseApiKeys as parseGeminiApiKeys,
 } from "./aiAgentSettings";
+import { rewritePostDraft } from "./postWriter";
 
 export { parseGeminiApiKeys, isGeminiQuotaError, extractGeminiText };
 
@@ -698,6 +699,27 @@ export const generatePostCaption = async (
   }
 };
 
+// "Help me write": rewrite the user's own post draft in the chosen style.
+// Unlike the caption helper there is no canned fallback; a failure is
+// reported so the draft is never replaced with unrelated text.
+export const helpMeWritePost = async ({
+  draft,
+  mode = "improve",
+  preferredLanguage = "eng",
+} = {}) => {
+  try {
+    await fetchAiProviderStatus();
+  } catch (_) {
+    // Fall through: completeChat reports a missing provider clearly.
+  }
+  return rewritePostDraft({
+    draft,
+    mode,
+    preferredLanguage,
+    complete: completeChat,
+  });
+};
+
 export const answerFromAppData = async ({
   question,
   data,
@@ -965,6 +987,7 @@ const geminiService = {
   translateBanglaToEnglish,
   interpretAgentCommand,
   generatePostCaption,
+  helpMeWritePost,
   generateSmartReplies,
   answerFromAppData,
   getAICapabilities,
