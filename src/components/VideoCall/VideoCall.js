@@ -32,6 +32,11 @@ import {
   isOtherCallActive,
 } from "../../utils/callSession";
 import { joinWithRetry } from "../../rtc/agoraClient";
+import useScreenShare from "../../hooks/useScreenShare";
+import {
+  consumeExpectedScreenShareCall,
+  requestScreenShare,
+} from "../../rtc/screenShare";
 import { isMediaAccessProblem, reportMediaFailure } from "../../utils/mediaPermissions";
 import {
   unlockAudio,
@@ -223,6 +228,16 @@ const VideoCall = ({ myId }) => {
     }
     return Math.abs(hash);
   }, [myId]);
+
+  // Screen sharing in this call (sending mine, showing theirs).
+  const screen = useScreenShare({
+    kind: "video",
+    myUid: numericUid,
+    peerId: caller,
+    channelName: currentChannel,
+  });
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
 
   const isMobile = useIsMobile();
   const { minimizeCall, endMinimizedCall, updateMinimizedCall } =
@@ -1219,7 +1234,9 @@ const VideoCall = ({ myId }) => {
         };
 
         // Bind before joining so a fast publisher is never missed.
-        client.on("user-joined", () => {
+        client.on("user-joined", (user) => {
+          // A screen share is not the other person (re)joining.
+          if (screenRef.current.isScreenUser(user)) return;
           setMediaConnected(true);
           // The other side came back after a dropped connection.
           if (peerGoneTimerRef.current) {
@@ -1229,6 +1246,10 @@ const VideoCall = ({ myId }) => {
           setPeerReconnecting(false);
         });
         client.on("user-published", async (user, mediaType) => {
+          if (screenRef.current.isScreenUser(user)) {
+            screenRef.current.handleRemotePublished(client, user, mediaType);
+            return;
+          }
           try {
             await client.subscribe(user, mediaType);
             setMediaConnected(true);
@@ -1239,6 +1260,10 @@ const VideoCall = ({ myId }) => {
           }
         });
         client.on("user-unpublished", (user, mediaType) => {
+          if (screenRef.current.isScreenUser(user)) {
+            screenRef.current.handleRemoteUnpublished(user, mediaType);
+            return;
+          }
           // Only a video unpublish removes the picture (camera turned off);
           // the other side muting its microphone must not blank it.
           if (mediaType === "video") {
@@ -1247,6 +1272,11 @@ const VideoCall = ({ myId }) => {
           }
         });
         client.on("user-left", (user, reason) => {
+          // A screen share stopping must never end the call.
+          if (screenRef.current.isScreenUser(user)) {
+            screenRef.current.handleRemoteLeft(user);
+            return;
+          }
           console.log("Remote user left the channel:", user?.uid, reason);
           // Peer is gone for good (hung up, app killed, never came back):
           // close the call on the server too so every device and the call
@@ -1314,9 +1344,15 @@ const VideoCall = ({ myId }) => {
           if (isStaleAttempt()) return;
           console.log("Published local tracks");
         }
+        // A screen picked while the call rang goes out now.
+        screenRef.current.setJoined(true);
 
         // Anyone already in the channel published before we joined.
         for (const user of client.remoteUsers || []) {
+          if (screenRef.current.isScreenUser(user)) {
+            screenRef.current.handleExistingUser(client, user);
+            continue;
+          }
           setMediaConnected(true);
           try {
             if (user.hasVideo) {
@@ -1337,7 +1373,9 @@ const VideoCall = ({ myId }) => {
         remoteUserCheckInterval.current = setInterval(() => {
           checkCount++;
           try {
+            screenRef.current.replayRemoteScreen();
             for (const user of client.remoteUsers || []) {
+              if (screenRef.current.isScreenUser(user)) continue;
               if (user.videoTrack && userVideo.current) {
                 const videoElement = userVideo.current.querySelector("video");
                 if (!videoElement || videoElement.paused) playRemoteVideo(user);
@@ -1543,6 +1581,9 @@ const VideoCall = ({ myId }) => {
       }
       clearEnded();
       markCallActive("video", channelName);
+      // I asked this person to share their screen and they are calling to
+      // do it: answer straight away.
+      if (consumeExpectedScreenShareCall(from)) pendingAutoAcceptRef.current = true;
       prefetchToken(channelName);
       callerRef.current = String(from);
       socket.emit("update-call-status", {
@@ -2154,6 +2195,23 @@ const VideoCall = ({ myId }) => {
         filterActive={!!filterMyVideo}
         onMinimize={minimizeVideoCall}
         onToggleFullscreen={isMobile ? undefined : toggleFullscreen}
+        remoteScreenRef={screen.remoteScreenRef}
+        remoteScreenOn={screen.remoteScreenOn}
+        screenShareSupported={screen.supported}
+        screenSharing={screen.sharing}
+        screenShareStarting={screen.starting}
+        onToggleScreenShare={screen.toggleSharing}
+        onRequestScreenShare={
+          caller
+            ? () =>
+                requestScreenShare({
+                  peerId: caller,
+                  peerName: callerName,
+                  peerPic: callerProfilePic,
+                  channelName: currentChannel,
+                })
+            : undefined
+        }
       >
         {callAccepted && !showEnded && (
           <CallTranscript

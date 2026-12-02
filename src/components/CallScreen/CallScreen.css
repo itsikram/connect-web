@@ -304,3 +304,108 @@
 @media (prefers-reduced-motion: reduce) {
   .cs-root, .cs-big-btn.is-accept, .cs-avatar.is-ringing::after { animation: none !important; }
 }
+
+/* ---- Screen sharing ---------------------------------------------------- */
+
+/* The other side's shared screen: whole picture visible (contain), above
+   their camera, below the controls. */
+.cs-remote-screen {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  z-index: 2;
+}
+.cs-remote-screen video { object-fit: contain !important; }
+
+.has-remote-screen .cs-backdrop,
+.has-remote-screen .cs-backdrop-shade { display: none; }
+.has-remote-screen .cs-identity { margin-top: 8px; }
+.has-remote-screen .cs-name { font-size: 18px; }
+.has-remote-screen .cs-status { font-size: 13px; }
+
+/* Their camera becomes a small tile while their screen is on stage (my own
+   camera keeps the top-right corner). */
+.has-remote-screen .cs-remote-video {
+  inset: auto;
+  top: calc(env(safe-area-inset-top, 0px) + 72px);
+  left: 16px;
+  width: 112px;
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  overflow: hidden;
+  z-index: 3;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+@media (min-width: 768px) {
+  .has-remote-screen .cs-remote-video { width: 200px; aspect-ratio: 4 / 3; }
+}
+
+.cs-sharing-banner {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px auto 0;
+  padding: 8px 8px 8px 14px;
+  max-width: calc(100% - 32px);
+  border-radius: 999px;
+  background: rgba(0, 168, 132, 0.92);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+.cs-sharing-stop {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: #fff;
+  color: #b3261e;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cs-sharing-stop:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.cs-screen-ctrl { position: relative; }
+.cs-screen-menu {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 240px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(20, 30, 36, 0.96);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cs-screen-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.cs-screen-menu-item:hover,
+.cs-screen-menu-item:focus-visible { background: rgba(255, 255, 255, 0.12); outline: none; }
+.cs-screen-menu-item[aria-disabled="true"] { opacity: 0.6; }
+.cs-screen-menu-item span { display: flex; flex-direction: column; }
+.cs-screen-menu-item small { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+
+/* Six controls must fit a 360px phone. */
+@media (max-width: 420px) {
+  .cs-controls { gap: 10px; padding: 10px 12px; }
+  .cs-ctrl { width: 48px; height: 48px; }
+  .cs-ctrl.is-danger { width: 56px; height: 56px; }
+}

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import config from "../../config/config.json";
 import "./CallScreen.css";
@@ -93,6 +93,34 @@ const Icon = ({ name, size = 26 }) => {
           <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
         </svg>
       );
+    case "screen":
+      return (
+        <svg {...common}>
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <line x1="8" y1="21" x2="16" y2="21" />
+          <line x1="12" y1="17" x2="12" y2="21" />
+        </svg>
+      );
+    case "screen-share":
+      return (
+        <svg {...common}>
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <line x1="8" y1="21" x2="16" y2="21" />
+          <line x1="12" y1="17" x2="12" y2="21" />
+          <polyline points="9 10 12 7 15 10" />
+          <line x1="12" y1="7" x2="12" y2="13" />
+        </svg>
+      );
+    case "screen-request":
+      return (
+        <svg {...common}>
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <line x1="8" y1="21" x2="16" y2="21" />
+          <line x1="12" y1="17" x2="12" y2="21" />
+          <polyline points="9 9 12 12 15 9" />
+          <line x1="12" y1="6" x2="12" y2="12" />
+        </svg>
+      );
     case "lock":
       return (
         <svg {...common}>
@@ -117,6 +145,87 @@ const ControlButton = ({ icon, label, onClick, active, danger, disabled }) => (
     <Icon name={icon} size={danger ? 30 : 24} />
   </button>
 );
+
+// One control for everything screen sharing (keeps the bar narrow enough
+// for phones): share mine / stop, and ask the other person to share theirs.
+const ScreenShareControl = ({
+  name,
+  supported,
+  sharing,
+  starting,
+  onToggle,
+  onRequest,
+}) => {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="cs-screen-ctrl" ref={wrapRef}>
+      <ControlButton
+        icon="screen"
+        label="Screen sharing"
+        onClick={() => setOpen((v) => !v)}
+        active={sharing || starting}
+      />
+      {open && (
+        <div className="cs-screen-menu" role="menu">
+          {onToggle && (
+            <button
+              type="button"
+              role="menuitem"
+              className="cs-screen-menu-item"
+              aria-disabled={!supported && !sharing}
+              onClick={() => {
+                setOpen(false);
+                // Runs inside the click: the browser only opens its screen
+                // picker from a user gesture.
+                onToggle();
+              }}
+            >
+              <Icon name="screen-share" size={20} />
+              <span>
+                {sharing || starting ? "Stop sharing" : "Share screen"}
+                {!supported && !sharing && !starting && (
+                  <small>Not available on this device</small>
+                )}
+              </span>
+            </button>
+          )}
+          {onRequest && (
+            <button
+              type="button"
+              role="menuitem"
+              className="cs-screen-menu-item"
+              onClick={() => {
+                setOpen(false);
+                onRequest();
+              }}
+            >
+              <Icon name="screen-request" size={20} />
+              <span>Request screen share{name ? <small>Ask {name} to share their screen</small> : null}</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const formatCallDuration = (seconds) => {
   const total = Math.max(0, Math.floor(seconds || 0));
@@ -158,6 +267,14 @@ const CallScreen = ({
   filterActive = false,
   onMinimize,
   onToggleFullscreen,
+  // Screen sharing
+  remoteScreenRef,
+  remoteScreenOn = false,
+  screenShareSupported = false,
+  screenSharing = false,
+  screenShareStarting = false,
+  onToggleScreenShare,
+  onRequestScreenShare,
   children,
 }) => {
   const isVideo = type === "video";
@@ -166,12 +283,17 @@ const CallScreen = ({
   const incoming = phase === "incoming";
   const ended = phase === "ended";
   const inCall = phase === "connecting" || phase === "connected";
+  // The other side's shared screen takes the stage; their camera (video
+  // calls) shrinks to a small tile.
+  const showScreenStage = inCall && remoteScreenOn;
+  const showScreenControl =
+    !incoming && !ended && (onToggleScreenShare || (inCall && onRequestScreenShare));
 
   const screen = (
     <div
       className={`cs-root cs-${type} cs-phase-${phase}${open ? " is-open" : ""}${
         showVideoStage ? " has-remote-video" : ""
-      }`}
+      }${showScreenStage ? " has-remote-screen" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={`${isVideo ? "Video" : "Audio"} call with ${name || "contact"}`}
@@ -183,6 +305,16 @@ const CallScreen = ({
         aria-hidden="true"
       />
       <div className="cs-backdrop-shade" aria-hidden="true" />
+
+      {remoteScreenRef && (
+        <div
+          ref={remoteScreenRef}
+          className="cs-remote-screen"
+          style={{ visibility: showScreenStage ? "visible" : "hidden" }}
+          data-video-type="connect-remote-screen"
+          aria-label={showScreenStage ? `${name || "Contact"}'s screen` : undefined}
+        />
+      )}
 
       {isVideo && (
         <div
@@ -240,6 +372,24 @@ const CallScreen = ({
         </div>
       </div>
 
+      {(screenSharing || screenShareStarting) && !ended && (
+        <div className="cs-sharing-banner" role="status">
+          <Icon name="screen-share" size={18} />
+          <span>
+            {screenSharing
+              ? "You are sharing your screen"
+              : inCall
+                ? "Starting screen share…"
+                : "Your screen will be shared when the call connects"}
+          </span>
+          {onToggleScreenShare && (
+            <button type="button" className="cs-sharing-stop" onClick={onToggleScreenShare}>
+              Stop
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="cs-identity">
         <h2 className="cs-name">{name || "Unknown"}</h2>
         <p className={`cs-status${reconnecting ? " is-warning" : ""}`}>
@@ -247,7 +397,7 @@ const CallScreen = ({
         </p>
       </div>
 
-      {!showVideoStage && !(isVideo && localPreviewVisible && !ended && phase !== "connected") && (
+      {!showVideoStage && !showScreenStage && !(isVideo && localPreviewVisible && !ended && phase !== "connected") && (
         <div className="cs-avatar-wrap">
           <div className={`cs-avatar${phase === "incoming" || phase === "outgoing" ? " is-ringing" : ""}`}>
             <img
@@ -318,6 +468,16 @@ const CallScreen = ({
                 label="Video filter"
                 onClick={onToggleFilter}
                 active={filterActive}
+              />
+            )}
+            {showScreenControl && (
+              <ScreenShareControl
+                name={name}
+                supported={screenShareSupported}
+                sharing={screenSharing}
+                starting={screenShareStarting}
+                onToggle={onToggleScreenShare}
+                onRequest={inCall ? onRequestScreenShare : undefined}
               />
             )}
             {onToggleMute && (

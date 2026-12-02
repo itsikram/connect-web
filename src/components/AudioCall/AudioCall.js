@@ -42,6 +42,11 @@ import {
   isOtherCallActive,
 } from "../../utils/callSession";
 import { joinWithRetry } from "../../rtc/agoraClient";
+import useScreenShare from "../../hooks/useScreenShare";
+import {
+  consumeExpectedScreenShareCall,
+  requestScreenShare,
+} from "../../rtc/screenShare";
 import {
   describeMediaError,
   isMediaAccessProblem,
@@ -625,6 +630,16 @@ const AudioCall = ({ myId }) => {
     return Math.abs(hash);
   }, [myId]);
 
+  // Screen sharing in this call (sending mine, showing theirs).
+  const screen = useScreenShare({
+    kind: "audio",
+    myUid: numericUid,
+    peerId: caller,
+    channelName: currentChannel,
+  });
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+
   // Get Agora token. Requests are shared per channel so the token fetched
   // while the call is ringing is reused the moment it is answered.
   const getToken = (channelName, { fresh = false } = {}) => {
@@ -724,6 +739,11 @@ const AudioCall = ({ myId }) => {
         // Bind on every fresh client. The client is recreated for each call.
         hasBoundClientEvents.current = true;
         client.on("user-published", async (user, mediaType) => {
+          // The other side's shared screen (a second Agora user).
+          if (screenRef.current.isScreenUser(user)) {
+            screenRef.current.handleRemotePublished(client, user, mediaType);
+            return;
+          }
           if (mediaType !== "audio") return;
           try {
             await client.subscribe(user, "audio");
@@ -733,7 +753,14 @@ const AudioCall = ({ myId }) => {
             console.error("Error subscribing to remote audio:", error);
           }
         });
-        client.on("user-joined", () => {
+        client.on("user-unpublished", (user, mediaType) => {
+          if (screenRef.current.isScreenUser(user)) {
+            screenRef.current.handleRemoteUnpublished(user, mediaType);
+          }
+        });
+        client.on("user-joined", (user) => {
+          // A screen share is not the other person (re)joining.
+          if (screenRef.current.isScreenUser(user)) return;
           setMediaConnected(true);
           // The other side came back after a dropped connection.
           if (peerGoneTimerRef.current) {
@@ -756,6 +783,11 @@ const AudioCall = ({ myId }) => {
           }
         });
         client.on("user-left", (user, reason) => {
+          // A screen share stopping must never end the call.
+          if (screenRef.current.isScreenUser(user)) {
+            screenRef.current.handleRemoteLeft(user);
+            return;
+          }
           console.log("AudioCall - Remote user left the channel:", user?.uid, reason);
           if (!callAcceptedRef.current) return;
           // The peer is gone for good (left, app killed, never came back) —
@@ -807,7 +839,9 @@ const AudioCall = ({ myId }) => {
         ]);
         localTracks.current = micTracks;
         console.log("Joined Agora audio channel successfully");
-        if (client.remoteUsers?.length) setMediaConnected(true);
+        if ((client.remoteUsers || []).some((u) => !screenRef.current.isScreenUser(u))) {
+          setMediaConnected(true);
+        }
 
         // Publish with one retry if needed
         try {
@@ -817,6 +851,8 @@ const AudioCall = ({ myId }) => {
           }
           await client.publish(localTracks.current);
           console.log("Published local audio track");
+          // A screen picked while the call rang goes out now.
+          screenRef.current.setJoined(true);
         } catch (pubErr) {
           if (
             (pubErr && String(pubErr.message || pubErr)).includes(
@@ -829,6 +865,7 @@ const AudioCall = ({ myId }) => {
             if (!isTerminating.current) {
               await client.publish(localTracks.current);
               console.log("Published local audio track on retry");
+              screenRef.current.setJoined(true);
             }
           } else {
             if (
@@ -855,6 +892,10 @@ const AudioCall = ({ myId }) => {
             );
 
             for (const user of remoteUsers) {
+              if (screenRef.current.isScreenUser(user)) {
+                screenRef.current.handleExistingUser(client, user);
+                continue;
+              }
               console.log(
                 "Found existing remote user:",
                 user.uid,
@@ -893,6 +934,7 @@ const AudioCall = ({ myId }) => {
 
           try {
             const remoteUsers = client.remoteUsers;
+            screenRef.current.replayRemoteScreen();
             for (const user of remoteUsers) {
               if (
                 user.hasAudio &&
@@ -1214,6 +1256,9 @@ const AudioCall = ({ myId }) => {
       }
       clearEnded();
       markCallActive("audio", channelName);
+      // I asked this person to share their screen and they are calling to
+      // do it: answer straight away.
+      if (consumeExpectedScreenShareCall(from)) pendingAutoAcceptRef.current = true;
       prefetchToken(channelName);
       socket.emit("update-call-status", {
         to: String(from),
@@ -1817,6 +1862,23 @@ const AudioCall = ({ myId }) => {
         onEnd={endCall}
         onToggleMute={callAccepted ? handleMicrophoneClick : undefined}
         onMinimize={minimizeAudioCall}
+        remoteScreenRef={screen.remoteScreenRef}
+        remoteScreenOn={screen.remoteScreenOn}
+        screenShareSupported={screen.supported}
+        screenSharing={screen.sharing}
+        screenShareStarting={screen.starting}
+        onToggleScreenShare={screen.toggleSharing}
+        onRequestScreenShare={
+          caller
+            ? () =>
+                requestScreenShare({
+                  peerId: caller,
+                  peerName: callerName,
+                  peerPic: callerProfilePic,
+                  channelName: currentChannel,
+                })
+            : undefined
+        }
       >
         {callAccepted && !showEnded && (
           <CallTranscript

@@ -40,6 +40,8 @@ import ReportModal from "../modal/ReportModal";
 import ChatSettingsModal from "./ChatSettingsModal";
 import "./UserInfoModal.css";
 import { getProfilePath } from "../../utils/profilePath";
+import { canShareScreen, requestScreenShare } from "../../rtc/screenShare";
+import { shareScreenWith } from "../../rtc/shareScreenWith";
 import {
   deleteConversation,
   getDeleteConversationError,
@@ -2642,6 +2644,34 @@ const ChatHeader = ({
     [navigate, connectId, connectProfile?.username],
   );
 
+  const connectDisplayName =
+    connectProfile?.fullName ||
+    `${connectProfile?.user?.firstName || ""} ${connectProfile?.user?.surname || ""}`.trim() ||
+    "Connect";
+
+  // Share my screen with this person: into our call, or a new voice call.
+  // Runs inside the click (the screen picker needs it).
+  const handleShareScreen = useCallback(() => {
+    setIsChatOptionMenu(false);
+    if (!connectId || isChatLoadingRef.current) return;
+    shareScreenWith({
+      myId: profileId,
+      peerId: connectId,
+      peerName: connectDisplayName,
+      peerPic: connectProfile?.profilePic,
+    });
+  }, [connectId, profileId, connectDisplayName, connectProfile?.profilePic]);
+
+  const handleRequestScreenShare = useCallback(() => {
+    setIsChatOptionMenu(false);
+    if (!connectId || isChatLoadingRef.current) return;
+    requestScreenShare({
+      peerId: connectId,
+      peerName: connectDisplayName,
+      peerPic: connectProfile?.profilePic,
+    });
+  }, [connectId, connectDisplayName, connectProfile?.profilePic]);
+
   // Removed Google Maps initialization - using Leaflet map component instead
 
   useEffect(() => {
@@ -3160,6 +3190,49 @@ const ChatHeader = ({
                           style={{ marginRight: "8px" }}
                         ></i>
                         Sticky Chat
+                      </li>
+                    )}
+                    {!isBlocked && (
+                      <li
+                        onClick={handleShareScreen}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleShareScreen();
+                          }
+                        }}
+                        tabIndex={0}
+                        title={
+                          canShareScreen()
+                            ? "Share your screen in a call"
+                            : "Screen sharing isn't available in this browser"
+                        }
+                        aria-disabled={!canShareScreen()}
+                        style={canShareScreen() ? undefined : { opacity: 0.55 }}
+                      >
+                        <i
+                          className="fas fa-desktop"
+                          style={{ marginRight: "8px" }}
+                        ></i>
+                        Share screen
+                      </li>
+                    )}
+                    {!isBlocked && (
+                      <li
+                        onClick={handleRequestScreenShare}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleRequestScreenShare();
+                          }
+                        }}
+                        tabIndex={0}
+                      >
+                        <i
+                          className="fas fa-chalkboard"
+                          style={{ marginRight: "8px" }}
+                        ></i>
+                        Request screen share
                       </li>
                     )}
                     {isBlocked ? (
