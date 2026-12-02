@@ -15,6 +15,7 @@ const routeLoaders = [
   { matches: (path) => path === "/flashcards", load: () => import("../pages/Flashcards.js") },
   { matches: (path) => path === "/calendar", load: () => import("../pages/Calendar.js") },
   { matches: (path) => path === "/habits", load: () => import("../pages/Habits.js") },
+  { matches: (path) => path === "/heart-rate", load: () => import("../pages/HeartRate.js") },
   { matches: (path) => path === "/health" || path.startsWith("/health/"), load: () => import("../pages/Health.js") },
   { matches: (path) => path === "/rehab" || path.startsWith("/rehab/"), load: () => import("../pages/recovery/RecoveryRoutes") },
 ];
