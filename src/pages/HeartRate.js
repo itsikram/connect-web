@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  createPulseEstimator,
+  createPulseSession,
   readFrameColour,
-  summarisePulse,
+  PULSE_MIN_QUALITY,
 } from "../utils/pulseEstimator";
 import "./HeartRate.css";
 
@@ -10,7 +10,8 @@ import "./HeartRate.css";
 // camera, using the flash where the browser allows it. Everything runs in
 // this page; no frames leave the device. Readings are kept in localStorage.
 
-const MEASURE_SECONDS = 20;
+const MEASURE_SECONDS = 20; // steady contact needed for a reading
+const MAX_SECONDS = 40; // keep trying this long if the reading isn't steady yet
 const HISTORY_KEY = "heart_rate_history";
 const HISTORY_SIZE = 10;
 const SAMPLE_W = 40;
@@ -72,12 +73,13 @@ export default function HeartRate() {
   const videoRef = useRef(null);
   const waveRef = useRef(null);
   const streamRef = useRef(null);
-  const loopRef = useRef(0);
+  const loopRef = useRef({ raf: 0, vfc: 0, timer: 0, video: null });
   const sampleCanvasRef = useRef(null);
 
   const [phase, setPhase] = useState("idle"); // idle | starting | measuring | done | error
   const [problem, setProblem] = useState("");
   const [finger, setFinger] = useState(false);
+  const [extended, setExtended] = useState(false);
   const [torch, setTorch] = useState(null); // null unknown, true on, false not available
   const [progress, setProgress] = useState(0);
   const [liveBpm, setLiveBpm] = useState(null);
@@ -85,8 +87,13 @@ export default function HeartRate() {
   const [history, setHistory] = useState(loadHistory);
 
   const stopCamera = useCallback(() => {
-    cancelAnimationFrame(loopRef.current);
-    loopRef.current = 0;
+    const loop = loopRef.current;
+    cancelAnimationFrame(loop.raf);
+    clearTimeout(loop.timer);
+    if (loop.vfc && loop.video && loop.video.cancelVideoFrameCallback) {
+      loop.video.cancelVideoFrameCallback(loop.vfc);
+    }
+    loopRef.current = { raf: 0, vfc: 0, timer: 0, video: null };
     const stream = streamRef.current;
     streamRef.current = null;
     if (stream) stream.getTracks().forEach((t) => t.stop());
@@ -109,13 +116,15 @@ export default function HeartRate() {
   }, [stopCamera]);
 
   const finish = useCallback(
-    (readings) => {
+    (summary, torchOn) => {
       stopCamera();
-      const summary = summarisePulse(readings);
+      setExtended(false);
       if (!summary) {
         setPhase("error");
         setProblem(
-          "Couldn't get a steady reading. Cover the camera and flash fully with your fingertip, press lightly, and keep still."
+          torchOn
+            ? "Couldn't get a steady reading. Cover the camera and flash fully with your fingertip, rest your hand on something, press lightly, and keep still."
+            : "Couldn't get a steady reading. This browser can't turn on the flash, so the camera needs light through your finger: sit near a bright lamp or window, cover the camera fully, rest your hand on something, and keep still."
         );
         return;
       }
@@ -141,7 +150,9 @@ export default function HeartRate() {
     setLiveBpm(null);
     setProgress(0);
     setFinger(false);
+    setExtended(false);
     setTorch(null);
+    drawWave(waveRef.current, null, "");
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setPhase("error");
       setProblem("This browser cannot use the camera.");
@@ -166,17 +177,6 @@ export default function HeartRate() {
     }
     streamRef.current = stream;
     const track = stream.getVideoTracks()[0];
-    let torchOn = false;
-    try {
-      const caps = track.getCapabilities ? track.getCapabilities() : {};
-      if (caps.torch) {
-        await track.applyConstraints({ advanced: [{ torch: true }] });
-        torchOn = true;
-      }
-    } catch {
-      torchOn = false;
-    }
-    setTorch(torchOn);
     track.addEventListener("ended", () => {
       if (streamRef.current === stream) {
         stopCamera();
@@ -192,6 +192,24 @@ export default function HeartRate() {
     } catch {
       /* autoplay of a muted inline video is allowed; ignore */
     }
+    // The flash: some phones only accept it once frames are flowing.
+    let torchOn = false;
+    try {
+      const caps = track.getCapabilities ? track.getCapabilities() : {};
+      if (caps.torch) {
+        try {
+          await track.applyConstraints({ advanced: [{ torch: true }] });
+        } catch {
+          await track.applyConstraints({ torch: true });
+        }
+        const settings = track.getSettings ? track.getSettings() : {};
+        torchOn = settings.torch !== false;
+      }
+    } catch {
+      torchOn = false;
+    }
+    if (streamRef.current !== stream) return; // stopped while starting
+    setTorch(torchOn);
     setPhase("measuring");
 
     if (!sampleCanvasRef.current) sampleCanvasRef.current = document.createElement("canvas");
@@ -199,63 +217,81 @@ export default function HeartRate() {
     canvas.width = SAMPLE_W;
     canvas.height = SAMPLE_H;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    const estimator = createPulseEstimator();
-    const readings = [];
-    let fingerSince = 0;
-    let lastOn = 0;
-    let lastEstimate = 0;
+    const session = createPulseSession({ measureSeconds: MEASURE_SECONDS, maxSeconds: MAX_SECONDS });
     let lastUi = 0;
+    let wasFinger = false;
     const accent =
       (waveRef.current &&
         getComputedStyle(waveRef.current).getPropertyValue("--hr-accent").trim()) ||
       "#ef4444";
 
-    const tick = () => {
-      if (streamRef.current !== stream) return;
-      loopRef.current = requestAnimationFrame(tick);
+    // One camera frame → one sample.
+    const sample = (now) => {
       if (video.readyState < 2) return;
-      const now = performance.now();
       ctx.drawImage(video, 0, 0, SAMPLE_W, SAMPLE_H);
       const { r, g, b } = readFrameColour(ctx, SAMPLE_W, SAMPLE_H);
-      const on = estimator.fingerOn(r, g, b);
-      if (on) {
-        lastOn = now;
-        if (!fingerSince) fingerSince = now;
-        estimator.addFrame(now, r, g, b);
-      } else if (fingerSince && now - lastOn > 800) {
-        // Finger lifted: start over.
-        fingerSince = 0;
-        estimator.reset();
-        readings.length = 0;
-        lastEstimate = 0;
+      const state = session.push(now, r, g, b);
+      if (state.estimate) {
+        drawWave(waveRef.current, state.estimate.wave, accent);
+        if (state.estimate.quality >= PULSE_MIN_QUALITY) setLiveBpm(state.estimate.bpm);
       }
-      const elapsed = fingerSince ? (now - fingerSince) / 1000 : 0;
-      if (fingerSince && now - lastEstimate > 1000) {
-        lastEstimate = now;
-        const est = estimator.estimate();
-        if (est) {
-          readings.push(est);
-          drawWave(waveRef.current, est.wave, accent);
-          setLiveBpm(est.quality >= 0.5 ? est.bpm : null);
-        }
+      if (wasFinger && !state.finger) {
+        // Finger lifted: the session starts over.
+        setLiveBpm(null);
+        drawWave(waveRef.current, null, accent);
       }
-      if (now - lastUi > 150) {
+      wasFinger = state.finger;
+      if (now - lastUi > 150 || state.done) {
         lastUi = now;
-        setFinger(Boolean(fingerSince));
-        setProgress(Math.min(1, elapsed / MEASURE_SECONDS));
-        if (!fingerSince) {
-          setLiveBpm(null);
-          drawWave(waveRef.current, null, accent);
-        }
+        setFinger(state.finger);
+        setExtended(state.extended);
+        setProgress(state.progress);
       }
-      if (elapsed >= MEASURE_SECONDS) finish(readings.slice(-12));
+      if (state.done) finish(state.result, torchOn);
     };
-    loopRef.current = requestAnimationFrame(tick);
+
+    // Prefer requestVideoFrameCallback: it fires once per real camera frame
+    // with its capture time. requestAnimationFrame runs at the display rate
+    // (often twice the camera's), repeating frames with the wrong timestamps.
+    const startRafLoop = () => {
+      const tick = () => {
+        if (streamRef.current !== stream) return;
+        loopRef.current.raf = requestAnimationFrame(tick);
+        sample(performance.now());
+      };
+      loopRef.current.raf = requestAnimationFrame(tick);
+    };
+    if (typeof video.requestVideoFrameCallback === "function") {
+      let gotFrame = false;
+      let useCaptureTime = null; // decided on the first frame, so one clock is used throughout
+      const onFrame = (now, meta) => {
+        if (streamRef.current !== stream) return;
+        loopRef.current.vfc = video.requestVideoFrameCallback(onFrame);
+        if (useCaptureTime === null) {
+          useCaptureTime = Boolean(meta && typeof meta.captureTime === "number" && meta.captureTime > 0);
+        }
+        gotFrame = true;
+        sample(useCaptureTime ? meta.captureTime : now);
+      };
+      loopRef.current.video = video;
+      loopRef.current.vfc = video.requestVideoFrameCallback(onFrame);
+      // Some browsers never fire it for a camera stream; fall back.
+      loopRef.current.timer = setTimeout(() => {
+        if (!gotFrame && streamRef.current === stream) {
+          if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(loopRef.current.vfc);
+          loopRef.current.vfc = 0;
+          startRafLoop();
+        }
+      }, 1500);
+    } else {
+      startRafLoop();
+    }
   }, [finish, stopCamera]);
 
   const cancel = useCallback(() => {
     stopCamera();
     setPhase("idle");
+    setExtended(false);
     setProgress(0);
     setLiveBpm(null);
   }, [stopCamera]);
@@ -276,9 +312,11 @@ export default function HeartRate() {
   let status = "Press Start, then cover the back camera and flash with your fingertip.";
   if (phase === "starting") status = "Starting the camera…";
   else if (phase === "measuring")
-    status = finger
-      ? `Hold still… ${Math.max(0, Math.ceil(MEASURE_SECONDS * (1 - progress)))} s`
-      : "Place your fingertip over the camera" + (torch ? " and flash" : "");
+    status = !finger
+      ? "Place your fingertip over the camera" + (torch ? " and flash" : "")
+      : extended
+        ? "Almost there… keep still"
+        : `Hold still… ${Math.max(0, Math.ceil(MEASURE_SECONDS * (1 - progress)))} s`;
   else if (phase === "done") status = "Done. Measure again any time.";
 
   return (
@@ -313,7 +351,8 @@ export default function HeartRate() {
           <p className="hr-status">{status}</p>
           {measuring && torch === false ? (
             <p className="hr-note">
-              The flash can't be turned on from this browser. Measure in bright light, or use the Connect app.
+              This browser can't turn on the flash. Sit near a bright lamp or window so light shines
+              through your fingertip, or use the Connect app.
             </p>
           ) : null}
           {problem ? <p className="hr-problem">{problem}</p> : null}
@@ -329,7 +368,16 @@ export default function HeartRate() {
               </button>
             )}
           </div>
-          <video ref={videoRef} className="hr-video" muted playsInline aria-hidden="true" />
+          {/* Kept visible (a small preview) while measuring: iOS stops updating
+              frames of a video it doesn't paint. It should look evenly red. */}
+          <video
+            ref={videoRef}
+            className={`hr-video${measuring ? " is-on" : ""}`}
+            muted
+            playsInline
+            autoPlay
+            aria-hidden="true"
+          />
         </div>
 
         <div className="hr-card">

@@ -216,15 +216,26 @@ html[data-theme="light"] .hr-page {
   outline-offset: 2px;
 }
 
-/* Kept in the layout (not display:none) so browsers keep decoding frames. */
+/* Never display:none and, while measuring, actually visible: iOS WebKit stops
+   updating frames of a video it doesn't paint (opacity 0 / 2px included). */
 .hr-video {
   position: absolute;
-  width: 2px;
-  height: 2px;
-  opacity: 0;
+  top: 14px;
+  right: 14px;
+  width: 1px;
+  height: 1px;
+  object-fit: cover;
+  border-radius: 50%;
   pointer-events: none;
-  bottom: 0;
-  right: 0;
+  opacity: 0.01;
+  background: #000;
+}
+
+.hr-video.is-on {
+  width: 52px;
+  height: 52px;
+  opacity: 1;
+  border: 2px solid var(--hr-border);
 }
 
 .hr-subtitle {
