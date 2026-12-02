@@ -98,6 +98,34 @@ export default function useAgentSpeech() {
   const pendingRef = useRef(0);
   const onIdleRef = useRef(null);
   const lastSpeakAtRef = useRef(0);
+  // Utterances the agent queued that have not ended yet. speechSynthesis is
+  // shared with the rest of the app ("speak message", voice help, the recovery
+  // coach), so the agent only cancels or resumes it while one of its own
+  // utterances is queued or playing.
+  const ownUtterancesRef = useRef(new Set());
+  const timersRef = useRef(new Set());
+
+  const ownsSynth = useCallback(() => ownUtterancesRef.current.size > 0, []);
+
+  /** Cancels the browser's speech only when the agent started it. */
+  const cancelOwnSpeech = useCallback(() => {
+    if (!ownUtterancesRef.current.size) return;
+    ownUtterancesRef.current.clear();
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const later = useCallback((fn, ms) => {
+    const timer = setTimeout(() => {
+      timersRef.current.delete(timer);
+      fn();
+    }, ms);
+    timersRef.current.add(timer);
+    return timer;
+  }, []);
 
   const markIdleIfDone = useCallback(() => {
     if (pendingRef.current > 0) return;
@@ -119,31 +147,43 @@ export default function useAgentSpeech() {
     const warm = () => window.speechSynthesis.getVoices();
     warm();
     window.speechSynthesis.addEventListener("voiceschanged", warm);
+    const timers = timersRef.current;
+    const ownUtterances = ownUtterancesRef.current;
     const keepAlive = setInterval(() => {
       const synth = window.speechSynthesis;
-      if (synth.speaking && synth.paused) synth.resume();
+      const browserIdle = !synth.speaking && !synth.pending;
+      // Nothing is playing, so none of it is the agent's any more (some
+      // browsers never fire "end" for a cancelled utterance).
+      if (browserIdle && Date.now() - lastSpeakAtRef.current > 1500) {
+        ownUtterancesRef.current.clear();
+      }
+      // Chrome pauses long speech; resume only the agent's own.
+      if (synth.speaking && synth.paused && ownsSynth()) synth.resume();
       if (pendingRef.current <= 0) return;
       const idleFor = Date.now() - lastSpeakAtRef.current;
       if (idleFor < 3000) return;
-      const browserIdle = !synth.speaking && !synth.pending;
       if (idleFor > 14000 || browserIdle) {
         pendingRef.current = 0;
-        if (idleFor > 14000) {
-          try {
-            synth.cancel();
-          } catch {
-            /* ignore */
-          }
-        }
+        if (idleFor > 14000) cancelOwnSpeech();
         markIdleIfDone();
       }
     }, 1200);
     return () => {
       window.speechSynthesis.removeEventListener("voiceschanged", warm);
       clearInterval(keepAlive);
-      window.speechSynthesis.cancel();
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+      generationRef.current += 1;
+      pendingRef.current = 0;
+      // Settle a pending speak() promise; its timer was just cleared.
+      const onIdle = onIdleRef.current;
+      onIdleRef.current = null;
+      onIdle?.();
+      // Stop the agent's voice when it closes, but never another feature's.
+      if (ownUtterances.size) agentSpeechCancelled();
+      cancelOwnSpeech();
     };
-  }, [markIdleIfDone, supported]);
+  }, [cancelOwnSpeech, markIdleIfDone, ownsSynth, supported]);
 
   const enqueue = useCallback(
     (raw, langHint) => {
@@ -166,33 +206,43 @@ export default function useAgentSpeech() {
       pendingRef.current += 1;
       lastSpeakAtRef.current = Date.now();
       setSpeaking(true);
+      ownUtterancesRef.current.add(utterance);
       // Tracked so the mic stays closed while the agent talks and its own
       // words are never taken as a new command.
       agentSpeechStarted(text);
       let finished = false;
       let echoClosed = false;
       const finishUtterance = () => {
-        if (!echoClosed) {
+        // A cancel already reset the echo tracker; a late "end" from the
+        // cancelled utterance must not count down a newer one.
+        if (!echoClosed && generation === generationRef.current) {
           echoClosed = true;
           agentSpeechEnded();
         }
         if (finished || generation !== generationRef.current) return;
         finished = true;
         clearTimeout(watchdog);
+        timersRef.current.delete(watchdog);
         pendingRef.current = Math.max(0, pendingRef.current - 1);
         markIdleIfDone();
       };
-      const watchdog = setTimeout(finishUtterance, utteranceTimeoutMs(text));
-      utterance.onend = finishUtterance;
-      utterance.onerror = finishUtterance;
+      const watchdog = later(finishUtterance, utteranceTimeoutMs(text));
+      const release = () => {
+        ownUtterancesRef.current.delete(utterance);
+        finishUtterance();
+      };
+      utterance.onend = release;
+      utterance.onerror = release;
       try {
-        window.speechSynthesis.resume();
+        // Resume only when nothing else is talking: another feature may have
+        // paused its own speech on purpose.
+        if (!window.speechSynthesis.speaking) window.speechSynthesis.resume();
         window.speechSynthesis.speak(utterance);
       } catch {
-        finishUtterance();
+        release();
       }
     },
-    [markIdleIfDone, supported],
+    [later, markIdleIfDone, supported],
   );
 
   const cancel = useCallback(() => {
@@ -204,15 +254,9 @@ export default function useAgentSpeech() {
     onIdleRef.current = null;
     lastSpeakAtRef.current = 0;
     agentSpeechCancelled();
-    if (supported) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        /* ignore */
-      }
-    }
+    if (supported) cancelOwnSpeech();
     setSpeaking(false);
-  }, [supported]);
+  }, [cancelOwnSpeech, supported]);
 
   const feed = useCallback(
     (id, fullText, langHint) => {
@@ -273,18 +317,16 @@ export default function useAgentSpeech() {
         // Do not cancel normal replies on a short fixed timer. Bengali and
         // mixed-language speech can naturally take longer than 2.8 seconds.
         const ms = utteranceTimeoutMs(cleaned) + 1500;
-        setTimeout(() => {
+        later(() => {
           finish();
           if (generationRef.current !== startGeneration) return;
-          try {
-            window.speechSynthesis.cancel();
-          } catch {
-            /* ignore */
-          }
+          // Only cut off the agent's own stuck line, never speech another
+          // feature started after it finished.
+          cancelOwnSpeech();
           forceIdle();
         }, ms);
       }),
-    [cancel, enqueue, forceIdle, supported],
+    [cancel, cancelOwnSpeech, enqueue, forceIdle, later, supported],
   );
 
   // A call started: stop talking at once.

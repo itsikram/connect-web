@@ -24,6 +24,15 @@ export const preloadListenCue = () => {
   } catch (_) {}
 };
 
+/** Silences the chime (agent closed, or a call started). */
+export const stopListenCue = () => {
+  if (!cue) return;
+  try {
+    cue.pause();
+    cue.currentTime = 0;
+  } catch (_) {}
+};
+
 /** Vibrates briefly and plays the chime; resolves when it has finished. */
 export const playListenCue = () => {
   try {

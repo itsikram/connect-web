@@ -80,9 +80,24 @@ import {
   getNativeActionDefinition,
   getNativeActionLabel,
 } from "./nativeAgentActions";
-import { preloadListenCue } from "./listenCue";
+import { preloadListenCue, stopListenCue } from "./listenCue";
 
 const createId = () => Date.now() + Math.random();
+
+// Page scroll lock while the full agent is open (see AIAgentModal.css).
+export const BODY_LOCK_CLASS = "ai-agent-open";
+export const HTML_LOCK_CLASS = "ai-agent-open-html";
+
+/** True when this browser can turn speech into text in some way. */
+export const canTranscribeSpeech = () => {
+  if (typeof window === "undefined") return false;
+  if (window.SpeechRecognition || window.webkitSpeechRecognition) return true;
+  return Boolean(
+    window.WebSocket &&
+      navigator?.mediaDevices?.getUserMedia &&
+      (window.AudioContext || window.webkitAudioContext),
+  );
+};
 
 // After these the page plays video/audio: hands-free talk pauses so the agent
 // does not transcribe the media (or itself) as new commands.
@@ -288,6 +303,8 @@ const AIAgentModal = ({
   const autoRunActionsRef = useRef(autoRunActions);
   const pendingIntentRef = useRef(null);
   const skipSaveRef = useRef(false);
+  // Messages waiting for the debounced save (flushed when the agent closes).
+  const unsavedMessagesRef = useRef(null);
   const sendGenerationRef = useRef(0);
   const connectsCacheRef = useRef([]);
   const messagesRef = useRef(messages);
@@ -331,6 +348,7 @@ const AIAgentModal = ({
     cancel: cancelSpeech,
   } = useAgentSpeech();
   const liveTalkOnRef = useRef(false);
+  const unmountedRef = useRef(false);
   // Set while a plan's own spoken reply already announced the action.
   const skipAnnounceRef = useRef(false);
   const spokenMessageIdsRef = useRef(new Set());
@@ -366,17 +384,23 @@ const AIAgentModal = ({
     messagesRef.current = messages;
   }, [messages]);
 
-  useEffect(() => {
-    liveTalkOnRef.current = liveTalkOn;
-  }, [liveTalkOn]);
+  // Kept in step during render (not in an effect), so a call or a hidden tab
+  // right after hands-free talk starts still sees it as on.
+  liveTalkOnRef.current = liveTalkOn;
 
+  // Closing (Main unmounts the agent) ends everything it started: requests
+  // still in flight must not add messages, speak, navigate or start a call
+  // after the agent is gone.
   useEffect(() => {
     return () => {
+      unmountedRef.current = true;
+      sendGenerationRef.current += 1;
       streamAbortRef.current?.abort();
       if (streamRafRef.current) {
         cancelAnimationFrame(streamRafRef.current);
         streamRafRef.current = 0;
       }
+      stopListenCue();
     };
   }, []);
 
@@ -392,17 +416,16 @@ const AIAgentModal = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, fetchChatHistory]);
 
+  // Lock page scroll while the full agent is shown. The agent uses its own
+  // classes: react-modal reference-counts "app-modal-open", so removing that
+  // one here unlocked any other dialog still open underneath.
   useEffect(() => {
-    if (!isOpen || isMinimized) {
-      document.body.classList.remove("app-modal-open");
-      document.documentElement.classList.remove("app-modal-open-html");
-      return undefined;
-    }
-    document.body.classList.add("app-modal-open");
-    document.documentElement.classList.add("app-modal-open-html");
+    if (!isOpen || isMinimized) return undefined;
+    document.body.classList.add(BODY_LOCK_CLASS);
+    document.documentElement.classList.add(HTML_LOCK_CLASS);
     return () => {
-      document.body.classList.remove("app-modal-open");
-      document.documentElement.classList.remove("app-modal-open-html");
+      document.body.classList.remove(BODY_LOCK_CLASS);
+      document.documentElement.classList.remove(HTML_LOCK_CLASS);
     };
   }, [isOpen, isMinimized]);
 
@@ -562,10 +585,17 @@ const AIAgentModal = ({
       messages.length <= 1 ||
       messages.some((item) => item?.streaming)
     ) {
+      // Nothing worth keeping (cleared or fresh chat): never resurrect an
+      // older snapshot on close.
+      if (skipSaveRef.current || messages.length <= 1) {
+        unsavedMessagesRef.current = null;
+      }
       return;
     }
-    
+
+    unsavedMessagesRef.current = messages;
     const timer = setTimeout(async () => {
+      unsavedMessagesRef.current = null;
       try {
         await saveAIChat(messages);
       } catch (error) {
@@ -575,6 +605,18 @@ const AIAgentModal = ({
 
     return () => clearTimeout(timer);
   }, [messages, isFetchingHistory]);
+
+  // Closing within the debounce window used to drop the last turn: save it
+  // now instead.
+  useEffect(
+    () => () => {
+      const unsaved = unsavedMessagesRef.current;
+      unsavedMessagesRef.current = null;
+      if (!unsaved || skipSaveRef.current) return;
+      saveAIChat(unsaved).catch(() => {});
+    },
+    [],
+  );
 
   // ── Execute after connect resolved ───────────────────────────────────────────
   const handlePlayVideo = useCallback(
@@ -1224,6 +1266,8 @@ const AIAgentModal = ({
       };
 
       const runIntent = async (intent, replyOverride = "", options = {}) => {
+        // Stopped, closed or superseded: never act on a stale request.
+        if (!stillCurrent()) return true;
         const hadTypedLudoInvitee =
           ["CREATE_LUDO", "INVITE_LUDO"].includes(intent?.action) &&
           splitConnectNames(intent?.targetName).length > 0;
@@ -1314,6 +1358,7 @@ const AIAgentModal = ({
               excludeId: myProfile?._id,
             });
           }
+          if (!stillCurrent()) return true;
 
           if (matched.length === 0) {
             const askedName = nextIntent.targetName || "that person";
@@ -1367,6 +1412,7 @@ const AIAgentModal = ({
           if (isMultiLudoInvite) {
             pendingIntentRef.current = null;
             await speakUpcomingAction(nextIntent, matched[0]);
+            if (!stillCurrent()) return true;
             const result = await runAction({
               ...nextIntent,
               connect: matched[0],
@@ -1389,6 +1435,7 @@ const AIAgentModal = ({
           if (shouldAutoExecuteSingleMatch) {
             pendingIntentRef.current = null;
             await speakUpcomingAction(nextIntent, matched[0]);
+            if (!stillCurrent()) return true;
             if (LOOKUP_ACTIONS.has(nextIntent.action)) {
               const result = await runAction({
                 ...nextIntent,
@@ -1455,6 +1502,7 @@ const AIAgentModal = ({
         if (NO_CONNECT_ACTIONS.has(nextIntent.action)) {
           pendingIntentRef.current = null;
           await speakUpcomingAction(nextIntent);
+          if (!stillCurrent()) return true;
           const result = await runAction({
             ...nextIntent,
             connect: null,
@@ -1727,6 +1775,7 @@ const AIAgentModal = ({
   const handleToggleLiveTalk = useCallback(() => {
     setLiveTalkOn((on) => {
       const next = !on;
+      liveTalkOnRef.current = next;
       if (next) {
         messagesRef.current.forEach((item) => {
           if (item?.id != null) spokenMessageIdsRef.current.add(item.id);
@@ -1752,16 +1801,45 @@ const AIAgentModal = ({
     });
   }, [cancelSpeech]);
 
+  /** Ends hands-free talk if it is on (safe to call more than once). */
+  const stopHandsFreeTalk = useCallback(() => {
+    if (!liveTalkOnRef.current) return;
+    liveTalkOnRef.current = false;
+    streamAbortRef.current?.abort();
+    sendGenerationRef.current += 1;
+    setIsLoading(false);
+    setMessages((prev) =>
+      prev.map((msg) => (msg.streaming ? { ...msg, streaming: false } : msg)),
+    );
+    cancelSpeech();
+    setLiveTalkOn(false);
+  }, [cancelSpeech]);
+
+  const callBusyNotice = useCallback(() => {
+    addMessage({
+      type: "agent",
+      content:
+        "You're in a call, so voice talk is paused. You can still type to me.",
+      skipSpeech: true,
+    });
+  }, [addMessage]);
+
   // Checks the mic, then turns hands-free talk on. Resolves false when the
   // microphone is unavailable.
   const startHandsFreeTalk = useCallback(async () => {
     if (liveTalkOnRef.current) return true;
     // A call holds the microphone; hands-free talk would cut it off.
     if (isCallBusy()) {
+      callBusyNotice();
+      return false;
+    }
+    // No speech recognition at all (older Firefox / iOS builds, or an
+    // insecure page): say so instead of waiting in "listening" forever.
+    if (!canTranscribeSpeech()) {
       addMessage({
         type: "agent",
         content:
-          "You're in a call, so voice talk is paused. You can still type to me.",
+          "Voice input isn't available in this browser. You can type to me instead.",
         skipSpeech: true,
       });
       return false;
@@ -1773,6 +1851,7 @@ const AIAgentModal = ({
       const status = await navigator.permissions?.query?.({ name: "microphone" });
       alreadyGranted = status?.state === "granted";
     } catch (_) {}
+    if (unmountedRef.current) return false;
     if (!alreadyGranted && navigator?.mediaDevices?.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -1780,6 +1859,7 @@ const AIAgentModal = ({
         });
         stream.getTracks().forEach((track) => track.stop());
       } catch (_) {
+        if (unmountedRef.current) return false;
         addMessage({
           type: "agent",
           content:
@@ -1789,9 +1869,15 @@ const AIAgentModal = ({
         return false;
       }
     }
+    // The agent closed, or a call started, while the permission prompt was up.
+    if (unmountedRef.current) return false;
+    if (isCallBusy()) {
+      callBusyNotice();
+      return false;
+    }
     if (!liveTalkOnRef.current) handleToggleLiveTalk();
     return true;
-  }, [addMessage, handleToggleLiveTalk]);
+  }, [addMessage, callBusyNotice, handleToggleLiveTalk]);
 
   // A call started (placed by me, by the agent, or incoming): end hands-free
   // talk so the call gets the microphone. Speech is cancelled by
@@ -1799,14 +1885,47 @@ const AIAgentModal = ({
   useEffect(
     () =>
       onCallBusyChange((busy) => {
-        if (busy && liveTalkOnRef.current) handleToggleLiveTalk();
+        if (!busy) return;
+        stopListenCue();
+        stopHandsFreeTalk();
       }),
-    [handleToggleLiveTalk],
+    [stopHandsFreeTalk],
   );
 
+  // The tab went to the background (app switch, screen lock): give the
+  // microphone back. Tap the mic to talk again.
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") stopHandsFreeTalk();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [stopHandsFreeTalk]);
+
+  // The composer could not open the microphone after several tries.
+  const handleVoiceUnavailable = useCallback(() => {
+    if (!liveTalkOnRef.current) return;
+    stopHandsFreeTalk();
+    setIsMinimized(false);
+    addMessage({
+      type: "agent",
+      content: isCallBusy()
+        ? "You're in a call, so voice talk is paused. You can still type to me."
+        : "I couldn't start listening. Check the microphone permission or your connection, then tap the mic again — or just type to me.",
+      skipSpeech: true,
+    });
+  }, [addMessage, stopHandsFreeTalk]);
+
   const handleMiniMicToggle = useCallback(() => {
-    if (liveTalkOnRef.current) handleToggleLiveTalk();
-    else startHandsFreeTalk();
+    if (liveTalkOnRef.current) {
+      handleToggleLiveTalk();
+      return;
+    }
+    // From the pill: open the agent when voice can't start, to show why.
+    startHandsFreeTalk().then((started) => {
+      if (!started && !unmountedRef.current) setIsMinimized(false);
+    });
   }, [handleToggleLiveTalk, startHandsFreeTalk]);
 
   // Shake / long-press: open minimized and start hands-free talk straight
@@ -1821,7 +1940,11 @@ const AIAgentModal = ({
     voiceStartKeyRef.current = voiceStartRequest;
     setSettingsOpen(false);
     setIsMinimized(true);
-    startHandsFreeTalk();
+    // When voice cannot start (no mic, unsupported browser, in a call) open
+    // the agent so the explanation is visible instead of a silent pill.
+    startHandsFreeTalk().then((started) => {
+      if (!started && !unmountedRef.current) setIsMinimized(false);
+    });
   }, [isOpen, autoStartVoice, voiceStartRequest, startHandsFreeTalk]);
 
   /**
@@ -1863,6 +1986,7 @@ const AIAgentModal = ({
 
   const clearChatNow = useCallback(async () => {
     skipSaveRef.current = true;
+    unsavedMessagesRef.current = null;
     setPendingActions([]);
     pendingIntentRef.current = null;
     setSettingsOpen(false);
@@ -1935,7 +2059,7 @@ const AIAgentModal = ({
   const restoreAndListen = useCallback(() => {
     handleExpand();
     setSpeakReplies(true);
-    if (!liveTalkOnRef.current) startHandsFreeTalk();
+    if (!liveTalkOnRef.current) startHandsFreeTalk().catch(() => {});
   }, [handleExpand, startHandsFreeTalk]);
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -2103,6 +2227,7 @@ const AIAgentModal = ({
                     onListeningChange: setIsListening,
                     onRefiningChange: setVoiceRefining,
                     onVoiceModeChange: setVoiceMode,
+                    onVoiceUnavailable: handleVoiceUnavailable,
                     controlRef: voiceControlRef,
                   }}
                 />

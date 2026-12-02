@@ -258,14 +258,13 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
     onAIAgentOpen?.();
   }, [onAIAgentOpen]);
 
+  // Main opens the agent on "openAIAgent" itself; here the event only closes
+  // the app menu (opening it here too bumped the agent's open request twice).
   useEffect(() => {
-    const openAgent = () => {
-      setIsAppMenuOpen(false);
-      onAIAgentOpen?.();
-    };
-    window.addEventListener("openAIAgent", openAgent);
-    return () => window.removeEventListener("openAIAgent", openAgent);
-  }, [onAIAgentOpen]);
+    const closeAppMenu = () => setIsAppMenuOpen(false);
+    window.addEventListener("openAIAgent", closeAppMenu);
+    return () => window.removeEventListener("openAIAgent", closeAppMenu);
+  }, []);
 
   // "Ask by voice" on the Menu page: open the agent already listening, the
   // same as long-pressing the logo. preventDefault tells the sender it was

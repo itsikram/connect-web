@@ -241,6 +241,9 @@ export default function useComposerLiveTranscribe({
   const onInterimRef = useRef(onInterim);
   const recRef = useRef(null);
   const wantListenRef = useRef(false);
+  // Bumped by every stop(): a start still waiting for the microphone checks
+  // it afterwards, so a stop during getUserMedia can't leave the mic open.
+  const sessionRef = useRef(0);
   const wsRef = useRef(null);
   const mediaStreamRef = useRef(null);
   const mediaRecorderRef = useRef(null);
@@ -382,6 +385,7 @@ export default function useComposerLiveTranscribe({
   }, []);
 
   const stop = useCallback(() => {
+    sessionRef.current += 1;
     const ws = wsRef.current;
     const drain =
       wantListenRef.current &&
@@ -612,7 +616,7 @@ export default function useComposerLiveTranscribe({
   }, [closeSocket, emitFinal, stopDeepgramHardware]);
 
   const startDeepgram = useCallback(
-    async (language, existingStream = null) => {
+    async (language, existingStream = null, session = sessionRef.current) => {
       if (blockedByCall()) throw new Error("call-in-progress");
       refineRef.current = false;
       const socketUrls = speechSocketUrls();
@@ -635,6 +639,12 @@ export default function useComposerLiveTranscribe({
       let stream = existingStream;
       try {
         if (!stream) stream = await requestMicStream();
+        // Stopped while the mic was opening.
+        if (sessionRef.current !== session) {
+          if (stream !== existingStream) stopTracks(stream);
+          stream = null;
+          throw new Error("stopped");
+        }
         // A call started while the mic was opening.
         if (blockedByCall()) {
           stopTracks(stream);
@@ -798,6 +808,7 @@ export default function useComposerLiveTranscribe({
       startErrorRef.current = null;
       try {
         stop();
+        const session = sessionRef.current;
         lastPartialRef.current = "";
         const requested = String(
           langCode ||
@@ -808,7 +819,7 @@ export default function useComposerLiveTranscribe({
           if (!canUseDeepgram()) {
             throw new Error("auto-language-detection-unavailable");
           }
-          await startDeepgram("multi");
+          await startDeepgram("multi", null, session);
           return true;
         }
         const isBangla = requested.toLowerCase().startsWith("bn");
@@ -827,6 +838,10 @@ export default function useComposerLiveTranscribe({
           } catch (error) {
             console.warn("Microphone permission failed:", error);
             noteStartError(error);
+          }
+          if (sessionRef.current !== session) {
+            stopTracks(primedStream);
+            return false;
           }
         }
 
@@ -851,7 +866,7 @@ export default function useComposerLiveTranscribe({
 
         if (isBangla && canUseDeepgram() && primedStream) {
           try {
-            await startDeepgram("bn", primedStream);
+            await startDeepgram("bn", primedStream, session);
             primedStream = null;
             return true;
           } catch (error) {
@@ -863,10 +878,11 @@ export default function useComposerLiveTranscribe({
         }
 
         if (await tryBrowser()) return true;
+        if (sessionRef.current !== session) return false;
 
         if (canUseDeepgram()) {
           try {
-            await startDeepgram(toDeepgramLang(requested));
+            await startDeepgram(toDeepgramLang(requested), null, session);
             return true;
           } catch (error) {
             console.warn("Deepgram speech recognition failed:", error);
@@ -876,6 +892,8 @@ export default function useComposerLiveTranscribe({
 
         return false;
       } catch (error) {
+        // Stopped by the user while starting: not a failure to report.
+        if (error?.message === "stopped") return false;
         console.error("Live transcription failed:", error);
         noteStartError(error);
         try {

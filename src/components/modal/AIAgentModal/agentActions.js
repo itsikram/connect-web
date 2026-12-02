@@ -58,7 +58,7 @@ import {
   todayKey,
 } from "./agentActionHelpers";
 import { getProfilePath } from "../../../utils/profilePath";
-import { newCallChannelName } from "../../../utils/callSession";
+import { getActiveCallKind, newCallChannelName } from "../../../utils/callSession";
 
 // App languages the settings endpoint accepts (see PreferenceSetting).
 const SETTING_LANGUAGE_CODES = { english: "eng", bengali: "bn" };
@@ -377,6 +377,14 @@ const collectLudoInvitees = ({
 
   return list;
 };
+
+/** Result for a call request while another call rings or runs. */
+export const alreadyInCallResult = () => ({
+  success: false,
+  message: `You're already in ${
+    getActiveCallKind() === "video" ? "a video" : "an audio"
+  } call. End it first, then ask me again.`,
+});
 
 // The server hosts Ludo games: create one with the invitees' seats and open it.
 const createLudoOnServer = (payload) =>
@@ -1026,6 +1034,9 @@ export const executeAction = async ({
 
       // ── Video Call ─────────────────────────────────────────────────────────
       case "VIDEO_CALL": {
+        // The call screens silently ignore a second call; say so instead of
+        // reporting a call that never starts.
+        if (getActiveCallKind()) return alreadyInCallResult();
         const channelName = newCallChannelName(myProfile._id, connect._id);
         window.dispatchEvent(
           new CustomEvent("startVideoCall", {
@@ -1046,6 +1057,7 @@ export const executeAction = async ({
 
       // ── Audio Call ─────────────────────────────────────────────────────────
       case "AUDIO_CALL": {
+        if (getActiveCallKind()) return alreadyInCallResult();
         const channelName = newCallChannelName(myProfile._id, connect._id);
         window.dispatchEvent(
           new CustomEvent("startAudioCall", {

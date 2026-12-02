@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import useComposerLiveTranscribe from "../../../hooks/useComposerLiveTranscribe";
-import { refuseIfCallBusy } from "../../../utils/callSession";
+import { isCallBusy, refuseIfCallBusy } from "../../../utils/callSession";
 import { mergeTranscriptChunk } from "../../../hooks/transcriptText";
 import { isVoiceFiller } from "./agentFastPath";
 import {
@@ -21,6 +21,13 @@ const VOICE_MODE_LANG = { bn: "bn-BD", en: "en-US", auto: "auto" };
 const VOICE_MODE_LABEL = { bn: "Bangla", en: "English", auto: "Auto (Bangla + English)" };
 const VOICE_MODE_BADGE = { bn: "বাং", en: "EN", auto: "A" };
 const VOICE_MODE_STORAGE_KEY = "connect.aiAgent.voiceMode";
+// Hands-free talk gives up (and says why) after this many failed mic starts
+// in a row, instead of retrying, and showing "listening", forever.
+export const MAX_VOICE_START_FAILURES = 3;
+
+const hasBrowserSpeech = () =>
+  typeof window !== "undefined" &&
+  Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
 // Auto (Bangla + English together) by default, so nobody has to pick a
 // language before speaking; the last choice is remembered.
@@ -54,13 +61,11 @@ const ChatInput = ({
   onListeningChange,
   onRefiningChange,
   onVoiceModeChange,
+  onVoiceUnavailable,
   controlRef,
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [voiceMode, setVoiceMode] = useState(readVoiceMode);
-  const [transcribeLang, setTranscribeLang] = useState(
-    () => VOICE_MODE_LANG[readVoiceMode()],
-  );
 
   const inputRef = useRef(null);
   const onChangeRef = useRef(onChange);
@@ -75,6 +80,10 @@ const ChatInput = ({
   const isSpeakingRef = useRef(isSpeaking);
   const onInterruptSpeechRef = useRef(onInterruptSpeech);
   const lastSentRef = useRef({ text: "", at: 0 });
+  const unmountedRef = useRef(false);
+  const startFailuresRef = useRef(0);
+  const onVoiceUnavailableRef = useRef(onVoiceUnavailable);
+  onVoiceUnavailableRef.current = onVoiceUnavailable;
   const [holdListen, setHoldListen] = useState(false);
   // True while the server double-checks the last sentence with Gemini.
   const [refining, setRefining] = useState(false);
@@ -240,46 +249,8 @@ const ChatInput = ({
   });
 
   const langCode = VOICE_MODE_LANG[voiceMode] || "bn-BD";
-  const isBanglaVoice = String(transcribeLang || langCode).startsWith("bn");
   const isBusy =
     isLoading || isStreaming || holdListen || (liveTalkOn && isSpeaking);
-
-  const startLiveTranscribe = useCallback(
-    async (nextLangCode = langCode) => {
-      if (liveTalkOnRef.current || isBusy) return false;
-      if (refuseIfCallBusy()) return false;
-      if (!isSpeechSupported) {
-        window.alert(
-          "Live transcription is not available. Use Chrome or Edge for English, or check your connection for Deepgram.",
-        );
-        return false;
-      }
-      setTranscribeLang(nextLangCode);
-      transcribeBaseRef.current = String(valueRef.current || "").trim();
-      let started = false;
-      try {
-        await playListenCue();
-        started = await startTranscription(nextLangCode);
-      } catch (error) {
-        console.error("Live transcription failed:", error);
-      }
-      if (started) {
-        requestAnimationFrame(() => {
-          inputRef.current?.focus?.({ preventScroll: true });
-        });
-        return true;
-      }
-      const insecure =
-        typeof window !== "undefined" && window.isSecureContext === false;
-      window.alert(
-        insecure
-          ? "Microphone is blocked on this page. Open http://localhost:3000 or use HTTPS, then allow the microphone."
-          : "Could not start live transcription. Please allow microphone access and try again.",
-      );
-      return false;
-    },
-    [isBusy, isSpeechSupported, langCode, startTranscription],
-  );
 
   useEffect(() => {
     if (isLoading || isStreaming) {
@@ -311,6 +282,7 @@ const ChatInput = ({
   useEffect(() => {
     const wasOn = wasLiveTalkOnRef.current;
     wasLiveTalkOnRef.current = liveTalkOn;
+    if (!wasOn && liveTalkOn) startFailuresRef.current = 0;
     if (wasOn && !liveTalkOn) {
       resumeTalkRef.current = false;
       setHoldListen(false);
@@ -318,6 +290,27 @@ const ChatInput = ({
       stopTranscription();
     }
   }, [liveTalkOn, clearAutoSendTimeout, stopTranscription]);
+
+  // The agent closed: the recognizer's own cleanup runs too, but a start
+  // still waiting on the mic is stopped when it resolves (below).
+  useEffect(
+    () => () => {
+      unmountedRef.current = true;
+    },
+    [],
+  );
+
+  // Tab hidden (app switch, screen lock): release the microphone.
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const onVisibility = () => {
+      if (document.visibilityState !== "hidden") return;
+      clearAutoSendTimeout();
+      stopTranscription();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [clearAutoSendTimeout, stopTranscription]);
 
   useEffect(() => {
     if (!liveTalkOn) return undefined;
@@ -349,20 +342,53 @@ const ChatInput = ({
         transcribeBaseRef.current = String(valueRef.current || "").trim();
         const cue = chimed ? Promise.resolve() : playListenCue();
         chimed = true;
+        // Auto needs the speech server; when it failed, fall back to the
+        // browser's recognizer in the app language.
+        const attemptLang =
+          startFailuresRef.current > 0 && langCode === "auto" && hasBrowserSpeech()
+            ? bn
+              ? "bn-BD"
+              : "en-US"
+            : langCode;
+        let attempted = false;
+        const failed = () => {
+          if (cancelled || !liveTalkOnRef.current || unmountedRef.current) return;
+          startFailuresRef.current += 1;
+          if (startFailuresRef.current >= MAX_VOICE_START_FAILURES) {
+            startFailuresRef.current = 0;
+            onVoiceUnavailableRef.current?.();
+            return;
+          }
+          tryStart(Math.min(4000, Math.max(700, delay * 1.6)));
+        };
         cue
           .then(() => {
             if (cancelled || !liveTalkOnRef.current || isSpeakingRef.current) {
               return false;
             }
-            return startTranscription(langCode);
+            attempted = true;
+            return startTranscription(attemptLang);
           })
           .then((ok) => {
-            if (cancelled || ok || !liveTalkOnRef.current) return;
-            tryStart(Math.min(4000, Math.max(700, delay * 1.6)));
+            if (ok) {
+              // Closed, stopped or a call began while the mic was opening:
+              // let it go again at once.
+              if (unmountedRef.current || !liveTalkOnRef.current || isCallBusy()) {
+                stopTranscription();
+                return;
+              }
+              startFailuresRef.current = 0;
+              return;
+            }
+            if (!attempted) {
+              if (cancelled || !liveTalkOnRef.current) return;
+              tryStart(Math.min(4000, Math.max(700, delay * 1.6)));
+              return;
+            }
+            failed();
           })
           .catch(() => {
-            if (cancelled || !liveTalkOnRef.current) return;
-            tryStart(Math.min(4000, Math.max(700, delay * 1.6)));
+            failed();
           });
       }, delay);
     };
@@ -376,6 +402,7 @@ const ChatInput = ({
     isBusy,
     isListening,
     langCode,
+    bn,
     startTranscription,
     stopTranscription,
   ]);
@@ -435,7 +462,6 @@ const ChatInput = ({
     setLanguageMenuOpen(false);
     if (!VOICE_MODES.includes(next)) return;
     setVoiceMode(next);
-    setTranscribeLang(VOICE_MODE_LANG[next]);
     try {
       window.localStorage.setItem(VOICE_MODE_STORAGE_KEY, next);
     } catch {

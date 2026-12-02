@@ -441,6 +441,13 @@ const toChatMessages = (conversationHistory = [], message, limit = 3, clip = 140
   return messages;
 };
 
+/** A request that timed out (not one the user cancelled). */
+export const agentTimeoutResult = () => ({
+  response: "The AI took too long to answer. Please try again.",
+  suggestedAction: null,
+  success: false,
+});
+
 const missingKeyResult = () => ({
   response:
     "No API key is configured for the selected provider. Add it in Connect Admin → Settings → AI, or paste a personal key in the agent gear menu.",
@@ -767,7 +774,10 @@ export const sendToGeminiStream = async (
       }
       return { response: responseText, suggestedAction: null, success: true };
     } catch (error) {
-      if (error?.name === "AbortError") throw error;
+      // Only the caller's own cancel is silent; a request timeout (also an
+      // AbortError) must still tell the user something.
+      if (signal?.aborted) throw error;
+      if (error?.name === "AbortError") return agentTimeoutResult();
       return {
         response: error?.message || "Sorry, the AI Agent is unavailable.",
         suggestedAction: null,
@@ -818,9 +828,8 @@ export const sendToGeminiStream = async (
     const suggestedAction = extractSuggestedAction(responseText);
     return { response: responseText, suggestedAction, success: true };
   } catch (error) {
-    if (error?.name === "AbortError") {
-      throw error;
-    }
+    if (signal?.aborted) throw error;
+    if (error?.name === "AbortError") return agentTimeoutResult();
     return {
       response: `Sorry, something went wrong: ${error.message}`,
       suggestedAction: null,

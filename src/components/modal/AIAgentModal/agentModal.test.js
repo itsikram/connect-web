@@ -18,7 +18,13 @@ jest.mock("../../../api/api", () => ({
 jest.mock("./agentActions", () => ({
   executeAction: jest.fn(),
   getActionMeta: (action) => ({ label: action }),
-  searchConnectUsers: async () => [],
+  searchConnectUsers: jest.fn(async () => []),
+}));
+// jsdom has no media playback; the chime is not under test here.
+jest.mock("./listenCue", () => ({
+  preloadListenCue: jest.fn(),
+  playListenCue: jest.fn(() => Promise.resolve()),
+  stopListenCue: jest.fn(),
 }));
 jest.mock("../../../services/aiChatService", () => ({
   fetchLatestAIChat: async () => null,
@@ -33,11 +39,13 @@ jest.mock("../../../services/llmClient", () => ({
   extractGeminiText: () => "",
   isGeminiQuotaError: () => false,
 }));
+const mockTranscribeStart = jest.fn(async () => true);
+const mockTranscribeStop = jest.fn();
 jest.mock("../../../hooks/useComposerLiveTranscribe", () => () => ({
   listening: false,
   supported: true,
-  start: async () => true,
-  stop: () => {},
+  start: (...args) => mockTranscribeStart(...args),
+  stop: (...args) => mockTranscribeStop(...args),
 }));
 jest.mock("../../../services/aiAgentSettings", () => {
   const actual = jest.requireActual("../../../services/aiAgentSettings");
@@ -45,10 +53,12 @@ jest.mock("../../../services/aiAgentSettings", () => {
 });
 
 const { streamChat } = require("../../../services/llmClient");
-const { executeAction } = require("./agentActions");
+const { executeAction, searchConnectUsers } = require("./agentActions");
 const AIAgentModal = require("./AIAgentModal").default;
+const { markCallActive, markCallIdle } = require("../../../utils/callSession");
+const { playListenCue } = require("./listenCue");
 
-const renderAgent = () => {
+const renderAgent = (props = {}) => {
   const store = configureStore({
     reducer: {
       profile: () => ({ _id: "me", connects: [] }),
@@ -58,7 +68,7 @@ const renderAgent = () => {
   return render(
     <Provider store={store}>
       <MemoryRouter>
-        <AIAgentModal isOpen onClose={jest.fn()} />
+        <AIAgentModal isOpen onClose={jest.fn()} {...props} />
       </MemoryRouter>
     </Provider>,
   );
@@ -70,6 +80,13 @@ beforeAll(() => {
 
 beforeEach(() => {
   window.localStorage.clear();
+  mockTranscribeStart.mockReset();
+  mockTranscribeStart.mockImplementation(async () => true);
+  mockTranscribeStop.mockReset();
+  searchConnectUsers.mockReset();
+  searchConnectUsers.mockImplementation(async () => []);
+  // CRA's resetMocks clears factory implementations before every test.
+  playListenCue.mockImplementation(() => Promise.resolve());
   executeAction.mockReset();
   executeAction.mockImplementation(async ({ action }) => ({
     success: true,
@@ -129,5 +146,132 @@ describe("web AI Agent matches the Connect app", () => {
       ),
     );
     expect(screen.queryByText("Ready to run")).toBeNull();
+  });
+});
+
+// The voice tests wait through real retry delays; leave room on a busy machine.
+jest.setTimeout(20000);
+
+describe("web AI Agent does not get in the way of other features", () => {
+  afterEach(() => {
+    markCallIdle("audio");
+    markCallIdle("video");
+    delete window.SpeechRecognition;
+    document.body.className = "";
+    document.documentElement.className = "";
+  });
+
+  it("locks page scroll with its own class and leaves other dialogs' lock alone", async () => {
+    // react-modal (ModalContainer) reference-counts this class.
+    document.body.classList.add("app-modal-open");
+    const { unmount } = renderAgent();
+    await screen.findByText("Connect AI");
+    expect(document.body).toHaveClass("ai-agent-open");
+    expect(document.documentElement).toHaveClass("ai-agent-open-html");
+    fireEvent.click(screen.getByRole("button", { name: "Minimize AI Agent" }));
+    expect(document.body).not.toHaveClass("ai-agent-open");
+    expect(document.body).toHaveClass("app-modal-open");
+    unmount();
+    expect(document.body).not.toHaveClass("ai-agent-open");
+    expect(document.documentElement).not.toHaveClass("ai-agent-open-html");
+    expect(document.body).toHaveClass("app-modal-open");
+  });
+
+  it("ends hands-free talk when a call starts", async () => {
+    window.SpeechRecognition = function SpeechRecognition() {};
+    renderAgent();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Start hands-free voice commands" }),
+    );
+    expect(await screen.findByText("Hands-free voice mode")).toBeInTheDocument();
+    act(() => {
+      markCallActive("audio", "test-channel");
+    });
+    await waitFor(() => expect(screen.queryByText("Hands-free voice mode")).toBeNull());
+    expect(screen.getByText("Auto-runs actions")).toBeInTheDocument();
+    expect(mockTranscribeStop).toHaveBeenCalled();
+  });
+
+  it("refuses to open the microphone during a call", async () => {
+    window.SpeechRecognition = function SpeechRecognition() {};
+    markCallActive("video", "test-channel");
+    renderAgent();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Start hands-free voice commands" }),
+    );
+    expect(
+      await screen.findByText(/You're in a call, so voice talk is paused/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Hands-free voice mode")).toBeNull();
+    expect(mockTranscribeStart).not.toHaveBeenCalled();
+  });
+
+  it("opens with an explanation when voice start is requested but unsupported", async () => {
+    // jsdom: no SpeechRecognition and no getUserMedia.
+    renderAgent({ autoStartVoice: true, voiceStartRequest: 1 });
+    expect(
+      await screen.findByText(/Voice input isn't available in this browser/),
+    ).toBeInTheDocument();
+    // Expanded, not left as a silent minimized pill.
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Restore AI Agent" })).toBeNull(),
+    );
+    expect(screen.queryByText("Hands-free voice mode")).toBeNull();
+  });
+
+  it("stops hands-free talk after repeated microphone failures", async () => {
+    window.SpeechRecognition = function SpeechRecognition() {};
+    mockTranscribeStart.mockImplementation(async () => false);
+    renderAgent();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Start hands-free voice commands" }),
+    );
+    expect(
+      await screen.findByText(/I couldn't start listening/, {}, { timeout: 12000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Hands-free voice mode")).toBeNull();
+    expect(mockTranscribeStart).toHaveBeenCalledTimes(3);
+  });
+
+  it("releases the microphone when the tab is hidden", async () => {
+    window.SpeechRecognition = function SpeechRecognition() {};
+    renderAgent();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Start hands-free voice commands" }),
+    );
+    expect(await screen.findByText("Hands-free voice mode")).toBeInTheDocument();
+    mockTranscribeStop.mockClear();
+    const visibility = jest
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("hidden");
+    try {
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await waitFor(() => expect(screen.queryByText("Hands-free voice mode")).toBeNull());
+      expect(mockTranscribeStop).toHaveBeenCalled();
+    } finally {
+      visibility.mockRestore();
+    }
+  });
+
+  it("does not run an action whose lookup finishes after the agent closed", async () => {
+    let finishLookup;
+    searchConnectUsers.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishLookup = resolve;
+        }),
+    );
+    const { unmount } = renderAgent();
+    const input = await screen.findByPlaceholderText("Ask anything or tell me what to do…");
+    fireEvent.change(input, { target: { value: "open Rahim's profile" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(searchConnectUsers).toHaveBeenCalled());
+    unmount();
+    await act(async () => {
+      finishLookup([{ _id: "u1", fullName: "Rahim" }]);
+    });
+    expect(executeAction).not.toHaveBeenCalled();
   });
 });

@@ -3,6 +3,13 @@
    Uses dvh with vh fallback, safe-area-inset, bottom-sheet on mobile.
    ═══════════════════════════════════════════════════════════════════════ */
 
+/* Page scroll lock while the full agent is open (not the minimized pill).
+   Its own class, so it never clears react-modal's "app-modal-open". */
+.ai-agent-open,
+.ai-agent-open-html {
+    overflow: hidden;
+}
+
 /* ── CSS custom properties ─────────────────────────────────────────────── */
 .ai-agent-modal-backdrop {
     --ai-radius: 20px;
