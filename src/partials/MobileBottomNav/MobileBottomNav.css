@@ -18,11 +18,12 @@
     height: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
     padding: 0 max(4px, env(safe-area-inset-right, 0px))
       env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px));
-    background: rgba(22, 23, 24, 0.96);
-    border-top: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.25);
-    backdrop-filter: saturate(160%) blur(16px);
-    -webkit-backdrop-filter: saturate(160%) blur(16px);
+    /* Liquid Glass tab bar: content scrolls underneath it. */
+    background: var(--lg-surface, rgba(22, 23, 24, 0.96));
+    border-top: 1px solid var(--lg-border, rgba(255, 255, 255, 0.09));
+    box-shadow: var(--lg-highlight, 0 0 0 transparent), 0 -6px 20px rgba(0, 0, 0, 0.25);
+    backdrop-filter: var(--lg-blur, saturate(160%) blur(16px));
+    -webkit-backdrop-filter: var(--lg-blur, saturate(160%) blur(16px));
   }
 
   .mobile-bottom-nav-item {
@@ -53,7 +54,7 @@
     place-items: center;
     width: 58px;
     height: 32px;
-    border-radius: 16px;
+    border-radius: var(--lg-radius-pill, 16px);
     font-size: 21px;
     transition: background-color 0.15s ease, transform 0.12s ease;
   }
@@ -95,9 +96,9 @@
   }
 
   html[data-theme="light"] .mobile-bottom-nav {
-    background: rgba(255, 255, 255, 0.97);
-    border-top-color: rgba(0, 0, 0, 0.08);
-    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+    background: var(--lg-surface, rgba(255, 255, 255, 0.97));
+    border-top-color: var(--lg-border, rgba(0, 0, 0, 0.08));
+    box-shadow: var(--lg-highlight, 0 0 0 transparent), 0 -6px 20px rgba(15, 23, 42, 0.08);
   }
 
   html[data-theme="light"] .mobile-bottom-nav-item {

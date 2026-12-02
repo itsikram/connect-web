@@ -1,12 +1,8 @@
 /* Sticky Chat Footer Styles */
 .sticky-chat-footer-container {
-    background: linear-gradient(
-        0deg,
-        rgba(10, 14, 24, 0.96) 0%,
-        rgba(8, 11, 20, 0.93) 100%
-    );
-    backdrop-filter: blur(16px);
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    /* Composer bar sits inside the blurred chat box: tint only. */
+    background: rgba(10, 12, 18, 0.55);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
     padding: 10px 12px 12px;
     display: flex;
     flex-direction: column;

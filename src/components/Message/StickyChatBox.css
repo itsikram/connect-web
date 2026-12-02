@@ -17,11 +17,14 @@
 .sticky-chat-box {
     width: 360px;
     height: 500px;
-    background: rgba(30, 31, 32, 0.95);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(47, 48, 49, 0.8);
-    border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    /* Liquid Glass chrome. Chat is styled for a dark surface (and per-chat
+       themes), so the box stays dark-tinted glass in light mode too. */
+    background: rgba(30, 31, 32, 0.78);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--lg-radius-card, 20px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 32px rgba(0, 0, 0, 0.4);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -54,9 +57,9 @@
 
 /* Chat Header */
 .sticky-chat-header {
-    background: rgba(36, 37, 38, 0.95);
-    backdrop-filter: blur(20px);
-    border-bottom: 1px solid rgba(47, 48, 49, 0.8);
+    /* Inside the blurred box: tint only. */
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     padding: 12px 16px;
     display: flex;
     align-items: center;
@@ -822,6 +825,20 @@
     .sticky-chat-wrapper {
         right: 20px !important;
         bottom: 20px !important;
+    }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .sticky-chat-box {
+        background: #1e1f20;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .sticky-chat-box {
+        background: #1e1f20;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
     }
 }
 
