@@ -3005,6 +3005,66 @@
     cursor: not-allowed;
 }
 
+.chat-message-option.copy:hover,
+.chat-message-option.copy-link:hover,
+.chat-message-option.copy-link[aria-expanded="true"] {
+    color: var(--msg-primary);
+}
+
+/* Copy link: choose one of several links in a message */
+.message-link-picker {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 220px;
+    max-width: min(340px, 80vw);
+    padding: 5px;
+    background: var(--msg-bg-secondary);
+    border: 1px solid var(--msg-glass-border);
+    border-radius: var(--msg-radius-md);
+    box-shadow: var(--msg-glass-shadow);
+    z-index: 30;
+}
+
+.message-link-choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--msg-text-primary);
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.message-link-choice span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.message-link-choice i {
+    flex-shrink: 0;
+    color: var(--msg-text-secondary);
+}
+
+.message-link-choice.all {
+    border-top: 1px solid var(--msg-glass-border);
+    border-radius: 0 0 8px 8px;
+    margin-top: 2px;
+}
+
+.message-link-choice:hover,
+.message-link-choice:focus-visible {
+    background: rgba(0, 212, 255, 0.18);
+}
+
 /* Inline message editing */
 .chat-message.is-editing {
     min-width: min(300px, 100%);

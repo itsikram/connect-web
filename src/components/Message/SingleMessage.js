@@ -20,7 +20,8 @@ import {
 import { QUICK_REACTION_PRESETS } from "../../utils/chatThemes";
 import { SecureMessageBubble, isSecureMessage } from "./SecureMessage";
 import { applyMessageEdit, canEditMessage } from "../../utils/optimisticMessage";
-import { showErrorToast } from "../../utils/toastUtils";
+import { showErrorToast, showSuccessToast } from "../../utils/toastUtils";
+import { copyText, messageCopyText, messageLinks } from "../../utils/messageCopy";
 import MessageStatusIcon from "./MessageStatusIcon";
 import { getMessageStatus } from "../../utils/messageStatus";
 
@@ -217,6 +218,7 @@ const SingleMessage = ({
   const [audioCurrent, setAudioCurrent] = useState(0);
   const [showOptions, setShowOptions] = useState(true);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
+  const [showLinkPicker, setShowLinkPicker] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -450,6 +452,41 @@ const SingleMessage = ({
     });
   };
 
+  const copyWithToast = async (value, what) => {
+    const ok = await copyText(value);
+    if (ok) showSuccessToast(`${what} copied`, { autoClose: 1500 });
+    else showErrorToast(`Could not copy the ${what.toLowerCase()}`);
+  };
+
+  const handleCopyMessage = (e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    setShowLinkPicker(false);
+    hideOptions();
+    const text = messageCopyText(msg);
+    if (text) copyWithToast(text, "Message");
+  };
+
+  const handleCopyLink = (e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    const links = messageLinks(msg);
+    if (links.length === 0) return;
+    if (links.length > 1) {
+      // Several links: let the user pick one, or copy them all.
+      setShowLinkPicker((open) => !open);
+      return;
+    }
+    hideOptions();
+    copyWithToast(links[0], "Link");
+  };
+
+  const pickLink = (value, what) => {
+    setShowLinkPicker(false);
+    hideOptions();
+    copyWithToast(value, what);
+  };
+
   const handleSpeakMessage = async (e) => {
     e?.preventDefault?.();
     e?.stopPropagation?.();
@@ -528,6 +565,8 @@ const SingleMessage = ({
   };
 
   const isSecure = isSecureMessage(msg);
+  const copyableText = isSecure ? "" : messageCopyText(msg);
+  const links = isSecure ? [] : messageLinks(msg);
   const isCallMessage = msg.messageType === "call";
   const isAudioMessage = () => !isSecure && isAudioMsg(msg);
   const privateFile = driveChatFile(msg.attachment);
@@ -783,6 +822,57 @@ const SingleMessage = ({
             >
               <i className="fa fa-volume-up"></i>
             </button>
+          )}
+          {!isSecure && copyableText && (
+            <button
+              type="button"
+              data-id={msg._id}
+              className="chat-message-option copy"
+              onClick={handleCopyMessage}
+              aria-label="Copy message"
+              title="Copy message"
+            >
+              <i className="fa fa-copy"></i>
+            </button>
+          )}
+          {!isSecure && links.length > 0 && (
+            <button
+              type="button"
+              data-id={msg._id}
+              className="chat-message-option copy-link"
+              onClick={handleCopyLink}
+              aria-label={links.length > 1 ? "Copy links" : "Copy link"}
+              aria-expanded={links.length > 1 ? showLinkPicker : undefined}
+              title={links.length > 1 ? "Copy links" : "Copy link"}
+            >
+              <i className="fa fa-link"></i>
+            </button>
+          )}
+          {showLinkPicker && links.length > 1 && (
+            <div className="message-link-picker" role="menu" aria-label="Copy a link">
+              {links.slice(0, 6).map((link) => (
+                <button
+                  key={link}
+                  type="button"
+                  role="menuitem"
+                  className="message-link-choice"
+                  onClick={() => pickLink(link, "Link")}
+                  title={link}
+                >
+                  <i className="fa fa-link"></i>
+                  <span>{link}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                role="menuitem"
+                className="message-link-choice all"
+                onClick={() => pickLink(links.join("\n"), "Links")}
+              >
+                <i className="fa fa-copy"></i>
+                <span>Copy all {links.length} links</span>
+              </button>
+            </div>
           )}
           {isSent && (
             <>
