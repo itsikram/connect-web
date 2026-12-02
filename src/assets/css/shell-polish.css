@@ -78,9 +78,9 @@
    background with !important, so light mode turned dark again on scroll. */
 html[data-theme="light"] body #header,
 html[data-theme="light"] body #header.sticky-header {
-  background: rgba(255, 255, 255, 0.97) !important;
-  border-bottom: 1px solid #e4e6eb !important;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.07) !important;
+  background: var(--lg-surface) !important;
+  border-bottom: 1px solid var(--lg-border) !important;
+  box-shadow: var(--lg-highlight), var(--lg-shadow) !important;
 }
 
 html[data-theme="light"].standalone-pwa body #header,
@@ -93,8 +93,8 @@ html[data-theme="light"].standalone-ios body #header {
 html[data-theme="light"] #header .header-app-menu-container,
 html[data-theme="light"] #header .header-quick-menu-item:not(.item-profile),
 html[data-theme="light"] #header .header-search-container:not(.active-mobile) {
-  background: #eef0f3 !important;
-  border-color: #e1e4e8 !important;
+  background: var(--lg-fill) !important;
+  border-color: var(--lg-border) !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -125,7 +125,7 @@ html[data-theme="light"] #header .header-mm-button.active i {
 @media (hover: hover) {
   html[data-theme="light"] #header .header-app-menu-container:hover,
   html[data-theme="light"] #header .header-quick-menu-item:not(.item-profile):hover {
-    background: #e4e6eb !important;
+    background: var(--lg-fill-strong) !important;
   }
 
   html[data-theme="light"] #header .header-mm-button:hover i,

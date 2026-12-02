@@ -1,32 +1,21 @@
 /* ===== Connects Page ===== */
 
 .connects-page {
-    --fr-bg: #0b0d11;
-    --fr-panel: rgba(22, 24, 28, 0.96);
-    --fr-border: rgba(255, 255, 255, 0.08);
-    --fr-text: #f2f4f7;
-    --fr-muted: #a8b0bb;
+    /* Liquid Glass: themed gradient behind, --lg-* glass tokens on panels. */
+    --fr-panel: var(--lg-surface-lite, rgba(22, 24, 28, 0.96));
+    --fr-border: var(--lg-border, rgba(255, 255, 255, 0.08));
+    --fr-text: var(--lg-text, #f2f4f7);
+    --fr-muted: var(--lg-text-muted, #a8b0bb);
     --fr-accent: #00d4ff;
-    --fr-accent-soft: rgba(0, 212, 255, 0.12);
-    --fr-hover: rgba(255, 255, 255, 0.05);
-    --fr-radius: 16px;
+    --fr-accent-soft: var(--lg-accent-fill, rgba(0, 212, 255, 0.12));
+    --fr-hover: var(--lg-surface-hover, rgba(255, 255, 255, 0.05));
+    --fr-radius: var(--lg-radius-card, 16px);
     --fr-success: #22c55e;
     --fr-danger: #ef4444;
     --fr-warning: #f59e0b;
     min-height: calc(100dvh - 70px);
     padding: 16px 0 40px;
-    background:
-        radial-gradient(
-            ellipse 70% 45% at 8% 0%,
-            rgba(0, 212, 255, 0.07),
-            transparent 55%
-        ),
-        radial-gradient(
-            ellipse 50% 35% at 95% 8%,
-            rgba(255, 255, 255, 0.03),
-            transparent 50%
-        ),
-        var(--fr-bg);
+    background: transparent;
     color: var(--fr-text);
 }
 

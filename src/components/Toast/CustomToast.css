@@ -108,10 +108,13 @@
 
 /* Main Toast Styles */
 .custom-toast {
-  background: #ffffff !important;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
-  border: 1px solid #e5e7eb !important;
+  /* Liquid Glass (tokens in liquid-glass.css, themed by data-theme). */
+  background: var(--lg-surface-strong, #ffffff) !important;
+  -webkit-backdrop-filter: var(--lg-blur, none) !important;
+  backdrop-filter: var(--lg-blur, none) !important;
+  border-radius: var(--lg-radius-card, 12px) !important;
+  box-shadow: var(--lg-highlight, 0 0 0 transparent), 0 10px 40px rgba(0, 0, 0, 0.16) !important;
+  border: 1px solid var(--lg-border, #e5e7eb) !important;
   padding: 16px 40px 16px 16px !important;
   position: relative !important;
   overflow: hidden !important;
@@ -432,15 +435,12 @@
     width: 100% !important;
     margin: 0 !important;
     padding: 14px 44px 14px 14px !important;
-    border-radius: 16px !important;
+    border-radius: var(--lg-radius-card, 16px) !important;
     contain: none !important;
-    background: rgba(255, 255, 255, 0.94) !important;
-    -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
-    backdrop-filter: saturate(180%) blur(20px) !important;
     box-shadow:
+      var(--lg-highlight, 0 0 0 transparent),
       0 10px 40px rgba(0, 0, 0, 0.16),
       0 2px 8px rgba(0, 0, 0, 0.08) !important;
-    border: 0.5px solid rgba(0, 0, 0, 0.08) !important;
     -webkit-user-select: none !important;
     user-select: none !important;
   }
@@ -513,7 +513,7 @@
 
   .custom-toast {
     padding: 12px 40px 12px 12px !important;
-    border-radius: 18px !important;
+    border-radius: var(--lg-radius-card, 18px) !important;
   }
 
   .custom-toast__progress-bar {
@@ -569,54 +569,51 @@ html.standalone-pwa .Toastify__toast-container--top-left.custom-toast-container 
   }
 }
 
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
-  .custom-toast {
-    background: #1f2937 !important;
-    border: 1px solid #374151 !important;
+/* Dark mode follows the app theme (data-theme), not the OS setting, so a
+   dark app on a light OS still gets dark toasts. The surface itself comes
+   from the --lg-* tokens above. */
+html[data-theme="dark"] .custom-toast {
+  color: #f9fafb !important;
+}
+
+html[data-theme="dark"] .custom-toast__title {
+  color: #f9fafb !important;
+}
+
+html[data-theme="dark"] .custom-toast__message {
+  color: #d1d5db !important;
+}
+
+html[data-theme="dark"] .custom-toast__avatar {
+  border: 2px solid #374151 !important;
+}
+
+html[data-theme="dark"] .custom-toast__close-btn {
+  background: rgba(55, 65, 81, 0.9) !important;
+  color: #d1d5db !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-theme="dark"] .custom-toast__close-btn:hover {
+    background: rgba(55, 65, 81, 1) !important;
     color: #f9fafb !important;
-  }
-
-  .custom-toast__title {
-    color: #f9fafb !important;
-  }
-
-  .custom-toast__message {
-    color: #d1d5db !important;
-  }
-
-  .custom-toast__avatar {
-    border: 2px solid #374151 !important;
-  }
-
-  .custom-toast__close-btn {
-    background: rgba(55, 65, 81, 0.9) !important;
-    color: #d1d5db !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .custom-toast__close-btn:hover {
-      background: rgba(55, 65, 81, 1) !important;
-      color: #f9fafb !important;
-    }
   }
 }
 
-@media (max-width: 768px) and (prefers-color-scheme: dark) {
-  .custom-toast {
-    background: rgba(28, 28, 30, 0.94) !important;
-    border: 0.5px solid rgba(255, 255, 255, 0.12) !important;
+@media (max-width: 768px) {
+  html[data-theme="dark"] .custom-toast {
     box-shadow:
+      var(--lg-highlight, 0 0 0 transparent),
       0 10px 40px rgba(0, 0, 0, 0.45),
       0 2px 8px rgba(0, 0, 0, 0.3) !important;
   }
 
-  .custom-toast__close-btn {
+  html[data-theme="dark"] .custom-toast__close-btn {
     background: rgba(58, 58, 60, 0.95) !important;
   }
 
-  .custom-toast__close-btn:active {
+  html[data-theme="dark"] .custom-toast__close-btn:active {
     background: rgba(72, 72, 74, 1) !important;
   }
 }

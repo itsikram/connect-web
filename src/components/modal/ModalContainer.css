@@ -50,18 +50,37 @@
     overflow: hidden !important;
     display: flex;
     flex-direction: column;
-    background: #1c1e21 !important;
+    /* Liquid Glass sheet. The modal bodies across the app are styled for a
+       dark surface, so this sheet stays dark-tinted glass in light mode too. */
+    background: rgba(28, 30, 33, 0.8) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
     color: #e4e6eb;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: var(--lg-radius-sheet, 28px) !important;
     padding: 14px 16px 16px !important;
     box-sizing: border-box;
     outline: none;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 24px 64px rgba(0, 0, 0, 0.45);
     opacity: 0;
+    /* Springs in on open; closing uses a plain ease (see --close). */
     transition:
         opacity 180ms ease,
-        transform 180ms ease;
+        transform 280ms var(--lg-spring, ease);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .app-modal-content {
+        background: #1c1e21 !important;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .app-modal-content {
+        background: #1c1e21 !important;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
 }
 
 .app-modal-content--open {
@@ -70,6 +89,9 @@
 }
 
 .app-modal-content--close {
+    transition:
+        opacity 180ms ease,
+        transform 180ms ease;
     opacity: 0;
     transform: translateY(10px) scale(0.98);
 }

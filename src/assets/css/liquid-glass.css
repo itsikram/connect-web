@@ -1,0 +1,412 @@
+/*
+ * Liquid Glass design layer.
+ *
+ * Loaded last (after shell-polish.css, see App.js). The tokens and utility
+ * classes below are the source of truth; component stylesheets reference the
+ * --lg-* variables directly where they own the surface. The grouped override
+ * sections further down are only for surfaces whose owning CSS is a third
+ * party (Bootstrap, react-toastify, react-confirm-alert) or is spread over
+ * many files.
+ *
+ * Performance: real backdrop blur is reserved for chrome (header, nav,
+ * sidebars, menus, modals, composer). Repeated list items use .glass-lite /
+ * --lg-surface-lite, which is a tint and hairline with no blur.
+ */
+
+/* ===================================================================
+   1. Tokens
+   =================================================================== */
+
+:root,
+html[data-theme="dark"] {
+  --lg-surface: rgba(30, 31, 32, 0.55);
+  --lg-surface-strong: rgba(30, 31, 32, 0.75);
+  --lg-surface-lite: rgba(30, 31, 32, 0.72);
+  /* Menus that open inside another blurred surface (the header): a nested
+     backdrop-filter only sees its parent, not the page, so these stay
+     near-opaque to keep text readable. */
+  --lg-surface-menu: rgba(30, 31, 32, 0.97);
+  --lg-surface-hover: rgba(255, 255, 255, 0.06);
+  --lg-fill: rgba(255, 255, 255, 0.08);
+  --lg-fill-strong: rgba(255, 255, 255, 0.14);
+  --lg-fill-hover: rgba(255, 255, 255, 0.2);
+  --lg-accent-fill-blue: rgba(45, 136, 255, 0.2);
+  --lg-accent-fill-blue-hover: rgba(45, 136, 255, 0.28);
+  --lg-border: rgba(255, 255, 255, 0.12);
+  --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --lg-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  --lg-shadow-lite: 0 2px 12px rgba(0, 0, 0, 0.18);
+  --lg-blur: blur(24px) saturate(180%);
+  --lg-blur-soft: blur(16px) saturate(160%);
+
+  --lg-text: #e8eaed;
+  --lg-text-muted: #b0b3b8;
+  --lg-accent: var(--ui-accent, #00d4ff);
+  --lg-accent-text: #00d4ff;
+  --lg-accent-fill: rgba(0, 212, 255, 0.16);
+  --lg-focus-ring: 0 0 0 3px rgba(0, 212, 255, 0.4);
+
+  /* Solid colours used when blur is unavailable or transparency is reduced. */
+  --lg-solid: #1e1f20;
+  --lg-solid-strong: #242526;
+
+  --lg-page-base: #0b0c0e;
+  --lg-page-bg:
+    radial-gradient(1200px 700px at 8% -10%, rgba(0, 212, 255, 0.16), transparent 60%),
+    radial-gradient(900px 600px at 100% 10%, rgba(124, 92, 255, 0.14), transparent 60%),
+    radial-gradient(1000px 800px at 50% 110%, rgba(0, 153, 204, 0.12), transparent 60%),
+    linear-gradient(180deg, #0d0e11 0%, #0a0a0c 100%);
+
+  --lg-radius-pill: 999px;
+  --lg-radius-btn: 14px;
+  --lg-radius-card: 20px;
+  --lg-radius-sheet: 28px;
+
+  --lg-press-scale: 0.97;
+  --lg-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html[data-theme="light"] {
+  --lg-surface: rgba(255, 255, 255, 0.6);
+  --lg-surface-strong: rgba(255, 255, 255, 0.75);
+  --lg-surface-lite: rgba(255, 255, 255, 0.78);
+  --lg-surface-menu: rgba(255, 255, 255, 0.98);
+  --lg-surface-hover: rgba(0, 0, 0, 0.04);
+  --lg-fill: rgba(0, 0, 0, 0.05);
+  --lg-fill-strong: rgba(0, 0, 0, 0.07);
+  --lg-fill-hover: rgba(0, 0, 0, 0.11);
+  --lg-accent-fill-blue: rgba(45, 136, 255, 0.12);
+  --lg-accent-fill-blue-hover: rgba(45, 136, 255, 0.18);
+  --lg-border: rgba(0, 0, 0, 0.08);
+  --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --lg-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  --lg-shadow-lite: 0 2px 12px rgba(15, 23, 42, 0.06);
+
+  --lg-text: #1c1e21;
+  --lg-text-muted: #4b5563;
+  /* Darker cyan keeps AA contrast on white glass. */
+  --lg-accent-text: #007ea8;
+  --lg-accent-fill: rgba(0, 153, 204, 0.13);
+  --lg-focus-ring: 0 0 0 3px rgba(0, 153, 204, 0.4);
+
+  --lg-solid: #ffffff;
+  --lg-solid-strong: #ffffff;
+
+  --lg-page-base: #eef2f7;
+  --lg-page-bg:
+    radial-gradient(1200px 700px at 8% -10%, rgba(0, 212, 255, 0.18), transparent 60%),
+    radial-gradient(900px 600px at 100% 10%, rgba(150, 120, 255, 0.14), transparent 60%),
+    radial-gradient(1000px 800px at 50% 110%, rgba(0, 170, 220, 0.12), transparent 60%),
+    linear-gradient(180deg, #f4f7fb 0%, #e9eef5 100%);
+}
+
+/* No blur support: glass falls back to solid themed colours. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  html[data-theme="dark"],
+  html[data-theme="light"] {
+    --lg-surface: var(--lg-solid);
+    --lg-surface-strong: var(--lg-solid-strong);
+    --lg-surface-lite: var(--lg-solid);
+    --lg-surface-menu: var(--lg-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  html[data-theme="dark"],
+  html[data-theme="light"] {
+    --lg-surface: var(--lg-solid);
+    --lg-surface-strong: var(--lg-solid-strong);
+    --lg-surface-lite: var(--lg-solid);
+    --lg-surface-menu: var(--lg-solid);
+    --lg-blur: none;
+    --lg-blur-soft: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lg-press-scale: 1;
+    --lg-spring: ease;
+  }
+}
+
+/* ===================================================================
+   2. Page background — gives the glass something to refract
+   =================================================================== */
+
+/* A fixed layer instead of background-attachment: fixed, which repaints on
+   every scroll frame on mobile. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--lg-page-bg);
+  pointer-events: none;
+}
+
+html[data-theme="light"] body {
+  color: var(--lg-text);
+}
+
+/* ===================================================================
+   3. Utility classes
+   =================================================================== */
+
+.glass,
+.glass-strong {
+  background: var(--lg-surface);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-highlight), var(--lg-shadow);
+  border-radius: var(--lg-radius-card);
+  color: var(--lg-text);
+}
+
+.glass-strong {
+  background: var(--lg-surface-strong);
+  border-radius: var(--lg-radius-sheet);
+}
+
+.glass-lite {
+  background: var(--lg-surface-lite);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-highlight), var(--lg-shadow-lite);
+  border-radius: var(--lg-radius-card);
+  color: var(--lg-text);
+}
+
+.glass-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-fill);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-highlight);
+  color: var(--lg-text);
+}
+
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: var(--lg-radius-btn);
+  background: var(--lg-fill);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-highlight);
+  color: var(--lg-text);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s var(--lg-spring), background-color 0.15s ease;
+}
+
+.glass-btn:hover {
+  background: var(--lg-fill-strong);
+}
+
+.glass-btn:active {
+  transform: scale(var(--lg-press-scale));
+}
+
+.glass-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: var(--lg-radius-btn);
+  background: var(--lg-fill);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-highlight);
+  color: var(--lg-text);
+}
+
+.glass-input::placeholder {
+  color: var(--lg-text-muted);
+}
+
+.glass-input:focus {
+  outline: none;
+  border-color: var(--lg-accent);
+  box-shadow: var(--lg-focus-ring);
+}
+
+/* ===================================================================
+   4. Third-party surfaces (Bootstrap, react-confirm-alert, toastify)
+   Their owning CSS is vendored, so the glass is applied here.
+   =================================================================== */
+
+/* Bootstrap modals */
+.modal-content {
+  background: var(--lg-surface-strong);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-border);
+  border-radius: var(--lg-radius-sheet);
+  box-shadow: var(--lg-highlight), var(--lg-shadow);
+  color: var(--lg-text);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--lg-border);
+}
+
+.modal-backdrop.show {
+  opacity: 0.5;
+}
+
+.modal.fade .modal-dialog {
+  transition: transform 0.32s var(--lg-spring);
+}
+
+html:not([data-theme="light"]) .modal-content .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* react-confirm-alert dialogs */
+.react-confirm-alert-body {
+  background: var(--lg-surface-strong);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-border);
+  border-radius: var(--lg-radius-sheet);
+  box-shadow: var(--lg-highlight), var(--lg-shadow);
+  color: var(--lg-text);
+}
+
+.react-confirm-alert-body h1 {
+  color: var(--lg-text);
+}
+
+.react-confirm-alert-button-group > button {
+  border-radius: var(--lg-radius-btn);
+}
+
+/* Dropdowns, popovers, tooltips */
+.dropdown-menu {
+  background: var(--lg-surface-strong);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-border);
+  border-radius: var(--lg-radius-btn);
+  box-shadow: var(--lg-highlight), var(--lg-shadow);
+  --bs-dropdown-color: var(--lg-text);
+  --bs-dropdown-link-color: var(--lg-text);
+  --bs-dropdown-link-hover-color: var(--lg-text);
+  --bs-dropdown-link-hover-bg: var(--lg-fill-strong);
+  --bs-dropdown-divider-bg: var(--lg-border);
+}
+
+.dropdown-item {
+  border-radius: 10px;
+}
+
+.popover {
+  --bs-popover-bg: var(--lg-surface-strong);
+  --bs-popover-border-color: var(--lg-border);
+  --bs-popover-border-radius: var(--lg-radius-btn);
+  --bs-popover-body-color: var(--lg-text);
+  --bs-popover-header-bg: transparent;
+  --bs-popover-header-color: var(--lg-text);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-highlight), var(--lg-shadow);
+}
+
+.tooltip {
+  --bs-tooltip-bg: rgba(20, 21, 23, 0.9);
+  --bs-tooltip-border-radius: var(--lg-radius-pill);
+}
+
+.tooltip-inner {
+  padding: 5px 12px;
+  -webkit-backdrop-filter: var(--lg-blur-soft);
+  backdrop-filter: var(--lg-blur-soft);
+}
+
+/* Tabs and segmented controls */
+.nav-pills {
+  --bs-nav-pills-border-radius: var(--lg-radius-pill);
+  --bs-nav-pills-link-active-bg: var(--lg-accent-fill);
+  --bs-nav-pills-link-active-color: var(--lg-accent-text);
+}
+
+.nav-tabs {
+  --bs-nav-tabs-border-color: var(--lg-border);
+  --bs-nav-tabs-link-active-bg: var(--lg-fill-strong);
+  --bs-nav-tabs-link-active-color: var(--lg-text);
+  --bs-nav-tabs-link-active-border-color: var(--lg-border);
+  --bs-nav-tabs-border-radius: var(--lg-radius-btn);
+}
+
+.btn-group > .btn-check:checked + .btn,
+.btn-group > .btn.active {
+  background: var(--lg-accent-fill);
+  color: var(--lg-accent-text);
+}
+
+/* Plain react-toastify toasts (the app's own toasts use .custom-toast) */
+.Toastify__toast-container:not(.custom-toast-container) .Toastify__toast {
+  background: var(--lg-surface-strong);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-border);
+  border-radius: var(--lg-radius-card);
+  box-shadow: var(--lg-highlight), var(--lg-shadow);
+  color: var(--lg-text);
+}
+
+/* ===================================================================
+   5. Motion: subtle press feedback on buttons
+   =================================================================== */
+
+.btn:not(:disabled):active,
+.glass-btn:not(:disabled):active {
+  transform: scale(var(--lg-press-scale));
+}
+
+/* ===================================================================
+   6. Focus rings stay visible on glass
+   =================================================================== */
+
+.glass :is(a, button, [role="button"], [tabindex]):focus-visible,
+.glass-strong :is(a, button, [role="button"], [tabindex]):focus-visible,
+.glass-lite :is(a, button, [role="button"], [tabindex]):focus-visible,
+.modal-content :is(a, button, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 2px;
+}
+
+/* ===================================================================
+   7. Light mode: headings on glass surfaces
+   Global h1–h6 are light grey for the dark pages that still paint their
+   own dark background; on the glass surfaces that follow the theme they
+   use the themed text colour instead.
+   =================================================================== */
+
+html[data-theme="light"] :is(
+    #left-sidebar,
+    #right-sidebar,
+    .nf-create-post,
+    .nf-post,
+    .feed-boost-card,
+    #profile,
+    #connects-container,
+    .connects-page,
+    .hr-mega-menu,
+    .modal-content,
+    .react-confirm-alert-body,
+    .glass,
+    .glass-strong,
+    .glass-lite
+  )
+  :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--lg-text);
+}

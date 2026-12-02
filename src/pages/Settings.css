@@ -1,29 +1,19 @@
 /* ===== Settings Page ===== */
 
 .setting-page {
-    --set-bg: #0b0d11;
-    --set-panel: rgba(22, 24, 28, 0.96);
-    --set-border: rgba(255, 255, 255, 0.08);
-    --set-text: #f2f4f7;
-    --set-muted: #a8b0bb;
+    /* Liquid Glass: the page shows the app's themed gradient (body::before)
+       and the panels use the --lg-* glass tokens from liquid-glass.css. */
+    --set-panel: var(--lg-surface-lite, rgba(22, 24, 28, 0.96));
+    --set-border: var(--lg-border, rgba(255, 255, 255, 0.08));
+    --set-text: var(--lg-text, #f2f4f7);
+    --set-muted: var(--lg-text-muted, #a8b0bb);
     --set-accent: #00d4ff;
-    --set-accent-soft: rgba(0, 212, 255, 0.12);
-    --set-hover: rgba(255, 255, 255, 0.05);
-    --set-radius: 16px;
+    --set-accent-soft: var(--lg-accent-fill, rgba(0, 212, 255, 0.12));
+    --set-hover: var(--lg-surface-hover, rgba(255, 255, 255, 0.05));
+    --set-radius: var(--lg-radius-card, 16px);
     min-height: calc(100dvh - 70px);
     padding: 16px 0 40px;
-    background:
-        radial-gradient(
-            ellipse 70% 45% at 8% 0%,
-            rgba(0, 212, 255, 0.07),
-            transparent 55%
-        ),
-        radial-gradient(
-            ellipse 50% 35% at 95% 8%,
-            rgba(255, 255, 255, 0.03),
-            transparent 50%
-        ),
-        var(--set-bg);
+    background: transparent;
     color: var(--set-text);
 }
 
@@ -63,7 +53,14 @@
     background: var(--set-panel);
     border: 1px solid var(--set-border);
     border-radius: var(--set-radius);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+    box-shadow: var(--lg-highlight, 0 0 0 transparent), var(--lg-shadow, 0 8px 28px rgba(0, 0, 0, 0.24));
+}
+
+/* The nav panel is chrome (sticky), so it gets the real blur. */
+.setting-page .settings-nav-panel {
+    background: var(--lg-surface, var(--set-panel));
+    -webkit-backdrop-filter: var(--lg-blur, none);
+    backdrop-filter: var(--lg-blur, none);
 }
 
 .setting-page .settings-nav-panel {

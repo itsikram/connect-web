@@ -1,9 +1,11 @@
 /* ===== Home / Newsfeed Post Cards ===== */
 
 :root {
-  --post-bg: rgba(22, 24, 28, 0.96);
+  /* Liquid Glass: posts are repeated list items, so they get the no-blur
+     "lite" glass tint (see liquid-glass.css). */
+  --post-bg: var(--lg-surface-lite, rgba(22, 24, 28, 0.96));
   --post-bg-elevated: rgba(28, 31, 36, 0.98);
-  --post-border: rgba(255, 255, 255, 0.08);
+  --post-border: var(--lg-border, rgba(255, 255, 255, 0.08));
   --post-text: #f2f4f7;
   --post-text-muted: #a8b0bb;
   --post-accent: #00d4ff;
@@ -13,15 +15,15 @@
   --post-input-bg: rgba(255, 255, 255, 0.05);
   --post-shadow: 0.22;
   --post-cta-text: #04222a;
-  --post-radius: 16px;
+  --post-radius: var(--lg-radius-card, 16px);
   --post-pad-x: 16px;
 }
 
 html[data-theme="light"],
 [data-theme="light"] {
-  --post-bg: #ffffff;
+  --post-bg: var(--lg-surface-lite, #ffffff);
   --post-bg-elevated: #f8f9fa;
-  --post-border: #e8eaed;
+  --post-border: var(--lg-border, #e8eaed);
   --post-text: #1a1a1a;
   --post-text-muted: #5f6368;
   --post-accent: #00d4ff;
@@ -40,8 +42,7 @@ html[data-theme="light"],
   border: 1px solid var(--post-border) !important;
   border-radius: var(--post-radius) !important;
   margin-bottom: 14px !important;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, var(--post-shadow, 0.22)) !important;
-  backdrop-filter: blur(16px);
+  box-shadow: var(--lg-highlight, 0 0 0 transparent), 0 6px 24px rgba(0, 0, 0, var(--post-shadow, 0.22)) !important;
   overflow: visible;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }

@@ -5,9 +5,10 @@
   --menu-text: #e8eaed;
   --menu-muted: #a8adb4;
   --menu-section: #c4c8ce;
-  --menu-card: rgba(255, 255, 255, 0.045);
-  --menu-card-hover: rgba(255, 255, 255, 0.085);
-  --menu-card-border: rgba(255, 255, 255, 0.08);
+  /* Tiles are repeated items: Liquid Glass "lite" tint, no blur. */
+  --menu-card: var(--lg-surface-lite, rgba(255, 255, 255, 0.045));
+  --menu-card-hover: var(--lg-surface-strong, rgba(255, 255, 255, 0.085));
+  --menu-card-border: var(--lg-border, rgba(255, 255, 255, 0.08));
   --menu-badge-ring: #141516;
   --menu-accent: #00d4ff;
   padding: 10px max(14px, env(safe-area-inset-left, 0px)) 28px
@@ -15,18 +16,16 @@
   color: var(--menu-text);
 }
 
-/* The app root stays dark in light mode (style.scss), so the menu paints
-   its own light page behind the white tiles. */
+/* The page itself shows the app's themed glass gradient (liquid-glass.css). */
 html[data-theme="light"] .menu-page {
   --menu-text: #111827;
   --menu-muted: #5b616b;
   --menu-section: #374151;
-  --menu-card: #ffffff;
-  --menu-card-hover: #f6f8fa;
-  --menu-card-border: #e5e7eb;
+  --menu-card: var(--lg-surface-lite, #ffffff);
+  --menu-card-hover: #ffffff;
+  --menu-card-border: var(--lg-border, #e5e7eb);
   --menu-badge-ring: #ffffff;
   --menu-accent: #0091c2;
-  background: #f0f2f5;
   min-height: calc(100dvh - var(--site-header-height, 64px));
 }
 
