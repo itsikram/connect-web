@@ -54,6 +54,66 @@ html[data-theme="light"] .hr-page {
   font-size: 12px;
 }
 
+.hr-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.hr-mode {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--hr-border);
+  background: var(--hr-card);
+  color: var(--hr-text);
+  cursor: pointer;
+}
+
+.hr-mode i {
+  grid-row: 1 / span 2;
+  font-size: 20px;
+  color: var(--hr-muted);
+}
+
+.hr-mode-label {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.hr-mode-hint {
+  font-size: 12px;
+  color: var(--hr-muted);
+}
+
+.hr-mode.is-active {
+  border-color: var(--hr-accent);
+  box-shadow: inset 0 0 0 1px var(--hr-accent);
+}
+
+.hr-mode.is-active i {
+  color: var(--hr-accent);
+}
+
+.hr-mode:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.hr-mode.is-active:disabled {
+  opacity: 1;
+}
+
+.hr-mode:focus-visible {
+  outline: 2px solid var(--hr-accent);
+  outline-offset: 2px;
+}
+
 .hr-card {
   position: relative;
   background: var(--hr-card);
@@ -122,9 +182,23 @@ html[data-theme="light"] .hr-page {
   color: var(--hr-muted);
 }
 
+.hr-result-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hr-signal {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hr-muted);
+}
+
 .hr-zone {
   display: inline-block;
-  margin-top: 8px;
   padding: 3px 12px;
   border-radius: 999px;
   font-size: 13px;
@@ -236,6 +310,38 @@ html[data-theme="light"] .hr-page {
   height: 52px;
   opacity: 1;
   border: 2px solid var(--hr-border);
+}
+
+/* Face mode: a real, mirrored preview to aim with, with the measured skin
+   areas drawn over it. */
+.hr-face.is-on {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  margin: 14px auto 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+}
+
+.hr-face.is-on .hr-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.hr-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1);
+  pointer-events: none;
 }
 
 .hr-subtitle {
