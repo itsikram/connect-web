@@ -147,6 +147,7 @@ const VideoCall = ({ myId }) => {
   const [endedInfo, setEndedInfo] = useState(null);
   const endedTimerRef = useRef(null);
   const tokenRequestRef = useRef(null);
+  const preloadedChannelRef = useRef(null);
   const startCallRef = useRef(null);
   // Pending camera/mic start while ringing; startCall waits for it instead of
   // opening a second camera.
@@ -217,6 +218,15 @@ const VideoCall = ({ myId }) => {
   const isCleaningUpRef = useRef(false); // Track if cleanup is in progress
   const callAttemptRef = useRef(0);
   const cleanupVideoCallRef = useRef(null);
+  // The channel I (the caller) joined while it rang: my camera is already
+  // in it, so the call connects the moment the other person joins.
+  const earlyJoinRef = useRef(null);
+  // The channel this tab is in with its tracks published.
+  const mediaJoinedRef = useRef(null);
+  // Publishes run one at a time (two at once on one track fail).
+  const publishChainRef = useRef(Promise.resolve());
+  // Call set-up timing, from the answer to their voice and video.
+  const callTimingRef = useRef(null);
 
   // Stable numeric UID for Agora (avoids string-UID warning)
   const numericUid = useMemo(() => {
@@ -808,6 +818,9 @@ const VideoCall = ({ myId }) => {
     isJoiningOrJoined.current = false;
     hasBoundClientEvents.current = false;
     callStartTime.current = null;
+    earlyJoinRef.current = null;
+    mediaJoinedRef.current = null;
+    callTimingRef.current = null;
     console.log("VideoCall: Cleanup - reset call flags");
 
     // Clear video elements and stop all media streams
@@ -1084,8 +1097,19 @@ const VideoCall = ({ myId }) => {
     };
     return promise;
   };
+  // While the call rings: fetch the token and let Agora look up the channel's
+  // gateway (AgoraRTC.preload, valid ~2 min, best effort) so the join after
+  // "accept" skips that round trip.
   const prefetchToken = (channelName) => {
-    getToken(channelName).catch(() => {});
+    getToken(channelName)
+      .then((creds) => {
+        if (!creds?.appId || preloadedChannelRef.current === channelName) return;
+        preloadedChannelRef.current = channelName;
+        const started = Date.now();
+        return AgoraRTC.preload?.(creds.appId, channelName, creds.token || null, numericUid)
+          ?.then(() => console.log(`[call-timing] preload ${Date.now() - started}ms`));
+      })
+      .catch(() => {});
   };
 
   const playLocalPreview = (videoTrack) => {
@@ -1149,9 +1173,74 @@ const VideoCall = ({ myId }) => {
     return promise;
   };
 
-  // Start a call (join & publish)
+  const serialPublish = (fn) => {
+    const run = publishChainRef.current.then(fn, fn);
+    publishChainRef.current = run.catch(() => {});
+    return run;
+  };
+
+  // Call set-up timing: logged once their video shows (or at 10 s).
+  const beginCallTiming = (role, channelName) => {
+    if (callTimingRef.current?.channelName === channelName) return;
+    callTimingRef.current = { role, channelName, start: Date.now(), marks: {}, logged: false };
+    setTimeout(() => logCallTiming("10s"), 10000);
+  };
+  const logCallTiming = (why) => {
+    const t = callTimingRef.current;
+    if (!t || t.logged) return;
+    t.logged = true;
+    const parts = Object.keys(t.marks).map((k) => `${k}=${t.marks[k]}ms`).join(" ");
+    console.log(`[call-timing] ${t.role} set-up (${why}): ${parts || "nothing yet"}`);
+  };
+  const markCallTiming = (name) => {
+    const t = callTimingRef.current;
+    if (!t || t.marks[name] !== undefined) return;
+    t.marks[name] = Date.now() - t.start;
+    if (name === "theirFirstFrame") logCallTiming("their video is on screen");
+  };
+
+  // My microphone into the channel, if it is not there yet (the caller held
+  // it back while the call rang).
+  const publishMyAudio = (client) =>
+    serialPublish(async () => {
+      const audio = (localTracks.current || []).find((t) => t.trackMediaType === "audio");
+      if (!client || !audio || (client.localTracks || []).includes(audio)) return;
+      try {
+        await client.publish(audio);
+      } catch (error) {
+        console.warn("VideoCall: microphone publish failed, retrying", error);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        if (clientRef.current !== client || (client.localTracks || []).includes(audio)) return;
+        await client.publish(audio);
+      }
+    });
+
+  // Start a call (join & publish). `early`: the caller joins while it still
+  // rings, camera only; the answer (startCall again) then adds the voice.
   const startCall = useCallback(
-    async (channelName) => {
+    async (channelName, { early = false } = {}) => {
+      if (!early && earlyJoinRef.current && earlyJoinRef.current === channelName) {
+        // Answered after joining early: no second join, just my voice.
+        earlyJoinRef.current = null;
+        console.log("Agora call answered (already in the channel):", channelName);
+        stopRingback();
+        stopFlashingTitle();
+        setOutgoingCallStatus("");
+        setCallAccepted(true);
+        callAcceptedRef.current = true;
+        beginCallTiming("caller", channelName);
+        unlockAudio().catch(() => {});
+        // Still joining: that join reads earlyJoinRef and sends it.
+        if (mediaJoinedRef.current === channelName && clientRef.current) {
+          try {
+            await publishMyAudio(clientRef.current);
+          } catch (error) {
+            console.error("VideoCall: microphone publish failed", error);
+          }
+          screenRef.current.setJoined(true);
+        }
+        return;
+      }
       // Prevent double join attempts (race-safe). This runs before anything
       // else: a duplicate "call-accepted" (the other side answered twice, or
       // the event reached this tab twice) used to bump the attempt counter
@@ -1162,19 +1251,24 @@ const VideoCall = ({ myId }) => {
         return;
       }
       isJoiningOrJoined.current = true;
+      if (early) earlyJoinRef.current = channelName;
       const callAttempt = ++callAttemptRef.current;
       const isStaleAttempt = () =>
         callAttempt !== callAttemptRef.current || isCleaningUpRef.current;
 
       try {
-        console.log("Starting Agora call with channel:", channelName);
-        stopRingback();
-        setCallAccepted(true);
+        console.log(`Starting Agora call with channel${early ? " (early, while ringing)" : ""}:`, channelName);
         setCurrentChannel(channelName);
-        callAcceptedRef.current = true;
         currentChannelRef.current = channelName;
-        await unlockAudio();
-        if (isStaleAttempt()) return;
+        if (!early) {
+          stopRingback();
+          setCallAccepted(true);
+          callAcceptedRef.current = true;
+          // Not awaited: it can stall ~400 ms outside a click; remote audio
+          // that cannot autoplay yet is replayed (onAudioAutoplayFailed and
+          // the check below).
+          unlockAudio().catch(() => {});
+        }
 
         // Signal any hidden emotion camera in ChatHeader to stop before grabbing camera
         try {
@@ -1188,11 +1282,15 @@ const VideoCall = ({ myId }) => {
             await previewPromiseRef.current.catch(() => {});
           }
           if (!localTracks.current || localTracks.current.length === 0) {
+            // Ringing: no camera/mic cancels the call (the outgoing-call
+            // handler reports it); do not ask for them a second time.
+            if (early) throw new Error("local media unavailable");
             previewPromiseRef.current = null;
             await startLocalPreview(channelName);
           }
           return localTracks.current;
         })();
+        tracksReady.catch(() => {}); // awaited below; never unhandled
         const { appId, token } = await getToken(channelName);
         if (isStaleAttempt()) return;
 
@@ -1232,11 +1330,25 @@ const VideoCall = ({ myId }) => {
         AgoraRTC.onAudioAutoplayFailed = () => {
           (client.remoteUsers || []).forEach(playRemoteAudio);
         };
+        const watchFirstFrame = (user) => {
+          try {
+            const track = user?.videoTrack;
+            if (!track || track.__firstFrameWatched || typeof track.once !== "function") return;
+            track.__firstFrameWatched = true;
+            track.once("first-frame-decoded", () => markCallTiming("theirFirstFrame"));
+          } catch (e) {}
+        };
 
         // Bind before joining so a fast publisher is never missed.
         client.on("user-joined", (user) => {
           // A screen share is not the other person (re)joining.
           if (screenRef.current.isScreenUser(user)) return;
+          markCallTiming("theyJoined");
+          // I joined while it rang and they are here: they answered (the
+          // server's "call-accepted" may still be on its way).
+          if (earlyJoinRef.current === channelName && !receivingCallRef.current) {
+            startCallRef.current?.(channelName);
+          }
           setMediaConnected(true);
           // The other side came back after a dropped connection.
           if (peerGoneTimerRef.current) {
@@ -1253,7 +1365,11 @@ const VideoCall = ({ myId }) => {
           try {
             await client.subscribe(user, mediaType);
             setMediaConnected(true);
-            if (mediaType === "video") playRemoteVideo(user);
+            markCallTiming(mediaType === "audio" ? "theirAudio" : "theirVideo");
+            if (mediaType === "video") {
+              watchFirstFrame(user);
+              playRemoteVideo(user);
+            }
             if (mediaType === "audio") playRemoteAudio(user);
           } catch (error) {
             console.error("Error subscribing to user:", user.uid, mediaType, error);
@@ -1328,45 +1444,73 @@ const VideoCall = ({ myId }) => {
         ]);
         if (isStaleAttempt()) return;
         console.log("Joined Agora channel successfully");
+        markCallTiming("joined");
 
-        if (tracks && tracks.length) {
-          try {
-            await client.publish(tracks);
-          } catch (publishError) {
-            if (isStaleAttempt()) return;
-            // Publishing right after the join can race the connection
-            // settling; one retry before giving up on the call.
-            console.warn("VideoCall: publish failed, retrying", publishError);
-            await new Promise((resolve) => setTimeout(resolve, 500));
-            if (isStaleAttempt()) return;
-            await client.publish(tracks);
-          }
+        // Anyone already in the channel (the caller, who joined while it
+        // rang): their voice and video alongside publishing mine, not after.
+        const existingReady = Promise.all(
+          (client.remoteUsers || []).map(async (user) => {
+            if (screenRef.current.isScreenUser(user)) {
+              screenRef.current.handleExistingUser(client, user);
+              return;
+            }
+            setMediaConnected(true);
+            const jobs = [];
+            if (user.hasVideo) {
+              jobs.push(
+                (user.videoTrack ? Promise.resolve() : client.subscribe(user, "video")).then(() => {
+                  markCallTiming("theirVideo");
+                  watchFirstFrame(user);
+                  playRemoteVideo(user);
+                }),
+              );
+            }
+            if (user.hasAudio) {
+              jobs.push(
+                (user.audioTrack ? Promise.resolve() : client.subscribe(user, "audio")).then(() => {
+                  markCallTiming("theirAudio");
+                  playRemoteAudio(user);
+                }),
+              );
+            }
+            await Promise.all(jobs);
+          }),
+        ).catch((error) => {
+          console.error("Error subscribing to existing remote user:", error);
+        });
+
+        // Ringing (early join): camera only; the answer adds my voice.
+        const holdVoice = () => earlyJoinRef.current === channelName;
+        const toPublish = (tracks || []).filter(
+          (t) => !(holdVoice() && t.trackMediaType === "audio"),
+        );
+        if (toPublish.length) {
+          await serialPublish(async () => {
+            try {
+              await client.publish(toPublish);
+            } catch (publishError) {
+              if (isStaleAttempt()) return;
+              // Publishing right after the join can race the connection
+              // settling; one retry before giving up on the call.
+              console.warn("VideoCall: publish failed, retrying", publishError);
+              await new Promise((resolve) => setTimeout(resolve, 500));
+              if (isStaleAttempt()) return;
+              const left = toPublish.filter((t) => !(client.localTracks || []).includes(t));
+              if (left.length) await client.publish(left);
+            }
+          });
           if (isStaleAttempt()) return;
           console.log("Published local tracks");
         }
-        // A screen picked while the call rang goes out now.
-        screenRef.current.setJoined(true);
-
-        // Anyone already in the channel published before we joined.
-        for (const user of client.remoteUsers || []) {
-          if (screenRef.current.isScreenUser(user)) {
-            screenRef.current.handleExistingUser(client, user);
-            continue;
-          }
-          setMediaConnected(true);
-          try {
-            if (user.hasVideo) {
-              if (!user.videoTrack) await client.subscribe(user, "video");
-              playRemoteVideo(user);
-            }
-            if (user.hasAudio) {
-              if (!user.audioTrack) await client.subscribe(user, "audio");
-              playRemoteAudio(user);
-            }
-          } catch (error) {
-            console.error("Error subscribing to existing remote user:", error);
-          }
+        mediaJoinedRef.current = channelName;
+        if (!holdVoice()) {
+          // Answered while this joined: my voice goes too.
+          await publishMyAudio(client);
+          if (isStaleAttempt()) return;
+          // A screen picked while the call rang goes out now.
+          screenRef.current.setJoined(true);
         }
+        await existingReady;
 
         // Safety net for a few seconds: replay remote media a browser paused.
         let checkCount = 0;
@@ -1400,6 +1544,24 @@ const VideoCall = ({ myId }) => {
           message.includes("cancel token canceled")
         ) {
           console.log("Agora call startup cancelled during call cleanup");
+          return;
+        }
+        if (early) {
+          // Joining ahead did not work: the answer joins the usual way.
+          console.warn("VideoCall: early join failed; joining when answered", error);
+          if (earlyJoinRef.current === channelName) earlyJoinRef.current = null;
+          mediaJoinedRef.current = null;
+          isJoiningOrJoined.current = false;
+          const failed = clientRef.current;
+          clientRef.current = null;
+          if (failed) {
+            try { failed.removeAllListeners(); } catch (e) {}
+            failed.leave().catch(() => {});
+          }
+          // Answered while it failed: join now.
+          if (callAcceptedRef.current && currentChannelRef.current === channelName) {
+            startCallRef.current?.(channelName);
+          }
           return;
         }
         console.error("Failed to start call:", error);
@@ -1524,13 +1686,20 @@ const VideoCall = ({ myId }) => {
       });
       setOutgoingCallStatus("Calling…");
 
-      // Show my camera while it rings.
-      startLocalPreview(channelName).catch((error) => {
-        if (currentChannelRef.current !== channelName) return;
-        socket.emit("video-call-cancel", { to: String(to), channelName });
-        reportMediaFailure(error, "microphone");
-        cleanupVideoCallRef.current?.();
-      });
+      // Unlock audio playback now, inside the click that placed the call
+      // (later, from a socket event, it can stall).
+      unlockAudio().catch(() => {});
+      // Show my camera while it rings and join the channel at the same time
+      // (the join waits for the camera only before publishing): the call
+      // connects the moment they answer and join.
+      startLocalPreview(channelName)
+        .catch((error) => {
+          if (currentChannelRef.current !== channelName) return;
+          socket.emit("video-call-cancel", { to: String(to), channelName });
+          reportMediaFailure(error, "microphone");
+          cleanupVideoCallRef.current?.();
+        });
+      startCallRef.current?.(channelName, { early: true });
     };
 
     window.addEventListener("startVideoCall", handleOutgoingVideoCall);
@@ -1952,6 +2121,7 @@ const VideoCall = ({ myId }) => {
       channelName: incomingCall.channelName,
       isAudio: false,
     });
+    beginCallTiming("callee", incomingCall.channelName);
     await startCall(incomingCall.channelName);
   }, [incomingCall, startCall]);
 

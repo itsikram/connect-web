@@ -2,6 +2,7 @@ import config from '../config/config.json';
 import ringtones from '../config/ringtones.json';
 import { normalizeRingtoneId } from './normalizeRingtoneId';
 import { getAudioContext } from './audioUnlock';
+import { isCallBusy, onCallBusyChange } from './callSession';
 
 /**
  * Audio Preloader Service
@@ -403,10 +404,20 @@ const audioPreloader = new AudioPreloader();
 
 // Auto-start preloading on module load (when window is available)
 if (typeof window !== 'undefined') {
-    // Function to start preloading
+    // Function to start preloading. Never while a call rings or connects:
+    // fetching and decoding every ringtone competes with the call's set-up
+    // (the first click on a page is often "Accept").
     const startPreloading = () => {
         // Add a small delay to ensure page is fully rendered
         setTimeout(() => {
+            if (isCallBusy()) {
+                const stop = onCallBusyChange((busy) => {
+                    if (busy) return;
+                    stop();
+                    startPreloading();
+                });
+                return;
+            }
             audioPreloader.preloadAll().catch(err => console.warn('Audio preload error:', err));
         }, 1000);
     };
