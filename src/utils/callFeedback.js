@@ -9,12 +9,18 @@ export const ENDED_SCREEN_MS = 1500;
 
 let ringbackAudio = null;
 let ringbackWanted = false;
+let ringbackLimitTimer = null;
+// Backstop: the server ends an unanswered call after 60 s (call-not-accepted).
+// If that event is lost (socket dropped), the beep must not loop forever.
+export const RINGBACK_MAX_MS = 65 * 1000;
 
 export const startRingback = () => {
   if (typeof Audio === "undefined") return;
   const src = config?.callingBeep;
   if (!src) return;
   ringbackWanted = true;
+  clearTimeout(ringbackLimitTimer);
+  ringbackLimitTimer = setTimeout(() => stopRingback(), RINGBACK_MAX_MS);
   try {
     if (!ringbackAudio) {
       ringbackAudio = new Audio(src);
@@ -37,6 +43,8 @@ export const startRingback = () => {
 
 export const stopRingback = () => {
   ringbackWanted = false;
+  clearTimeout(ringbackLimitTimer);
+  ringbackLimitTimer = null;
   if (!ringbackAudio) return;
   try {
     ringbackAudio.pause();

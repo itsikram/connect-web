@@ -34,6 +34,7 @@ import {
 } from "../../utils/callSession";
 import { joinWithRetry } from "../../rtc/agoraClient";
 import useScreenShare from "../../hooks/useScreenShare";
+import { answerAndWaitForConfirm } from "../../rtc/answerGate";
 import {
   consumeExpectedScreenShareCall,
   requestScreenShare,
@@ -482,6 +483,14 @@ const VideoCall = ({ myId }) => {
     receivingCallRef.current &&
     !callAcceptedRef.current;
 
+  // The call is still ringing here. An attempt that a newer playRingtone
+  // superseded must leave the element alone (the newer one owns it): its
+  // pause() used to silence the ringtone the newer attempt had just started.
+  const ringtoneWanted = () =>
+    ringtoneAllowedRef.current &&
+    receivingCallRef.current &&
+    !callAcceptedRef.current;
+
   // The browser blocked autoplay (page never interacted with since load).
   // Start the ringtone synchronously inside the user's next interaction.
   const armRingtoneGestureRetry = () => {
@@ -534,7 +543,7 @@ const VideoCall = ({ myId }) => {
         armRingtoneGestureRetry();
       }
     }
-    if (!isRingtoneCurrent(token)) audio.pause();
+    if (!isRingtoneCurrent(token) && !ringtoneWanted()) audio.pause();
   };
 
   const markCallSeenIfNeeded = useCallback(() => {
@@ -693,7 +702,7 @@ const VideoCall = ({ myId }) => {
       // The call may have been answered/declined/ended while play() was
       // pending; don't leave the ringtone running.
       if (!isRingtoneCurrent(token)) {
-        audio.pause();
+        if (!ringtoneWanted()) audio.pause();
         return false;
       }
       if (!played) armRingtoneGestureRetry();
@@ -1225,7 +1234,7 @@ const VideoCall = ({ myId }) => {
   // Start a call (join & publish). `early`: the caller joins while it still
   // rings, camera only; the answer (startCall again) then adds the voice.
   const startCall = useCallback(
-    async (channelName, { early = false } = {}) => {
+    async (channelName, { early = false, answered = null } = {}) => {
       if (!early && earlyJoinRef.current && earlyJoinRef.current === channelName) {
         // Answered after joining early: no second join, just my voice.
         earlyJoinRef.current = null;
@@ -1441,15 +1450,26 @@ const VideoCall = ({ myId }) => {
             console.warn("VideoCall: token renewal failed", error);
           }
         });
-        const [, tracks] = await Promise.all([
-          joinWithRetry(
+        // Answering: join only once the server says this device's answer
+        // won (see rtc/answerGate); camera, mic and token get ready meanwhile.
+        const joinWhenAnswered = async () => {
+          if (answered && (await answered) === "cancelled") return false;
+          if (isStaleAttempt() || clientRef.current !== client) return false;
+          await joinWithRetry(
             client,
             { appId, channel: channelName, token, uid: numericUid },
             { isCancelled: () => isStaleAttempt() || clientRef.current !== client },
-          ),
+          );
+          return true;
+        };
+        const [joinedChannel, tracks] = await Promise.all([
+          joinWhenAnswered(),
           tracksReady,
         ]);
-        if (isStaleAttempt()) return;
+        if (!joinedChannel || isStaleAttempt()) {
+          if (!joinedChannel) console.log("VideoCall: answered on another device; not joining", channelName);
+          return;
+        }
         console.log("Joined Agora channel successfully");
         markCallTiming("joined");
 
@@ -1960,8 +1980,18 @@ const VideoCall = ({ myId }) => {
 
     const onVideoCallRejected = async ({ channelName, reason } = {}) => {
       if (!isForActiveCall(channelName)) return;
-      // A late duplicate reject must never tear down an answered call.
-      if (callAcceptedRef.current || isJoiningOrJoined.current) return;
+      // A late duplicate reject must never tear down an answered call. My
+      // early join while it rings (earlyJoinRef) is not an answer: without
+      // this, a declined or busy call kept ringing back on my side.
+      const ringingInEarlyJoin =
+        !!earlyJoinRef.current &&
+        String(earlyJoinRef.current) === String(currentChannelRef.current);
+      if (
+        callAcceptedRef.current ||
+        (isJoiningOrJoined.current && !ringingInEarlyJoin)
+      ) {
+        return;
+      }
       console.log(
         "VideoCall: Received video-call-rejected event from remote user",
       );
@@ -2122,14 +2152,16 @@ const VideoCall = ({ myId }) => {
 
     console.log("Answering Agora call");
 
-    // Tell the caller first so both sides join the channel in parallel.
-    socket.emit("answer-call", {
-      to: String(incomingCall.from),
+    // Tell the caller first so both sides get ready in parallel. This device
+    // joins once the server confirms its answer: the call may also be ringing
+    // on my phone or another tab, and only one of them may join.
+    const answered = answerAndWaitForConfirm(socket, {
+      to: incomingCall.from,
       channelName: incomingCall.channelName,
       isAudio: false,
     });
     beginCallTiming("callee", incomingCall.channelName);
-    await startCall(incomingCall.channelName);
+    await startCall(incomingCall.channelName, { answered });
   }, [incomingCall, startCall]);
 
   useEffect(() => {

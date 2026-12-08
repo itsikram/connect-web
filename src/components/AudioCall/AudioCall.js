@@ -44,6 +44,7 @@ import {
 } from "../../utils/callSession";
 import { joinWithRetry } from "../../rtc/agoraClient";
 import useScreenShare from "../../hooks/useScreenShare";
+import { answerAndWaitForConfirm } from "../../rtc/answerGate";
 import {
   consumeExpectedScreenShareCall,
   requestScreenShare,
@@ -396,6 +397,14 @@ const AudioCall = ({ myId }) => {
     receivingCallRef.current &&
     !callAcceptedRef.current;
 
+  // The call is still ringing here. An attempt that a newer playRingtone
+  // superseded must leave the element alone (the newer one owns it): its
+  // pause() used to silence the ringtone the newer attempt had just started.
+  const ringtoneWanted = () =>
+    ringtoneAllowedRef.current &&
+    receivingCallRef.current &&
+    !callAcceptedRef.current;
+
   // The browser blocked autoplay (page never interacted with since load).
   // Start the ringtone synchronously inside the user's next interaction.
   const armRingtoneGestureRetry = () => {
@@ -448,7 +457,7 @@ const AudioCall = ({ myId }) => {
         armRingtoneGestureRetry();
       }
     }
-    if (!isRingtoneCurrent(token)) audio.pause();
+    if (!isRingtoneCurrent(token) && !ringtoneWanted()) audio.pause();
   };
 
   const markCallSeenIfNeeded = useCallback(() => {
@@ -574,7 +583,7 @@ const AudioCall = ({ myId }) => {
       // The call may have been answered/declined/ended while play() was
       // pending; don't leave the ringtone running.
       if (!isRingtoneCurrent(playbackToken)) {
-        audio.pause();
+        if (!ringtoneWanted()) audio.pause();
         return false;
       }
       if (!played) armRingtoneGestureRetry();
@@ -687,7 +696,7 @@ const AudioCall = ({ myId }) => {
 
   // Start an audio call (join & publish)
   const startCall = useCallback(
-    async (channelName) => {
+    async (channelName, { answered = null } = {}) => {
       try {
         // Unlock browser audio while the call is still associated with the
         // user's accept/start gesture. Remote tracks arrive asynchronously.
@@ -836,14 +845,31 @@ const AudioCall = ({ myId }) => {
           });
           return [track];
         })();
-        const [, micTracks] = await Promise.all([
-          joinWithRetry(
+        // Answering: join only once the server says this device's answer
+        // won (see rtc/answerGate); the microphone opens meanwhile.
+        const joinWhenAnswered = async () => {
+          if (answered && (await answered) === "cancelled") return false;
+          if (isTerminating.current || clientRef.current !== client) return false;
+          await joinWithRetry(
             client,
             { appId, channel: channelName, token, uid: numericUid },
             { isCancelled: () => isTerminating.current || clientRef.current !== client },
-          ),
+          );
+          return true;
+        };
+        const [joinedChannel, micTracks] = await Promise.all([
+          joinWhenAnswered(),
           micReady,
         ]);
+        if (!joinedChannel) {
+          // Answered on another device: the cancel listener closes this
+          // screen. Release the microphone opened for nothing.
+          console.log("AudioCall: answered on another device; not joining", channelName);
+          (micTracks || []).forEach((t) => {
+            try { t.close(); } catch (e) {}
+          });
+          return;
+        }
         localTracks.current = micTracks;
         console.log("Joined Agora audio channel successfully");
         if ((client.remoteUsers || []).some((u) => !screenRef.current.isScreenUser(u))) {
@@ -1696,12 +1722,14 @@ const AudioCall = ({ myId }) => {
     console.log("Answering Agora audio call");
     // Tell the caller first so both sides join the channel in parallel; the
     // microphone is opened while joining (see startCall).
-    socket.emit("answer-call", {
-      to: String(incomingCall.from),
+    // This device joins once the server confirms its answer: the call may
+    // also be ringing on my phone or another tab, and only one may join.
+    const answered = answerAndWaitForConfirm(socket, {
+      to: incomingCall.from,
       channelName: incomingCall.channelName,
       isAudio: true,
     });
-    await startCall(incomingCall.channelName);
+    await startCall(incomingCall.channelName, { answered });
   }, [incomingCall, startCall]);
 
   useEffect(() => {
