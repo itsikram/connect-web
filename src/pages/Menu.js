@@ -122,6 +122,7 @@ const SECTIONS = [
     items: [
       app("health", { icon: "fas fa-heartbeat", colors: ["#22C55E", "#15803D"] }),
       app("heart-rate", { icon: "fas fa-heart", colors: ["#F43F5E", "#BE123C"] }),
+      app("blood-pressure", { icon: "fas fa-stethoscope", colors: ["#8B5CF6", "#6D28D9"] }),
       app("rehab", { icon: "fas fa-hand-holding-heart", colors: ["#EC4899", "#BE185D"] }),
       {
         key: "marketplace",

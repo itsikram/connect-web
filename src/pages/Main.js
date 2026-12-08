@@ -207,6 +207,7 @@ const Flashcards = lazy(() => import("./Flashcards.js"));
 const Calendar = lazy(() => import("./Calendar.js"));
 const Habits = lazy(() => import("./Habits.js"));
 const HeartRate = lazy(() => import("./HeartRate.js"));
+const BloodPressure = lazy(() => import("./BloodPressure.js"));
 const Health = lazy(() => import("./Health.js"));
 const Rehab = lazy(() => import("./recovery/RecoveryRoutes"));
 const Camera = lazy(() => import("./Camera.js"));
@@ -2937,6 +2938,14 @@ const Main = () => {
               element={
                 <ProtectedRoute>
                   <HeartRate />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/blood-pressure"
+              element={
+                <ProtectedRoute>
+                  <BloodPressure />
                 </ProtectedRoute>
               }
             />
