@@ -38,6 +38,7 @@ import {
 import LocationMap from "../modal/LocationMap";
 import ReportModal from "../modal/ReportModal";
 import ChatSettingsModal from "./ChatSettingsModal";
+import ConnectSoundSettings from "./ConnectSoundSettings";
 import "./UserInfoModal.css";
 import { getProfilePath } from "../../utils/profilePath";
 import { canShareScreen, requestScreenShare } from "../../rtc/screenShare";
@@ -3819,6 +3820,12 @@ const ChatHeader = ({
                       <p className="user-info-card-value">{getLastAction()}</p>
                     </div>
                   </div>
+
+                  {/* Ringtone + message sound for this connection only */}
+                  <ConnectSoundSettings
+                    connectId={currentConnectId}
+                    connectName={getUserName()}
+                  />
                 </div>
               </>
             )}

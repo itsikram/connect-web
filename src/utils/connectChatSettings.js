@@ -48,7 +48,9 @@ export const getConnectChatSettings = (userId, connectId, serverMap) => {
   const fromLocal = localMap[connectId];
   const fromServer =
     serverMap && typeof serverMap === "object" ? serverMap[connectId] : null;
-  return normalizeConnectChatSettings(fromLocal || fromServer || {});
+  // The server copy wins once loaded, so a change made on another device
+  // (the app) shows here; the local copy covers the time before it loads.
+  return normalizeConnectChatSettings(fromServer || fromLocal || {});
 };
 
 export const setConnectChatSettingsLocal = (userId, connectId, next) => {
@@ -70,7 +72,7 @@ export const setConnectChatSettingsLocal = (userId, connectId, next) => {
 export const mergeServerConnectChatMap = (userId, serverMap) => {
   if (!userId || !serverMap || typeof serverMap !== "object") return;
   const localMap = readConnectChatSettingsMap(userId);
-  const merged = { ...serverMap, ...localMap };
+  const merged = { ...localMap, ...serverMap };
   writeConnectChatSettingsMap(userId, merged);
   return merged;
 };

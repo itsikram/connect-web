@@ -1,0 +1,113 @@
+.user-info-card-icon.sounds {
+    background: rgba(233, 30, 99, 0.12);
+    color: #ec407a;
+    font-size: 18px;
+}
+
+.connect-sounds-hint {
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #9aa3ab;
+}
+
+.connect-sounds-group + .connect-sounds-group {
+    margin-top: 14px;
+}
+
+.connect-sounds-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.connect-sounds-saved {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #4caf50;
+}
+
+.connect-sounds-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.connect-sound-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    max-width: 100%;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #d7dde2;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.connect-sound-option:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.connect-sound-option:focus-visible {
+    outline: 2px solid #29b1a9;
+    outline-offset: 2px;
+}
+
+.connect-sound-option i {
+    width: 14px;
+    font-size: 12px;
+    text-align: center;
+    opacity: 0.75;
+}
+
+.connect-sound-option.is-selected {
+    border-color: rgba(41, 177, 169, 0.75);
+    background: rgba(41, 177, 169, 0.16);
+    color: #fff;
+}
+
+.connect-sound-option.is-selected i,
+.connect-sound-option.is-playing i {
+    color: #29b1a9;
+    opacity: 1;
+}
+
+.connect-sound-option-text {
+    display: inline-flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.connect-sound-option-text small {
+    font-size: 11px;
+    color: #9aa3ab;
+}
+
+.connect-sounds-stop {
+    margin-top: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}

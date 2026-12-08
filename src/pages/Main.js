@@ -58,6 +58,7 @@ import MinimizedCallBar from "../components/MinimizedCallBar/MinimizedCallBar.js
 import StickyChatBoxContainer from "../components/Message/StickyChatBoxContainer.js";
 import config from "../config/config.json";
 import audioPreloader from "../utils/audioPreloader";
+import { resolveMessageSoundSrc } from "../utils/connectSounds";
 import { playBumpSound, resumeAudioFromGesture } from "../utils/audioUnlock";
 import IosAddToHomeScreen from "../components/IosAddToHomeScreen";
 import WatchPipPlayer from "../components/watch/WatchPipPlayer";
@@ -775,16 +776,27 @@ const Main = () => {
     return initIncomingCallPushBridge();
   }, []);
 
-  const playSound = async () => {
+  // senderId: a chat message's sender, whose own message sound (chat → User
+  // information → Sounds) plays instead of the default; null = Silent.
+  const playSound = async (senderId = null) => {
+    const state = store.getState();
+    const soundSrc = senderId
+      ? resolveMessageSoundSrc({
+          userId: state.profile?._id,
+          senderId,
+          settings: state.setting,
+        })
+      : config?.defaultNotificationSound;
+    if (!soundSrc) return;
     try {
       // Use preloaded audio for better performance and background playback
-      await audioPreloader.playNotificationSound();
+      await audioPreloader.playNotificationSound(soundSrc);
     } catch (e) {
       console.warn("Audio play error, falling back to legacy method:", e);
       // Fallback to legacy method if preloader fails
       try {
         const el = getOrCreateAudioElement();
-        const targetSrc = config?.defaultNotificationSound;
+        const targetSrc = soundSrc;
         if (!targetSrc) {
           console.warn("Notification sound URL not configured");
           return;
@@ -840,8 +852,8 @@ const Main = () => {
       }
     }
   };
-  const notify = (text, senderName, senderPP, link) => {
-    playSound();
+  const notify = (text, senderName, senderPP, link, senderId = null) => {
+    playSound(senderId);
     showMessageToast(text, senderName, senderPP, link);
   };
 
@@ -1185,6 +1197,7 @@ const Main = () => {
               senderName,
               senderPP,
               "/message/" + updatedMessage.senderId,
+              updatedMessage.senderId,
             );
           }
 
@@ -1291,12 +1304,13 @@ const Main = () => {
               senderName,
               senderPP,
               "/message/" + updatedMessage.senderId,
+              updatedMessage.senderId,
             );
           } else {
             // Background tab without Web Push: fall back to a page
             // Notification (showNotification is a no-op when Web Push is on,
             // because the service worker already displays it).
-            playSound();
+            playSound(updatedMessage.senderId);
             showNotification(
               {
                 _id: updatedMessage._id,
@@ -1524,12 +1538,13 @@ const Main = () => {
           }
         }
 
-        playSound();
+        // notify() plays the sound (calling playSound() here too played it twice).
         notify(
           truncateToTenWords(msg.message),
           senderName,
           senderPP,
           "/message/" + msg.senderId,
+          msg.senderId,
         );
         dispatch(newMessage(msg));
       } else {

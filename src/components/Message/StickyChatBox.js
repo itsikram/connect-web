@@ -28,6 +28,7 @@ import StickyChatFooter from "./StickyChatFooter";
 import SingleMsgSkleton from "../../skletons/message/SingleMsgSkleton";
 import ModalContainer from "../modal/ModalContainer";
 import ChatSettingsModal from "./ChatSettingsModal";
+import ConnectSoundSettings from "./ConnectSoundSettings";
 import useIsMobile from "../../utils/useIsMobile";
 import useConnectChatSettings from "../../hooks/useConnectChatSettings";
 import { isRomanticMessage } from "../../utils/chatThemes";
@@ -1988,6 +1989,12 @@ const StickyChatBox = ({
                     <p className="user-info-card-value">{getLastAction()}</p>
                   </div>
                 </div>
+
+                {/* Ringtone + message sound for this connection only */}
+                <ConnectSoundSettings
+                  connectId={connectId}
+                  connectName={getUserName()}
+                />
               </div>
             </>
           )}

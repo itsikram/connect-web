@@ -11,6 +11,7 @@ import AgoraRTC from "agora-rtc-sdk-ng";
 import { useSelector } from "react-redux";
 import ringtones from "../../config/ringtones.json";
 import { normalizeRingtoneId } from "../../utils/normalizeRingtoneId";
+import { resolveRingtoneIdForCaller } from "../../utils/connectSounds";
 import api from "../../api/api";
 import { useCallMinimize } from "../../contexts/CallMinimizeContext";
 import config from "../../config/config.json";
@@ -280,18 +281,24 @@ const AudioCall = ({ myId }) => {
     [getCachedRingtoneBlob, saveRingtoneBlob],
   );
 
-  const resolveIncomingRingtoneSrc = useCallback(() => {
-    const ringtoneId = normalizeRingtoneId(mySettings?.ringtone);
+  // callerId: a ringtone picked for that connection (chat → User
+  // information → Sounds) wins over my default.
+  const resolveIncomingRingtoneSrc = useCallback((callerId) => {
+    const ringtoneId = resolveRingtoneIdForCaller({
+      userId: myId,
+      callerId,
+      settings: mySettings,
+    });
     const ringtone = ringtones.find((r) => r.id === ringtoneId);
     return (
       ringtone?.src || config?.defaultRingtone || config?.callingBeep || ""
     );
-  }, [mySettings?.ringtone]);
+  }, [myId, mySettings?.ringtone, mySettings?.connectChatSettings]);
 
-  const ensureRingtoneSourceReady = useCallback(async () => {
+  const ensureRingtoneSourceReady = useCallback(async (callerId) => {
     if (!ringtoneAudio?.current) return "";
 
-    const sourceSrc = resolveIncomingRingtoneSrc();
+    const sourceSrc = resolveIncomingRingtoneSrc(callerId);
     if (!sourceSrc) return "";
 
     const normalizedSourceSrc = normalizeAudioSrc(sourceSrc);
@@ -1002,7 +1009,7 @@ const AudioCall = ({ myId }) => {
     let isCancelled = false;
     const prepareAndPlay = async () => {
       try {
-        await ensureRingtoneSourceReady();
+        await ensureRingtoneSourceReady(incomingCall?.from);
 
         if (
           !isCancelled &&
@@ -1292,7 +1299,7 @@ const AudioCall = ({ myId }) => {
 
       (async () => {
         try {
-          await ensureRingtoneSourceReady();
+          await ensureRingtoneSourceReady(from);
           await playRingtone();
         } catch (error) {
           console.warn("AudioCall: Failed immediate ringtone playback", error);

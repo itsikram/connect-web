@@ -1,3 +1,8 @@
+import {
+  normalizeConnectNotificationSound,
+  normalizeConnectRingtone,
+} from "../config/notificationSounds";
+
 export const DEFAULT_CHAT_THEME_ID = "classic";
 
 export const DEFAULT_ACTION_EMOJI = "👍";
@@ -264,6 +269,9 @@ export const DEFAULT_CONNECT_CHAT_SETTINGS = {
   customBackground: null,
   actionEmoji: DEFAULT_ACTION_EMOJI,
   showBackgroundOverlay: true,
+  // Per-connection sounds; null = my account default.
+  ringtone: null,
+  notificationSound: null,
 };
 
 export const CHAT_THEMES = [
@@ -509,6 +517,8 @@ export const normalizeConnectChatSettings = (raw = {}) => {
       raw.showBackgroundOverlay === "false"
         ? false
         : true,
+    ringtone: normalizeConnectRingtone(raw.ringtone),
+    notificationSound: normalizeConnectNotificationSound(raw.notificationSound),
   };
 };
 

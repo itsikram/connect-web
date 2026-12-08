@@ -1,5 +1,6 @@
 import config from '../config/config.json';
 import ringtones from '../config/ringtones.json';
+import { NOTIFICATION_SOUNDS } from '../config/notificationSounds';
 import { normalizeRingtoneId } from './normalizeRingtoneId';
 import { getAudioContext } from './audioUnlock';
 import { isCallBusy, onCallBusyChange } from './callSession';
@@ -48,10 +49,13 @@ class AudioPreloader {
     async _doPreload() {
         const audioFiles = new Set();
 
-        // Add notification sound
+        // Add notification sounds (default + the per-connection choices)
         if (config?.defaultNotificationSound) {
             audioFiles.add(config.defaultNotificationSound);
         }
+        NOTIFICATION_SOUNDS.forEach((sound) => {
+            if (sound.src) audioFiles.add(sound.src);
+        });
 
         // Add calling beep
         if (config?.callingBeep) {
@@ -222,8 +226,8 @@ class AudioPreloader {
     /**
      * Get notification sound audio element
      */
-    getNotificationSound() {
-        const src = config?.defaultNotificationSound;
+    getNotificationSound(soundSrc = null) {
+        const src = soundSrc || config?.defaultNotificationSound;
         if (!src) {
             console.warn('Notification sound not configured');
             return null;
@@ -313,8 +317,12 @@ class AudioPreloader {
     /**
      * Play notification sound (handles background playback)
      */
-    async playNotificationSound() {
-        const audio = this.getNotificationSound();
+    /**
+     * @param {string|null} [soundSrc] a sound from config/notificationSounds;
+     *   omitted = the default notification sound.
+     */
+    async playNotificationSound(soundSrc = null) {
+        const audio = this.getNotificationSound(soundSrc);
         if (!audio) return;
 
         try {
