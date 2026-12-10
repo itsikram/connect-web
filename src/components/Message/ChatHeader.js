@@ -42,6 +42,7 @@ import ConnectSoundSettings from "./ConnectSoundSettings";
 import "./UserInfoModal.css";
 import { getProfilePath } from "../../utils/profilePath";
 import { canShareScreen, requestScreenShare } from "../../rtc/screenShare";
+import { openWalkieTalkie } from "../../walkie/walkieOpen";
 import { shareScreenWith } from "../../rtc/shareScreenWith";
 import {
   deleteConversation,
@@ -2673,6 +2674,15 @@ const ChatHeader = ({
     });
   }, [connectId, connectDisplayName, connectProfile?.profilePic]);
 
+  const handleWalkieTalkie = useCallback(() => {
+    if (!connectId || isChatLoadingRef.current) return;
+    openWalkieTalkie({
+      peerId: connectId,
+      peerName: connectDisplayName,
+      peerPic: connectProfile?.profilePic,
+    });
+  }, [connectId, connectDisplayName, connectProfile?.profilePic]);
+
   // Removed Google Maps initialization - using Leaflet map component instead
 
   useEffect(() => {
@@ -3074,6 +3084,36 @@ const ChatHeader = ({
                         style={{ width: "16px", color: "#ffffff" }}
                       ></i>
                       <span>Video Call</span>
+                    </li>
+                    <li
+                      onClick={() => {
+                        setIsCallDropdownOpen(false);
+                        handleWalkieTalkie();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setIsCallDropdownOpen(false);
+                          handleWalkieTalkie();
+                        }
+                      }}
+                      tabIndex={0}
+                      style={{
+                        padding: "12px 16px",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        borderTop: "1px solid rgba(255, 255, 255, 0.1)",
+                        transition: "background-color 0.2s",
+                        color: "#ffffff",
+                      }}
+                    >
+                      <i
+                        className="fas fa-walkie-talkie"
+                        style={{ width: "16px", color: "#ffffff" }}
+                      ></i>
+                      <span>Walkie-talkie</span>
                     </li>
                   </ul>
                 </div>

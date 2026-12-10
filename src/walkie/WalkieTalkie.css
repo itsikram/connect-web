@@ -1,0 +1,155 @@
+/* Walkie-talkie panel, pill and invite popup. Above calls (z-index 10050). */
+.wt-panel,
+.wt-invite,
+.wt-pill {
+  position: fixed;
+  z-index: 10110;
+  color: #e9edef;
+  background: #1f2c34;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+  animation: wt-in 180ms ease-out;
+  box-sizing: border-box;
+}
+
+.wt-panel {
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: min(340px, calc(100vw - 24px));
+  padding: 16px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wt-invite {
+  left: 50%;
+  top: calc(20px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  width: min(400px, calc(100vw - 24px));
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+}
+
+.wt-pill {
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 40px);
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wt-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wt-pill-live { background: #0b6e4f; }
+
+.wt-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.wt-head-text { flex: 1; min-width: 0; }
+.wt-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-status { margin: 2px 0 0; font-size: 12px; opacity: 0.8; line-height: 1.35; }
+.wt-status-ready { color: #7ee2b8; opacity: 1; }
+.wt-status-error { color: #ff9b9b; opacity: 1; }
+
+.wt-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.wt-icon {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.wt-icon:hover { background: rgba(255, 255, 255, 0.16); }
+
+.wt-ptt {
+  margin: 22px 0 10px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.12);
+  background: radial-gradient(circle at 35% 30%, #3b82f6, #1d4ed8);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 120ms ease, background 120ms ease, box-shadow 120ms ease;
+}
+.wt-ptt i { font-size: 34px; }
+.wt-ptt span { padding: 0 12px; text-align: center; line-height: 1.25; }
+.wt-ptt:disabled { opacity: 0.5; cursor: default; }
+.wt-ptt-me {
+  transform: scale(0.96);
+  background: radial-gradient(circle at 35% 30%, #f43f5e, #be123c);
+  box-shadow: 0 0 0 10px rgba(244, 63, 94, 0.2);
+}
+.wt-ptt-them {
+  background: radial-gradient(circle at 35% 30%, #10b981, #047857);
+  box-shadow: 0 0 0 10px rgba(16, 185, 129, 0.2);
+}
+
+.wt-hint { margin: 0; font-size: 12px; opacity: 0.7; text-align: center; line-height: 1.4; }
+
+.wt-invite-body { flex: 1; min-width: 0; }
+.wt-invite-title { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
+.wt-invite-text { margin: 2px 0 0; font-size: 13px; opacity: 0.8; }
+.wt-invite-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+
+.wt-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #e9edef;
+  background: rgba(255, 255, 255, 0.1);
+}
+.wt-btn-primary { background: #00a884; color: #fff; }
+
+@media (max-width: 600px) {
+  .wt-panel { right: 12px; left: 12px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .wt-pill { right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@keyframes wt-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; }
+}
+.wt-invite { animation: none; }

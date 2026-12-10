@@ -151,6 +151,7 @@ const ProfileVideos = lazy(() => import("../components/Profile/ProfileVideos.js"
 const VideoCall = lazy(() => import("../components/VideoCall/VideoCall.js"));
 const AudioCall = lazy(() => import("../components/AudioCall/AudioCall.js"));
 const ScreenShareRequests = lazy(() => import("../components/ScreenShare/ScreenShareRequests.js"));
+const WalkieTalkie = lazy(() => import("../walkie/WalkieTalkie.js"));
 const LiveVoice = lazy(() => import("../components/LiveVoice/LiveVoice.js"));
 const SinglePost = lazy(() => import("../components/post/SinglePost.js"));
 const SearchResults = lazy(() => import("./SearchResults"));
@@ -3008,6 +3009,7 @@ const Main = () => {
           <VideoCall myId={profileId}></VideoCall>
           <AudioCall myId={profileId}></AudioCall>
           <ScreenShareRequests myId={profileId} />
+          <WalkieTalkie myId={profileId} />
           <LiveVoice myId={profileId}></LiveVoice>
         </Suspense>
       ) : null}
