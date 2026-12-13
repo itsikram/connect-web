@@ -64,6 +64,7 @@ const SECTIONS = [
         say: "Connects. Your friends and people you know.",
         sayBn: "কানেক্টস। আপনার বন্ধু আর পরিচিত মানুষ।",
       },
+      app("walkie-talkie", { icon: "fas fa-walkie-talkie", colors: ["#F59E0B", "#B45309"] }),
       {
         key: "find-friends",
         short: "Find friends",

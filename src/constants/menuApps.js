@@ -5,6 +5,20 @@
 // bn/sayBn – the same in Bangla, used when Bangla voice help is chosen
 export const MENU_APPS = [
   {
+    key: "walkie-talkie",
+    name: "Walkie-talkie",
+    short: "Walkie-talkie",
+    bn: "ওয়াকি-টকি",
+    desc: "Hold to talk with your connects, on Wi-Fi or the internet",
+    say: "Walkie-talkie. Hold the button and talk to a friend.",
+    sayBn: "ওয়াকি-টকি। বাটন চেপে ধরে বন্ধুর সাথে কথা বলুন।",
+    icon: "📻",
+    faIcon: "fa-walkie-talkie",
+    href: "/walkie-talkie",
+    colorA: "#F59E0B",
+    colorB: "#B45309",
+  },
+  {
     key: "camera",
     name: "Camera",
     short: "Camera",
