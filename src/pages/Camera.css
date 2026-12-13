@@ -335,7 +335,7 @@ body.camera-page-open #nprogress {
 
 .camera-filter-strip,
 .camera-modes {
-  touch-action: pan-x;
+  touch-action: manipulation;
 }
 
 .camera-review {

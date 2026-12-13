@@ -44,6 +44,17 @@ a {
   border-top: 1px solid $bc;
 }
 
+/*
+ * No double-tap zoom on iOS. Safari ignores user-scalable=no, and only
+ * "manipulation" or "none" turn the gesture off: "pan-x pan-y" still allows it
+ * and also cancels "manipulation" on everything inside it. The value restarts
+ * at auto in each scrolling element, so it has to be set on all of them.
+ * Pinch zoom is blocked separately in App.js.
+ */
+* {
+  touch-action: manipulation;
+}
+
 body {
   // The themed Liquid Glass gradient is painted by body::before in
   // liquid-glass.css so it stays fixed without background-attachment: fixed.
@@ -61,8 +72,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   min-width: 320px;
   overflow-x: hidden;
-  touch-action: pan-x pan-y;
-  -ms-touch-action: pan-x pan-y;
+  touch-action: manipulation;
   overscroll-behavior: none;
 }
 
@@ -75,8 +85,7 @@ body[data-theme="light"] {
 html {
   scroll-behavior: smooth;
   min-width: 320px;
-  touch-action: pan-x pan-y;
-  -ms-touch-action: pan-x pan-y;
+  touch-action: manipulation;
 }
 
 /* iOS Home Screen / PWA: keep UI clear of notch & status bar */
@@ -119,12 +128,12 @@ html.standalone-pwa {
   }
 }
 
-/* Prevent iOS double-tap / pinch zoom in the mobile app shell */
+/* Mobile app shell */
 @media (max-width: 1024px) {
   html,
   body,
   #root {
-    touch-action: pan-x pan-y;
+    touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }

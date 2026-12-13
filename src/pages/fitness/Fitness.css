@@ -187,7 +187,7 @@ textarea.fit-input { min-height: 72px; resize: vertical; }
 .fit-axis { display: flex; border-top: 1px solid var(--fit-border); padding-top: 6px; }
 .fit-axis span { flex: 1; min-width: 0; font-size: 11px; text-align: center; color: var(--fit-text-3); white-space: nowrap; overflow: visible; }
 .fit-line-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--fit-text-3); }
-.fit-line-svg { display: block; width: 100%; overflow: visible; cursor: crosshair; touch-action: pan-y; }
+.fit-line-svg { display: block; width: 100%; overflow: visible; cursor: crosshair; touch-action: manipulation; }
 
 /* ---------- modal / menu ---------- */
 .fit-backdrop { position: fixed; inset: 0; background: var(--fit-backdrop); z-index: 1000; display: flex; align-items: flex-end; justify-content: center; }
