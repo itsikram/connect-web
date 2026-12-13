@@ -1,18 +1,33 @@
 import { render, screen } from '@testing-library/react';
+import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
+import { configureStore } from '@reduxjs/toolkit';
 import Menu from './pages/Menu';
 import { MENU_APPS } from './constants/menuApps';
 
-test('apps menu links every app plus the wallet', () => {
-  render(
-    <MemoryRouter>
-      <Menu />
-    </MemoryRouter>
+// Menu only needs logout(); the real provider would load a session.
+jest.mock('./hooks/useAuth', () => ({ useAuth: () => ({ logout: () => {} }) }));
+
+test('menu page links every app plus the wallet', () => {
+  const store = configureStore({ reducer: () => ({ profile: null, message: [] }) });
+  const { container } = render(
+    <Provider store={store}>
+      <MemoryRouter>
+        <Menu />
+      </MemoryRouter>
+    </Provider>
   );
 
-  expect(screen.getByRole('heading', { name: 'Apps' })).toBeInTheDocument();
-  MENU_APPS.forEach((app) => {
-    expect(screen.getByText(app.name).closest('a')).toHaveAttribute('href', app.href);
+  expect(screen.getByRole('heading', { name: 'Menu' })).toBeInTheDocument();
+  const tiles = new Map(
+    [...container.querySelectorAll('a.menu-tile')].map((tile) => [
+      tile.getAttribute('href'),
+      tile.querySelector('.menu-tile-label').textContent,
+    ])
+  );
+  // Apps behind a feature flag may be hidden until the flags load.
+  MENU_APPS.filter((app) => !app.flag).forEach((app) => {
+    expect(tiles.get(app.href)).toBe(app.short);
   });
-  expect(screen.getByText('My Wallet').closest('a')).toHaveAttribute('href', '/wallet');
+  expect(tiles.get('/wallet')).toBe('Wallet');
 });

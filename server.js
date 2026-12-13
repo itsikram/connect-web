@@ -92,6 +92,9 @@ const sendFile = (req, res, filePath, cacheControl, stat) => {
   res.writeHead(200, headers);
   if (req.method === "HEAD") return res.end();
   const stream = fs.createReadStream(filePath);
+  // Without a listener a read error (e.g. a file replaced during a deploy)
+  // would take the whole process down.
+  stream.on("error", () => res.destroy());
   (gzip ? stream.pipe(zlib.createGzip()) : stream).pipe(res);
 };
 
@@ -678,7 +681,15 @@ const sendIndex = async (req, res, pathname) => {
   res.end(gzip ? zlib.gzipSync(rendered.html) : rendered.html);
 };
 
+const SECURITY_HEADERS = {
+  "Strict-Transport-Security": "max-age=31536000",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+};
+
 const server = http.createServer((req, res) => {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { Allow: "GET, HEAD" });
     return res.end();
@@ -725,3 +736,12 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, () => {
   console.log(`connect-web serving ${BUILD_DIR} on port ${PORT}`);
 });
+
+// On a deploy or restart, let running requests finish first.
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.on(signal, () => {
+    setTimeout(() => process.exit(0), 10000).unref();
+    server.close(() => process.exit(0));
+    server.closeIdleConnections?.();
+  });
+}
