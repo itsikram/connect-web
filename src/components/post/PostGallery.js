@@ -1,3 +1,4 @@
+import { screenImage } from "../../utils/imageUrl";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -24,7 +25,12 @@ const PostGallery = ({ photos, postId }) => {
           to={`/post/${postId}`}
           className="post-gallery__item"
         >
-          <img src={src} alt={`Post image ${index + 1}`} loading={index > 0 ? "lazy" : "eager"} />
+          <img
+            src={screenImage(src, images.length === 1 ? 680 : 480)}
+            alt={`Post image ${index + 1}`}
+            loading="lazy"
+            decoding="async"
+          />
           {!expanded && index === 3 && images.length > 4 ? (
             <button
               type="button"

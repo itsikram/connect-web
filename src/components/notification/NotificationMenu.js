@@ -1,3 +1,4 @@
+import { sizedImage } from "../../utils/imageUrl";
 import React, {
   useCallback,
   useEffect,
@@ -431,7 +432,7 @@ const NotificationMenu = ({
           <div className="notif-avatar-wrap">
             <img
               className="notif-avatar"
-              src={parts.avatar || notification.icon || "/logo192.png"}
+              src={sizedImage(parts.avatar || notification.icon, 80) || "/logo192.png"}
               alt=""
             />
             <span

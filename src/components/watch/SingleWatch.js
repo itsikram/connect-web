@@ -1,3 +1,4 @@
+import { sizedImage } from "../../utils/imageUrl";
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ImageSkleton from '../../skletons/post/ImageSkleton';
 import { useParams, useLocation } from 'react-router-dom';
@@ -263,7 +264,7 @@ const SinglePost = (watch) => {
     };
 
     checkThumbImage(postPhoto)
-    checkImage(pp_url);
+    checkImage(sizedImage(pp_url, 60));
 
     if (!imageExists) {
         pp_url = default_pp_src;

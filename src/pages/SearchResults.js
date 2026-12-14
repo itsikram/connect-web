@@ -1,3 +1,4 @@
+import { screenImage } from "../utils/imageUrl";
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "../api/api";
@@ -83,7 +84,7 @@ const SearchResults = () => {
                 <Link to={`/post/${post._id}`} className="text-decoration-none">
                   <article className="card h-100">
                     {post.photos?.[0] && (
-                      <img src={post.photos[0]} alt="" className="card-img-top" />
+                      <img src={screenImage(post.photos[0], 640)} alt="" className="card-img-top" loading="lazy" decoding="async" />
                     )}
                     <div className="card-body">
                       <p className="card-text text-dark mb-0">{post.caption}</p>

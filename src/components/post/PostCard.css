@@ -450,8 +450,12 @@ html[data-theme="light"],
   background: transparent;
 }
 
+/* Hidden by the rule above, but still in the layout: a browser never starts a
+   loading="lazy" picture that sits inside display: none. */
 .nf-post .body .post-image--loading .post-image-link {
-  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .nf-post .body .post-image-retry {

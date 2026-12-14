@@ -1,13 +1,15 @@
+import { sizedImage } from '../../utils/imageUrl';
 import React, { useState, useEffect, useCallback } from 'react';
 import ImageSkleton from '../../skletons/message/ImageSkleton';
 import checkImgLoading from '../../utils/checkImgLoading';
 const SingleMedia = (props) => {
 
     const [isLoaded, setIsLoaded] = useState(false);
+    const thumbSrc = sizedImage(props.src, 190);
 
     useEffect(() => {
-        checkImgLoading(props.src, setIsLoaded);
-    }, [props.src]);
+        checkImgLoading(thumbSrc, setIsLoaded);
+    }, [thumbSrc]);
 
     const handleMediaClick = useCallback(() => {
         props.setIsLightbox(true)
@@ -26,7 +28,7 @@ const SingleMedia = (props) => {
                 tabIndex={0}
                 className='msg-media-item'
             >
-                <img src={props.src} className='w-100' alt="" />
+                <img src={thumbSrc} className='w-100' alt="" decoding="async" />
             </div>}
         </>
     );

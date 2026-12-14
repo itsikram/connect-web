@@ -1,3 +1,4 @@
+import { sizedImage } from "../../utils/imageUrl";
 import React, { useState, useEffect } from "react";
 import UserPP from "../UserPP";
 import { Link } from "react-router-dom";
@@ -32,7 +33,7 @@ let StoryCard = (props) => {
                                 <UserPP profile={story.author._id} username={story.author?.username} hasStory={hasStory} checkStory={'no'} profilePic={story.author.profilePic} />
                             </div>
                             <div className="nf-story-image-container">
-                                <img src={story.image} className="nf-story-image" alt="Story" />
+                                <img src={sizedImage(story.image, 190)} className="nf-story-image" alt="Story" loading="lazy" decoding="async" />
                             </div>
                         </Link>
 

@@ -1,3 +1,4 @@
+import { screenImage } from '../../utils/imageUrl';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -106,7 +107,7 @@ const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex }) => {
                             <AnimatePresence initial={true} custom={1}>
                                 <motion.img
                                     key={images[imageIndex]}
-                                    src={images[imageIndex]}
+                                    src={screenImage(images[imageIndex])}
                                     alt="Lightbox"
                                     className="max-h-[80vh] mx-auto rounded w-100"
                                     custom={1}

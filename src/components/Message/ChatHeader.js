@@ -2314,7 +2314,7 @@ const ChatHeader = ({
 
   useEffect(() => {
     if (isValidUrl(connectPP))
-      checkImgLoading(connectPP, () => {}); // Removed unused setIsPpLoaded
+      checkImgLoading(sanitizeProfileImageUrl(connectPP, 200), () => {}); // Warms the avatar shown in User info
     else setConnectPP("");
   }, [connectPP]);
 

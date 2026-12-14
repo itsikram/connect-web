@@ -1,3 +1,5 @@
+import { imageAtWidth } from "./imageUrl";
+
 export const PROFILE_IMG_REFERRER_POLICY = "no-referrer";
 const LEGACY_CLOUDINARY_CLOUD = "dz88yjerw";
 const ACTIVE_CLOUDINARY_CLOUD = "exwmmdyg";
@@ -17,13 +19,14 @@ export const isGoogleHostedImage = (url) =>
 /**
  * Google avatar URLs break when extra query params are appended (cache-bust)
  * and are often served at s96, which looks empty/blurry on the profile page.
+ * With a `size` (real pixels), our own uploads come back as a small copy too.
  */
 export const sanitizeProfileImageUrl = (url, size) => {
   if (!url || typeof url !== "string") return url || "";
   const trimmed = url.trim();
   if (!trimmed) return "";
   const activeUrl = normalizeCloudinaryUrl(trimmed);
-  if (!isGoogleHostedImage(activeUrl)) return activeUrl;
+  if (!isGoogleHostedImage(activeUrl)) return size ? imageAtWidth(activeUrl, size) : activeUrl;
 
   let next = activeUrl.split("#")[0].split("?")[0];
   if (size) {

@@ -1,3 +1,4 @@
+import { sizedImage } from "../../utils/imageUrl";
 import React, {
   Fragment,
   useState,
@@ -635,7 +636,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
           <div className={thumbClass}>
             {mediaUrl ? (
               <>
-                <img src={mediaUrl} alt="" />
+                <img src={sizedImage(mediaUrl, 96)} alt="" />
                 {item.type === "video" && (
                   <span className="search-result-play" aria-hidden="true">
                     <i className="fas fa-play" />

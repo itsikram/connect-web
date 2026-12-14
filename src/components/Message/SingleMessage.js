@@ -1,3 +1,4 @@
+import { sizedImage } from "../../utils/imageUrl";
 import DriveChatAttachment, { useDriveChatMedia } from "./DriveChatAttachment";
 import { driveChatFile } from "../../utils/privateChatFiles";
 import React, { useEffect, useState, useRef } from "react";
@@ -93,6 +94,8 @@ const getMessageTime = (timestamp) => {
 };
 
 const MessageAttachment = ({ src, alt = "Photo" }) => {
+  // The bubble shows a small copy; tapping it opens the original
+  const previewSrc = sizedImage(src, 320);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -100,7 +103,7 @@ const MessageAttachment = ({ src, alt = "Photo" }) => {
     setLoaded(false);
     setFailed(false);
     if (!isValidUrl(src) || isAudioUrl(src)) return;
-    checkImgLoading(src, (ok) => {
+    checkImgLoading(previewSrc, (ok) => {
       setLoaded(!!ok);
       setFailed(!ok);
     });
@@ -127,9 +130,10 @@ const MessageAttachment = ({ src, alt = "Photo" }) => {
     >
       {!loaded && <ImageSkleton />}
       <img
-        src={src}
+        src={previewSrc}
         alt={alt}
         className="message-attachment"
+        decoding="async"
         onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
         style={{ display: loaded ? "block" : "none" }}
@@ -185,7 +189,7 @@ const ReplyQuote = ({
       </div>
       {showPhotoThumb && (
         <span className="msg-reply-quote-thumb">
-          <img src={parent.attachment} alt="" />
+          <img src={sizedImage(parent.attachment, 64)} alt="" />
         </span>
       )}
     </button>

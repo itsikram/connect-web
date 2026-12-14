@@ -1,3 +1,4 @@
+import { imageAtWidth, screenImage } from "../utils/imageUrl";
 import React, {
   useCallback,
   useEffect,
@@ -1505,7 +1506,7 @@ const Chat = () => {
         return;
       }
       try {
-        const brightness = await getImageBrightness(backgroundUrl);
+        const brightness = await getImageBrightness(imageAtWidth(backgroundUrl, 96));
         setIsDarkBackground(brightness < 140);
       } catch (error) {
         setIsDarkBackground(false);
@@ -1517,7 +1518,7 @@ const Chat = () => {
   const wallpaperStyle =
     wallpaper?.type === "image"
       ? {
-          backgroundImage: `url('${wallpaper.value || defaultChatBackground}')`,
+          backgroundImage: `url('${screenImage(wallpaper.value || defaultChatBackground)}')`,
         }
       : {
           backgroundImage: wallpaper?.value,

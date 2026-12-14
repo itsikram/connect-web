@@ -45,13 +45,9 @@ let ProfilePic = ({ profileData }) => {
 
     }, [profile])
 
-    const getCacheBustedUrl = (url) => {
-        if (!url) return url;
-        // Extra query params break Google avatar URLs (lh3.googleusercontent.com)
-        if (isGoogleHostedImage(url)) return sanitizeProfileImageUrl(url, 400);
-        const separator = url.includes('?') ? '&' : '?';
-        return `${url}${separator}cb=${Date.now()}`;
-    };
+    // Every upload gets its own address, so a changed photo is always a new
+    // link. Adding a timestamp here made each visit download it again.
+    const getPhotoUrl = (url) => sanitizeProfileImageUrl(url, 400);
 
     const handleProfileImgError = (e) => {
         if (e?.currentTarget?.src && !e.currentTarget.src.includes('default-profile-pic')) {
@@ -65,7 +61,7 @@ let ProfilePic = ({ profileData }) => {
             const rawUrl = isValidUrl(profileData.profilePic) ? profileData.profilePic : '';
             const url = isGoogleHostedImage(rawUrl) ? sanitizeProfileImageUrl(rawUrl, 400) : rawUrl;
             setPpUrl(url)
-            setDisplayPpUrl(url ? getCacheBustedUrl(url) : defaultPpSrc)
+            setDisplayPpUrl(url ? getPhotoUrl(url) : defaultPpSrc)
         } else {
             setPpUrl(defaultPpSrc)
             setDisplayPpUrl(defaultPpSrc)
@@ -74,8 +70,8 @@ let ProfilePic = ({ profileData }) => {
 
     useEffect(() => {
           if (ppUrl) {
-              setDisplayPpUrl(getCacheBustedUrl(ppUrl));
-              checkImgLoading(ppUrl, setIsPpLoaded)
+              setDisplayPpUrl(getPhotoUrl(ppUrl));
+              checkImgLoading(getPhotoUrl(ppUrl), setIsPpLoaded)
           }
     }, [ppUrl])
 
@@ -155,7 +151,7 @@ setUploadProgress(0)
                     })
                     if (res.status === 200) {
                         setPpUrl(profilePicUrl)
-                        setDisplayPpUrl(getCacheBustedUrl(profilePicUrl))
+                        setDisplayPpUrl(getPhotoUrl(profilePicUrl))
                         setIsPpLoaded(false)
                         setPpCaption("")
                         setProfileimage(undefined)
@@ -252,7 +248,7 @@ setUploadProgress(0)
 
                     </div>
                     <div className="modal-body text-center">
-                        <img src={displayPpUrl} className="w-100" alt="Profile" referrerPolicy={PROFILE_IMG_REFERRER_POLICY} onError={handleProfileImgError} />
+                        <img src={sanitizeProfileImageUrl(ppUrl, 1280) || displayPpUrl} className="w-100" alt="Profile" referrerPolicy={PROFILE_IMG_REFERRER_POLICY} onError={handleProfileImgError} />
 
                     </div>
                 </ModalContainer>

@@ -1,3 +1,4 @@
+import { sizedImage } from "../../utils/imageUrl";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -230,7 +231,7 @@ const FeedBoostCards = ({ postCount = 0, feedLoaded = false }) => {
                     className="feed-boost-avatar"
                     style={{
                       backgroundImage: person.profilePic
-                        ? `url(${person.profilePic})`
+                        ? `url(${sizedImage(person.profilePic, 96)})`
                         : undefined,
                     }}
                   />
