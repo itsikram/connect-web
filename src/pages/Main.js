@@ -37,7 +37,12 @@ import {
   resolveChessInviteNotifications,
 } from "../utils/chessInviteUtils";
 import { getNotificationLink } from "../utils/notificationUtils";
-import { chatMessagePreview, isViewingChatWith } from "../utils/messagePreview";
+import {
+  chatMessagePreview,
+  chatNotificationIcon,
+  chatNotificationName,
+  isViewingChatWith,
+} from "../utils/messagePreview";
 import "react-toastify/dist/ReactToastify.css";
 import "../components/Toast/CustomToast.css";
 import webNotificationService from "../services/webNotificationService";
@@ -271,7 +276,7 @@ function showNotification(msg, chatWithId) {
 
   const titleText =
     (msg?.title && String(msg.title).trim()) ||
-    (msg?.senderName && String(msg.senderName).trim()) ||
+    chatNotificationName(msg) ||
     "New Message";
   const rawBodyText =
     (msg?.message && String(msg.message).trim()) ||
@@ -281,7 +286,7 @@ function showNotification(msg, chatWithId) {
 
   const notification = new Notification(titleText, {
     body: bodyText,
-    icon: msg?.senderPP || config?.logo || undefined,
+    icon: chatNotificationIcon(msg) || config?.logo || undefined,
     // One OS notification per conversation, matching the Web Push tag.
     tag: openChatId ? `chat-${openChatId}` : `msg-${msg?._id || Date.now()}`,
   });
@@ -1318,6 +1323,7 @@ const Main = () => {
               {
                 _id: updatedMessage._id,
                 senderId: updatedMessage.senderId,
+                messageType: updatedMessage.messageType,
                 senderName,
                 senderPP,
                 message: preview,

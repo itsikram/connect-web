@@ -1,3 +1,5 @@
+import { getServerAddress } from "./offlineUtils";
+
 // One-line preview of a chat message for toasts / OS notifications.
 // Mirrors server/utils/messagePreview.js so web, Expo and push text match.
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|heic|heif|bmp|svg)(\?|$)|\/image\/upload\//i;
@@ -27,6 +29,46 @@ export function chatMessagePreview(msg = {}) {
     return text ? `${kind}: ${text}` : kind;
   }
   return text || "New message";
+}
+
+// Picture for an OS notification: the sender's photo, or for a secure message
+// the same picture its push shows, the photo blurred under a lock (drawn by the
+// server, see server/utils/securePushAvatar.js).
+export function chatNotificationIcon(msg) {
+  const { messageType, senderId, senderPP } = msg || {};
+  if (messageType === "secure" && senderId) {
+    return `${getServerAddress()}/api/push-avatar/secure/${senderId}.jpg`;
+  }
+  return senderPP || "";
+}
+
+// Splits into whole characters as people see them, so Bangla signs and emoji are
+// not cut in two. Very old browsers have no Intl.Segmenter.
+const splitLetters = (text) =>
+  typeof Intl !== "undefined" && Intl.Segmenter
+    ? Array.from(
+        new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text),
+        (part) => part.segment,
+      )
+    : Array.from(text);
+
+// Name for an OS notification: for a secure message only the first three
+// letters, "Md Ikram" → "Md I•••". Mirrors maskedName in server/utils/messagePreview.js.
+export function chatNotificationName(msg) {
+  const { messageType, senderName } = msg || {};
+  const name = String(senderName || "").trim().replace(/\s+/g, " ");
+  if (messageType !== "secure") return name;
+  const letters = splitLetters(name);
+  const total = letters.filter((letter) => letter !== " ").length;
+  if (!total) return "";
+  let left = Math.min(3, total - 1);
+  let shown = "";
+  for (const letter of letters) {
+    if (!left) break;
+    shown += letter;
+    if (letter !== " ") left -= 1;
+  }
+  return `${shown}•••`;
 }
 
 // True when the user can already see this conversation, so an extra toast /
