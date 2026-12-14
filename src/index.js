@@ -30,11 +30,28 @@ startServerConfigSync();
 // separate chunks so neither pays for the other.
 const usePublicApp =
   navigator.onLine !== false && !hasStoredSession() && isPublicPath(window.location.pathname);
-const loadRoot = usePublicApp
-  ? import(/* webpackChunkName: "public-app" */ './PublicApp')
-  : import(/* webpackChunkName: "full-app" */ './FullApp');
+const importRoot = () =>
+  usePublicApp
+    ? import(/* webpackChunkName: "public-app" */ './PublicApp')
+    : import(/* webpackChunkName: "full-app" */ './FullApp');
 
-loadRoot.then(({ default: Root }) => {
+// One file that does not arrive (weak connection) used to leave the page
+// blank, so the app asks for it again before giving up.
+const loadRoot = (triesLeft = 2) =>
+  importRoot().catch((error) => {
+    if (triesLeft <= 0) throw error;
+    return new Promise((resolve) => setTimeout(resolve, 1500)).then(() => loadRoot(triesLeft - 1));
+  });
+
+// server.js starts this script from the <head> of the home page for people who
+// are signed in. With the files already stored on the device it can be faster
+// than the page itself, and #root does not exist yet.
+const pageReady =
+  document.readyState === 'loading'
+    ? new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
+    : Promise.resolve();
+
+Promise.all([loadRoot(), pageReady]).then(([{ default: Root }]) => {
   // server.js pre-renders / and /about; hydrating keeps that DOM (no repaint).
   const prerendered = document.querySelector('#root > [data-prerender="hydrate"]');
   if (usePublicApp && prerendered) {

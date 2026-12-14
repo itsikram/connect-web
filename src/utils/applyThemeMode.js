@@ -21,7 +21,18 @@ const setThemeBarColor = (mode) => {
 
 const setTheme = (mode) => {
     document.documentElement.setAttribute('data-theme', mode);
-    document.body.setAttribute('data-theme', mode);
+    // On the pre-rendered home page the app can start before <body> exists
+    // (store.js paints the last theme right away); index.js waits for the page
+    // before it renders, and the body gets its theme here.
+    if (document.body) {
+        document.body.setAttribute('data-theme', mode);
+    } else {
+        document.addEventListener(
+            'DOMContentLoaded',
+            () => document.body.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')),
+            { once: true }
+        );
+    }
     setThemeBarColor(mode);
 };
 
