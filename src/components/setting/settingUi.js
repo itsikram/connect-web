@@ -63,9 +63,11 @@ export const SettingTip = ({ id, label, children }) => {
     );
 };
 
+// A spinner, then a tick. Its space is always kept, so the rows never move
+// under the finger; the words are for screen readers.
 const SaveNote = ({ status }) => (
     <span className={`set-note${status ? ` ${status}` : ''}`} role="status">
-        {status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : ''}
+        <span className="set-sr">{status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : ''}</span>
     </span>
 );
 

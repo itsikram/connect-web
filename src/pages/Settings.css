@@ -270,16 +270,55 @@
 }
 
 /* "Saving…" / "Saved" next to the name; keeps its place on the line. */
+/* Keeps its space when empty, so saving never moves the rows. */
 .setting-page .set-note {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 18px;
+    height: 18px;
     margin-left: auto;
-    padding-left: 8px;
-    white-space: nowrap;
-    color: var(--set-muted);
-    font-size: 0.8rem;
 }
 
-.setting-page .set-note.saved {
-    color: var(--set-accent);
+.setting-page .set-note.saving::before {
+    content: '';
+    width: 13px;
+    height: 13px;
+    border: 2px solid var(--set-border);
+    border-top-color: var(--set-accent);
+    border-radius: 50%;
+    animation: set-spin 0.8s linear infinite;
+}
+
+.setting-page .set-note.saved::before {
+    content: '';
+    width: 6px;
+    height: 12px;
+    margin-top: -4px;
+    border: solid var(--set-accent);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.setting-page .set-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@keyframes set-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .setting-page .set-note.saving::before {
+        animation: none;
+    }
 }
 
 /* ---- Help ---- */
