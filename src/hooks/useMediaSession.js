@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { artworkFor, useMediaCover } from "../utils/mediaCover";
 
 const ACTIONS = [
   "play",
@@ -125,7 +126,15 @@ const useMediaSession = ({
     handlersRef.current = handlers || {};
   }, [handlers]);
 
-  metadataRef.current = metadata;
+  // The track's thumbnail with Connect's logo, once that is drawn.
+  const thumbnail = metadata?.thumbnail || "";
+  const cover = useMediaCover(enabled ? thumbnail : "");
+  const artwork = useMemo(
+    () => artworkFor(thumbnail, cover),
+    [thumbnail, cover],
+  );
+
+  metadataRef.current = metadata ? { ...metadata, artwork } : null;
   playbackStateRef.current = playbackState;
   positionStateRef.current = positionState;
   getPositionStateRef.current = getPositionState;
@@ -140,7 +149,6 @@ const useMediaSession = ({
 
   const metadataTitle = metadata?.title || "";
   const metadataArtist = metadata?.artist || "";
-  const artworkSrc = metadata?.artwork?.[0]?.src || "";
 
   const metadataKey = (value) =>
     value
@@ -236,7 +244,7 @@ const useMediaSession = ({
     bindKey,
     metadataTitle,
     metadataArtist,
-    artworkSrc,
+    artwork,
     playbackState,
   ]);
 };

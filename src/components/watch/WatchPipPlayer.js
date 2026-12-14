@@ -87,6 +87,7 @@ const WatchPipPlayer = () => {
     ? `${pip.source}:${pip.watchId || pip.libraryVideoId}:${pip.videoUrl}`
     : "";
   const initialPlaybackRef = useRef(null);
+  const loadedTrackKeyRef = useRef("");
   const playlist = Array.isArray(pip?.playlist) ? pip.playlist : [];
   const isLibrary = pip?.source === "library";
   // Watches are always video; only the Media page has an audio mode.
@@ -97,6 +98,7 @@ const WatchPipPlayer = () => {
   const { src: playSrc, onPlaybackError } = usePlayableSrc(
     pip?.videoUrl,
     pipTrackKey,
+    audioMode,
   );
   const backgroundAudio = useBackgroundAudioHandoff(videoRef, {
     src: playSrc,
@@ -118,6 +120,7 @@ const WatchPipPlayer = () => {
       !paused &&
       pip?.playing !== false &&
       (mediaReady || backgroundAudio.mediaPosition.playing),
+    audioOnly: audioMode,
   });
 
   const setVideoElementRef = useCallback((node) => {
@@ -172,6 +175,22 @@ const WatchPipPlayer = () => {
     };
 
     video.addEventListener("canplay", playWhenReady, { once: true });
+
+    // Audio/video switched, or a copy that would not play: the same track
+    // carries on from the same spot.
+    if (
+      loadedTrackKeyRef.current === pipTrackKey &&
+      video.getAttribute("src") &&
+      video.getAttribute("src") !== url &&
+      video.currentTime > 0
+    ) {
+      initialPlaybackRef.current = {
+        ...initialPlaybackRef.current,
+        currentTime: video.currentTime,
+        playing: !video.paused,
+      };
+    }
+    loadedTrackKeyRef.current = pipTrackKey;
 
     if (video.getAttribute("src") !== url) {
       try {
@@ -498,42 +517,6 @@ const WatchPipPlayer = () => {
     [playCurrent, pauseCurrent, handlePrev, handleNext, seekBy, seekTo],
   );
 
-  const mediaArtwork = useMemo(() => {
-    const buildAbsoluteArtwork = (src, sizes, type) => {
-      if (!src) return null;
-      try {
-        const image = {
-          src: new URL(src, window.location.origin).toString(),
-          sizes,
-        };
-        if (type) image.type = type;
-        return image;
-      } catch (_) {
-        return null;
-      }
-    };
-
-    const artwork = [];
-    const thumb = buildAbsoluteArtwork(pip?.thumbnail, "512x512");
-    if (thumb) artwork.push(thumb);
-
-    const logo512 = buildAbsoluteArtwork(
-      "/logo512.png",
-      "512x512",
-      "image/png",
-    );
-    if (logo512) artwork.push(logo512);
-
-    const logo192 = buildAbsoluteArtwork(
-      "/logo192.png",
-      "192x192",
-      "image/png",
-    );
-    if (logo192) artwork.push(logo192);
-
-    return artwork;
-  }, [pip?.thumbnail]);
-
   const getLivePosition = useCallback(() => {
     const audio = backgroundAudio.audioRef.current;
     const video = videoRef.current;
@@ -581,7 +564,7 @@ const WatchPipPlayer = () => {
           artist:
             pip.source === "library" ? "Video pop-out player" : "Watch feed",
           album: "Connect Watch",
-          artwork: mediaArtwork,
+          thumbnail: pip.thumbnail,
         }
       : null,
     playbackState: sessionPlaying ? "playing" : "paused",

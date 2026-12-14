@@ -9,10 +9,16 @@
  * Tracks are fetched whole and played from a blob: URL when their turn comes.
  * The players keep using the original URL as the track's identity (queue,
  * pop-out, resume); only the media element's source changes. Nothing is kept
- * after the page closes.
+ * after the page closes, except the thumbnails.
+ *
+ * In audio mode videos on our own server are loaded without their picture
+ * (audioOnlyUrl), usually a fraction of the size. Those copies are kept under
+ * that URL, apart from full ones.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isCallBusy, onCallBusyChange } from "./callSession";
+import { prepareCover } from "./mediaCover";
+import { saveThumbnails } from "./mediaThumbnails";
 
 // Room all preloaded tracks may use, and the biggest single one worth holding.
 export const MAX_CACHE_BYTES = 500 * 1024 ** 2;
@@ -24,7 +30,7 @@ export const HANDOVER_MS = 1000;
 export const RELEASE_AFTER_MS = 60 * 1000;
 const MAX_ATTEMPTS = 2;
 
-const plans = new Map(); // owner -> { current, upcoming, playing }
+const plans = new Map(); // owner -> { current, upcoming, playing, audioOnly }
 const tracks = new Map(); // url -> { src, size, savedAt }
 // Failed tries, and tracks there was no room for, since the current track or
 // the connection last changed.
@@ -55,11 +61,14 @@ export const preloadModeFor = ({ onLine, connection } = {}) => {
 };
 
 /** Tracks after `index` in playing order; a repeating list wraps around. */
-export const upcomingUrls = (playlist, index, looping) => {
+const upcomingTracks = (playlist, index, looping) => {
   const rest = playlist.slice(index + 1);
   if (looping) rest.push(...playlist.slice(0, Math.max(0, index)));
-  return rest.map((item) => item?.url).filter(Boolean);
+  return rest.filter((item) => item?.url);
 };
+
+export const upcomingUrls = (playlist, index, looping) =>
+  upcomingTracks(playlist, index, looping).map((item) => item.url);
 
 /** Files already on this device, live streams and YouTube pages can't be. */
 export const canPreload = (url) => {
@@ -78,8 +87,35 @@ export const canPreload = (url) => {
   );
 };
 
+/**
+ * Just the sound of a video stored on our server, else the URL itself. Files
+ * the server can't split are redirected to the normal video.
+ */
+export const audioOnlyUrl = (url) => {
+  let parsed;
+  try {
+    parsed = new URL(url, window.location.href);
+  } catch (_) {
+    return url;
+  }
+  return /^https?:$/.test(parsed.protocol) &&
+    /\/api\/media\/[\w-]+\/[\w-]{10,}(\/[^/]*)?$/.test(parsed.pathname) &&
+    !/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(parsed.pathname) &&
+    !parsed.search
+    ? `${url.split("#")[0]}?audio=1`
+    : url;
+};
+
+/** What can play a track, best first: copies already here, then streaming. */
+const sourcesFor = (url, audioOnly) => {
+  const light = audioOnly ? audioOnlyUrl(url) : url;
+  const sources = [tracks.get(light)?.src, tracks.get(url)?.src, light, url];
+  return [...new Set(sources.filter(Boolean))];
+};
+
 /** The preloaded copy of a track when there is one, else its own URL. */
-export const getPlayableSrc = (url) => tracks.get(url)?.src || url;
+export const getPlayableSrc = (url, audioOnly = false) =>
+  sourcesFor(url, audioOnly)[0];
 
 const dropTrack = (url) => {
   const track = tracks.get(url);
@@ -103,7 +139,10 @@ const wantedUrls = () => {
   plans.forEach((plan) => {
     const upcoming =
       mode === "all" ? plan.upcoming : plan.upcoming.slice(0, 1);
-    upcoming.filter(canPreload).forEach((url) => wanted.add(url));
+    upcoming.filter(canPreload).forEach((url) => {
+      // A full copy already here plays in audio mode too.
+      wanted.add(plan.audioOnly && !tracks.has(url) ? audioOnlyUrl(url) : url);
+    });
   });
   return [...wanted];
 };
@@ -116,7 +155,9 @@ const makeRoomFor = (url, size) => {
   const order = new Map();
   plans.forEach((plan) => {
     [plan.current, ...plan.upcoming].forEach((item, position) => {
-      order.set(item, Math.min(position, order.get(item) ?? Infinity));
+      new Set([item, plan.audioOnly ? audioOnlyUrl(item) : item]).forEach(
+        (key) => order.set(key, Math.min(position, order.get(key) ?? Infinity)),
+      );
     });
   });
   const position = order.get(url) ?? Infinity;
@@ -276,7 +317,13 @@ const closeDown = () => {
 
 export const setPreloadPlan = (owner, plan) => {
   if (plan) {
-    if (plans.get(owner)?.current !== plan.current) retryFailed();
+    const previous = plans.get(owner);
+    if (
+      previous?.current !== plan.current ||
+      !!previous?.audioOnly !== !!plan.audioOnly
+    ) {
+      retryFailed();
+    }
     plans.set(owner, plan);
     listen();
   } else if (!plans.delete(owner)) {
@@ -295,6 +342,7 @@ export const useTrackPreload = ({
   looping,
   enabled,
   playing,
+  audioOnly = false,
 }) => {
   const current = playlist[index]?.url || "";
   // Compared as text: the list is rebuilt on every library refresh.
@@ -311,33 +359,64 @@ export const useTrackPreload = ({
             current,
             upcoming: upcoming ? upcoming.split("\n") : [],
             playing: !!playing,
+            audioOnly,
           }
         : null,
     );
-  }, [owner, current, upcoming, enabled, playing]);
+  }, [owner, current, upcoming, enabled, playing, audioOnly]);
+
+  // Their pictures too: the next track's cover is ready before it starts, also
+  // with the screen off.
+  const thumbnails = useMemo(
+    () =>
+      [playlist[index], ...upcomingTracks(playlist, index, looping)]
+        .map((item) => item?.thumbnail || "")
+        .join("\n"),
+    [playlist, index, looping],
+  );
+  useEffect(() => {
+    if (!enabled || !playing) return;
+    const [now, next, ...later] = thumbnails.split("\n");
+    const wanted = readMode() === "all" ? [now, next, ...later] : [now, next];
+    prepareCover(next)
+      .then(() => saveThumbnails(wanted))
+      .catch(() => {});
+  }, [thumbnails, enabled, playing]);
 
   useEffect(() => () => setPreloadPlan(owner, null), [owner]);
 };
 
 /**
- * Source for the media element. Decided once per track: switching to the
- * preloaded copy half-way would restart it.
+ * Source for the media element. Decided once per track and mode: switching to
+ * the preloaded copy half-way would interrupt it.
  */
-export const usePlayableSrc = (url, trackKey) => {
-  const [brokenSrc, setBrokenSrc] = useState("");
-  const saved = useMemo(
-    () => (url ? getPlayableSrc(url) : ""),
+export const usePlayableSrc = (url, trackKey, audioOnly = false) => {
+  const [broken, setBroken] = useState({ trackKey, sources: [] });
+  // Every track starts afresh: what failed may have been the connection.
+  if (broken.trackKey !== trackKey) setBroken({ trackKey, sources: [] });
+  const sources = useMemo(
+    () => (url ? sourcesFor(url, audioOnly) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [url, trackKey],
+    [url, trackKey, audioOnly],
   );
-  const src = saved && saved === brokenSrc ? url : saved;
+  const failed = broken.trackKey === trackKey ? broken.sources : [];
+  const src = sources.find((item) => !failed.includes(item)) || url;
 
-  /** Call when the element fails; a broken copy falls back to streaming. */
+  /**
+   * Call when the element fails: a broken copy falls back to streaming, and a
+   * sound-only stream to the full video.
+   */
   const onPlaybackError = useCallback(() => {
-    if (!url || !saved || saved === url) return;
-    discardPreloaded(url);
-    setBrokenSrc(saved);
-  }, [url, saved]);
+    if (!src || src === url) return;
+    [url, audioOnlyUrl(url)].forEach((key) => {
+      if (tracks.get(key)?.src === src) discardPreloaded(key);
+    });
+    setBroken((previous) => ({
+      trackKey,
+      sources:
+        previous.trackKey === trackKey ? [...previous.sources, src] : [src],
+    }));
+  }, [url, src, trackKey]);
 
   return { src: src || undefined, onPlaybackError };
 };

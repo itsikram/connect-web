@@ -3,25 +3,6 @@ import { useWatchPipOptional } from '../../contexts/WatchPipContext';
 import useBackgroundAudioHandoff from '../../hooks/useBackgroundAudioHandoff';
 import useMediaSession from '../../hooks/useMediaSession';
 
-const buildWatchArtwork = (thumbnail) => {
-    const artwork = [];
-    const push = (src, sizes, type) => {
-        if (!src) return;
-        try {
-            const image = {
-                src: new URL(src, window.location.origin).toString(),
-                sizes,
-            };
-            if (type) image.type = type;
-            artwork.push(image);
-        } catch (_) {}
-    };
-    push(thumbnail, '512x512');
-    push('/logo512.png', '512x512', 'image/png');
-    push('/logo192.png', '192x192', 'image/png');
-    return artwork;
-};
-
 /** After the user starts a watch, keep playing the next in-view video while scrolling. */
 let feedWatchAutoplay = false;
 
@@ -283,11 +264,6 @@ const WatchVideoPlayer = ({
         return isPlaying ? 'playing' : 'paused';
     }, [backgroundAudio.audioRef, videoRef, isPlaying]);
 
-    const mediaArtwork = useMemo(
-        () => buildWatchArtwork(thumbnail),
-        [thumbnail],
-    );
-
     const mediaSessionHandlers = useMemo(
         () => ({
             play: () => {
@@ -312,7 +288,7 @@ const WatchVideoPlayer = ({
             title: sessionTitle,
             artist: sessionArtist,
             album: 'Connect Watch',
-            artwork: mediaArtwork,
+            thumbnail,
         },
         playbackState: sessionPlaying ? 'playing' : 'paused',
         positionState: getLivePosition(),

@@ -273,3 +273,99 @@ test("a playing track keeps its source; the next one uses its copy", async () =>
   expect(player.src).toBe(url("b"));
   await freshAct(async () => host.unmount());
 });
+
+const OWN = "https://api.example.com/api/media/drive-1";
+const ownUrl = (name) => `${OWN}/${name.repeat(12)}/${name}.mp4`;
+const light = (name) => `${ownUrl(name)}?audio=1`;
+const answerUrl = async (target, size = 4 * MB) => {
+  const request = requests.find((r) => r.url === target && !r.done);
+  if (!request) throw new Error(`${target} was not requested`);
+  request.done = true;
+  request.resolve({
+    status: 200,
+    headers: { get: (key) => (key === "content-type" ? "audio/mp4" : null) },
+    blob: async () => ({ size, name: target.slice(OWN.length + 14) }),
+  });
+  await settle();
+};
+
+test("asks for the sound only of videos on our server, and nothing else", () => {
+  expect(preload.audioOnlyUrl(ownUrl("a"))).toBe(light("a"));
+  expect(preload.audioOnlyUrl(`${ownUrl("a")}#t=5`)).toBe(light("a"));
+  expect(preload.audioOnlyUrl(`${OWN}/${"a".repeat(12)}`)).toBe(
+    `${OWN}/${"a".repeat(12)}?audio=1`,
+  );
+  [
+    light("a"),
+    `${OWN}/${"a".repeat(12)}/song.mp3`,
+    `${OWN}/${"a".repeat(12)}/song.M4A`,
+    "https://media.example.com/a.mp4",
+    "blob:https://connect.example.com/123",
+    "",
+  ].forEach((same) => expect(preload.audioOnlyUrl(same)).toBe(same));
+});
+
+test("audio mode preloads the sound only, except where a full copy is here", async () => {
+  const list = (audioOnly) => {
+    preload.setPreloadPlan("page", {
+      current: ownUrl("a"),
+      upcoming: [ownUrl("b"), ownUrl("c"), url("d")],
+      playing: true,
+      audioOnly,
+    });
+    return settle();
+  };
+  await list(false);
+  expect(requests.map((r) => r.url)).toEqual([ownUrl("b")]);
+  await answerUrl(ownUrl("b"), 40 * MB);
+  expect(requests[1].url).toBe(ownUrl("c"));
+
+  // Switching cancels the big download for the small one; "b" is already here.
+  await list(true);
+  expect(requests[1].aborted).toBe(true);
+  expect(requests[2].url).toBe(light("c"));
+  await answerUrl(light("c"));
+  expect(requests[3].url).toBe(url("d"));
+
+  expect(preload.getPlayableSrc(ownUrl("b"), true)).toBe("blob:test/b.mp4");
+  expect(preload.getPlayableSrc(ownUrl("c"), true)).toBe(
+    "blob:test/c.mp4?audio=1",
+  );
+  // The sound alone is no use once the picture is wanted.
+  expect(preload.getPlayableSrc(ownUrl("c"), false)).toBe(ownUrl("c"));
+});
+
+test("switching mode changes the source; failures step down to the full video", async () => {
+  const FreshReact = require("react");
+  const { act: freshAct } = require("react-dom/test-utils");
+  const { createRoot: freshRoot } = require("react-dom/client");
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  let player;
+  const Player = ({ name, audioOnly }) => {
+    player = preload.usePlayableSrc(ownUrl(name), name, audioOnly);
+    return null;
+  };
+  const host = freshRoot(document.createElement("div"));
+  const show = (name, audioOnly) =>
+    freshAct(async () => {
+      host.render(FreshReact.createElement(Player, { name, audioOnly }));
+    });
+  const fail = () => freshAct(async () => player.onPlaybackError());
+
+  await show("a", false);
+  expect(player.src).toBe(ownUrl("a"));
+  await show("a", true);
+  expect(player.src).toBe(light("a"));
+  await fail();
+  expect(player.src).toBe(ownUrl("a"));
+  // Nothing left to step down to.
+  await fail();
+  expect(player.src).toBe(ownUrl("a"));
+
+  // Another track gets a fresh start, and so does this one when it returns.
+  await show("b", true);
+  expect(player.src).toBe(light("b"));
+  await show("a", true);
+  expect(player.src).toBe(light("a"));
+  await freshAct(async () => host.unmount());
+});

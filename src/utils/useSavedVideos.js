@@ -8,6 +8,7 @@ import {
   getWatchDownload,
 } from "./watchDownloadProgress";
 import { apiCall } from "./apiCall";
+import { saveThumbnails } from "./mediaThumbnails";
 
 // Saved (downloaded) videos live here. Kept when the user clears the cache.
 export const SAVED_VIDEO_DB_NAME = 'savedVideoDb';
@@ -51,6 +52,12 @@ const openVideoDB = (callback) => {
     callback(null);
   };
 };
+
+// Their pictures are saved with the videos, so they also show offline.
+const keepPictures = (videos) =>
+  saveThumbnails(
+    videos.map(({ metadata }) => metadata?.thumbnail || metadata?.author?.profilePic),
+  ).catch(() => {});
 
 const putVideoInDb = (id, blob, metadata) =>
   new Promise((resolve, reject) => {
@@ -173,6 +180,7 @@ export const saveVideoFromUrl = async (id, url, metadata, options = {}) => {
 
     console.log('[saveVideoFromUrl] Download complete, saving to IndexedDB...');
     await putVideoInDb(id, blob, metadata);
+    keepPictures([{ metadata }]);
     
     // Save metadata to backend for persistent history
     console.log('[saveVideoFromUrl] Saving to backend...');
@@ -226,6 +234,7 @@ export const getAllSavedVideos = (callback) => {
         }
       });
       callback(videos);
+      keepPictures(videos); // for videos saved before pictures were kept
     };
 
     getAllRequest.onerror = () => {

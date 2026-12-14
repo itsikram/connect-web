@@ -186,18 +186,6 @@ const SingleVideo = () => {
     }, [backgroundAudio]);
 
     const sessionPlaying = videoPlaying || backgroundAudio.mediaPosition.playing;
-    const mediaArtwork = useMemo(() => {
-        const artwork = [];
-        [[videoData.thumbnail, '512x512'], ['/logo512.png', '512x512', 'image/png']].forEach(([src, sizes, type]) => {
-            if (!src) return;
-            try {
-                const image = { src: new URL(src, window.location.origin).toString(), sizes };
-                if (type) image.type = type;
-                artwork.push(image);
-            } catch (_) {}
-        });
-        return artwork;
-    }, [videoData.thumbnail]);
 
     useMediaSession({
         // Only after this video has played, so it never steals Now Playing
@@ -208,7 +196,7 @@ const SingleVideo = () => {
             title: videoData.caption || 'Saved video',
             artist: videoData.author?.fullName || videoData.author?.name || 'Saved Videos',
             album: 'Connect Saved Videos',
-            artwork: mediaArtwork,
+            thumbnail: videoData.thumbnail,
         },
         playbackState: sessionPlaying ? 'playing' : 'paused',
         positionState: getLivePosition(),
