@@ -1601,6 +1601,16 @@ html[data-theme="light"] .nf-post .comments,
   border-color: rgba(0, 212, 255, 0.35);
 }
 
+html[data-theme="light"] .smart-reply-chip {
+  border-color: rgba(15, 23, 42, 0.14);
+  background: rgba(15, 23, 42, 0.04);
+  color: #1c1e21;
+}
+
+html[data-theme="light"] .smart-reply-hint {
+  color: #5b6472;
+}
+
 .smart-reply-hint {
   font-size: 12px;
   color: #a8b0bb;

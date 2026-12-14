@@ -94,7 +94,13 @@ const PostComment = ({
     });
   }, []);
 
+  // The parent keeps its own copy of this list. Only hand back changes made
+  // here: returning a list that just came from the parent lets the two copies
+  // swap places on every render, forever.
+  const listFromParentRef = useRef(comments);
+
   useEffect(() => {
+    if (comments === listFromParentRef.current) return;
     syncParentComments(comments);
   }, [comments, syncParentComments]);
 
@@ -134,6 +140,7 @@ const PostComment = ({
     const incoming = resolveIncomingComments();
     const postChanged = prevPostIdRef.current !== postId;
     prevPostIdRef.current = postId;
+    listFromParentRef.current = incoming;
 
     setComments((prev) => {
       if (postChanged) return incoming;
