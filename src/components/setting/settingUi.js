@@ -63,9 +63,11 @@ export const SettingTip = ({ id, label, children }) => {
     );
 };
 
+// A spinner, then a tick. Its space is always kept, so the rows never move
+// under the finger; the words are for screen readers.
 const SaveNote = ({ status }) => (
     <span className={`set-note${status ? ` ${status}` : ''}`} role="status">
-        {status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : ''}
+        <span className="set-sr">{status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : ''}</span>
     </span>
 );
 
@@ -78,20 +80,22 @@ export const SettingCard = ({ title, danger, children, className = '' }) => (
 
 /**
  * One setting. `inputId` ties the label and the help text to the control;
- * `stacked` puts the control under the label instead of beside it.
+ * `stacked` puts the control under the label instead of beside it; `note` is
+ * a value to show under the label.
  */
-export const SettingRow = ({ inputId, label, tip, status, stacked, plain, children }) => {
+export const SettingRow = ({ inputId, label, tip, status, note, stacked, plain, children }) => {
     const labelId = `${inputId}-label`;
     return (
         <div className={`set-row${stacked ? ' stacked' : ''}`}>
-            <div className="set-row-head">
+            <div className={`set-row-head${note ? ' with-note' : ''}`}>
                 {plain ? (
                     <span className="set-label" id={labelId}>{label}</span>
                 ) : (
                     <label className="set-label" id={labelId} htmlFor={inputId}>{label}</label>
                 )}
                 {tip ? <SettingTip id={`${inputId}-tip`} label={label}>{tip}</SettingTip> : null}
-                <SaveNote status={status} />
+                {status === undefined ? null : <SaveNote status={status} />}
+                {note ? <span className="set-value">{note}</span> : null}
             </div>
             {children ? <div className="set-control">{children}</div> : null}
         </div>
