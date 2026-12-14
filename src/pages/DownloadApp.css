@@ -18,6 +18,24 @@
   color: #f1f5f9;
 }
 
+.download-app-alert {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.1);
+  font-size: 14px;
+  line-height: 1.5;
+  color: #fde68a;
+}
+
+.download-app-alert p {
+  margin: 0;
+}
+
 .download-app-list {
   display: grid;
   gap: 12px;

@@ -252,6 +252,16 @@ const DownloadApp = () => {
           </p>
         </header>
 
+        {/* 2.3.8 to 2.4.3 were signed with a key that no longer exists, so Android
+            refuses to update them in place. Remove this once nobody is on them. */}
+        <div className="download-app-alert" role="note">
+          <i className="fas fa-exclamation-triangle" aria-hidden="true" />
+          <p>
+            <strong>On Android with version 2.3.8 to 2.4.3?</strong> Uninstall the old Connect App
+            first, then install the latest version and log in again.
+          </p>
+        </div>
+
         <nav className="download-app-list" aria-label="Download options">
           <DownloadCard
             accent="#3DDC84"
