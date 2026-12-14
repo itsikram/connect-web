@@ -347,9 +347,9 @@ const AccountSetting = () => {
             inputId="emailRow"
             label="Email"
             tip="You sign in with this address, and password resets go there."
+            note={currentEmail || "Not set"}
             plain
           >
-            <span className="set-value">{currentEmail || "Not set"}</span>
             <button type="button" className="set-btn" aria-label="Change email" onClick={() => setEditEmail(true)}>
               Change
             </button>
