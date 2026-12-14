@@ -114,8 +114,8 @@ export const getMemoryPromptBlock = (profileId) => {
 };
 
 const isPronounName = (value) =>
-  /^(him|her|them|that|it|this|the same|same person|the connect)$/i.test(
-    String(value || "").trim(),
+  /^(?:him|her|them|that|it|this|he|she|the same|same person|that person|the connect|oke|take|tare|or|tar|se|ওকে|তাকে|তারে|উনাকে|ওনাকে|ওর|তার|সে|উনি)$/iu.test(
+    String(value || "").normalize("NFC").trim(),
   );
 
 export const applyMemoryToIntent = (intent, profileId) => {
@@ -123,8 +123,10 @@ export const applyMemoryToIntent = (intent, profileId) => {
   const memory = loadAgentMemory(profileId);
   const next = { ...intent };
 
-  if ((!next.targetName || isPronounName(next.targetName)) && memory.lastConnectName) {
-    next.targetName = memory.lastConnectName;
+  // Only for "him", "ওকে"...: with nobody named, the agent asks who, instead
+  // of quietly calling or messaging the last person again.
+  if (!next.targetId && isPronounName(next.targetName)) {
+    next.targetName = memory.lastConnectName || null;
   }
 
   if (

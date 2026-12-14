@@ -156,6 +156,8 @@ const SPOKEN_ORDINALS = [
  */
 export const matchSpokenChoice = (text, choices = []) => {
   if (!choices.length) return null;
+  // A long sentence is a new request, even with "last" or a name in it.
+  if (String(text || "").trim().split(/\s+/).length > 6) return null;
   for (const [pattern, index] of SPOKEN_ORDINALS) {
     if (pattern.test(text)) {
       return choices[index < 0 ? choices.length - 1 : index] || null;

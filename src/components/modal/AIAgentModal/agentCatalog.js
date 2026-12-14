@@ -384,13 +384,19 @@ export const resolveCatalogRoute = (value = "") => {
   );
   if (exact) return exact;
 
-  const partial = CONNECT_ROUTES.find(
-    (entry) =>
-      query.includes(entry.label.toLowerCase()) ||
-      entry.label.toLowerCase().includes(query) ||
-      query.includes(entry.route.toLowerCase()),
-  );
-  return partial || null;
+  // "the calendar page", "sound": whole words only, and only when one page
+  // fits. A loose match opened a random page for an unknown name.
+  const words = query
+    .replace(/[^a-z0-9\u0980-\u09ff]+/g, " ")
+    .split(" ")
+    .filter((word) => word && !["the", "my", "page", "screen", "section", "tab", "open"].includes(word));
+  if (!words.length) return null;
+  const fits = CONNECT_ROUTES.filter((entry) => {
+    const label = entry.label.toLowerCase().split(/[^a-z0-9]+/);
+    return words.every((word) => label.includes(word));
+  });
+  if (fits.length === 1) return fits[0];
+  return fits.find((entry) => entry.label.toLowerCase().startsWith(words[0])) || null;
 };
 
 const firstNonEmpty = (...values) => {
@@ -508,7 +514,14 @@ export const recoverAgentActions = ({
   const hasCreatePost = mapped.some(
     (raw) => normalizeAgentAction(raw?.action) === AGENT_ACTIONS.CREATE_POST,
   );
-  if (!hasCreatePost && userWantsCreatePost(userMessage, reply)) {
+  // Only when the model planned nothing at all: a question such as "how do I
+  // create a post?" must never publish one.
+  if (
+    !hasCreatePost &&
+    !mapped.length &&
+    !looksLikeQuestion(userMessage) &&
+    userWantsCreatePost(userMessage, reply)
+  ) {
     mapped.push({
       action: AGENT_ACTIONS.CREATE_POST,
       searchQuery: captionFromReply || "",
@@ -609,33 +622,86 @@ export const normalizeAskField = (field) => {
   return ASK_FIELD_ALIASES[key] || null;
 };
 
-export const isCancelFollowUp = (text = "") =>
-  /^(cancel|never mind|nevermind|forget it|stop|no|nope|no thanks|don't|dont|not now|na|nah|thak|lagbe na|dorkar nai|থাক|না|বাতিল)(?:\s+[.!?]*)?$/i.test(
-    String(text || "").trim(),
-  );
+// Short answers arrive with any punctuation, and "।" from Bangla voice input.
+const shortAnswer = (text = "") =>
+  String(text || "")
+    .normalize("NFC")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s.,!?।…]+$/u, "")
+    .replace(/[,\s]+/g, " ");
+
+const CANCEL_ANSWERS = new Set(
+  [
+    "cancel", "cancel it", "cancel that", "never mind", "nevermind", "forget it", "stop", "no",
+    "nope", "nah", "no thanks", "no thank you", "no need", "don't", "dont", "don't do it",
+    "not now", "leave it", "na", "na na", "na thak", "thak", "lagbe na", "dorkar nai",
+    "dorkar nei", "bad dao", "batil", "batil koro", "na lagbe na",
+    "থাক", "না", "না না", "না থাক", "বাতিল", "বাতিল করো", "বাতিল করুন", "লাগবে না",
+    "না লাগবে না", "দরকার নেই", "দরকার নাই", "বাদ দাও", "বাদ দিন", "এখন না",
+  ].map((value) => value.normalize("NFC")),
+);
+
+const AFFIRMATIVE_ANSWERS = new Set(
+  [
+    "yes", "yes please", "yep", "yeah", "yup", "ya", "ok", "okay", "ok do it", "okay do it",
+    "sure", "do it", "yes do it", "go ahead", "yes go ahead", "please", "please do", "confirm",
+    "confirmed", "correct", "right", "of course", "ha", "haa", "haan", "hae", "hya", "hyan",
+    "ji", "jee", "ji ha", "ji haan", "hum", "thik", "thik ache", "thikase", "thik ase", "koro",
+    "ha koro", "ha dao", "dao", "kore dao", "kore felo",
+    "হ্যাঁ", "হ্যা", "হা", "হাঁ", "জি", "জ্বি", "জী", "জি হ্যাঁ", "জ্বি হ্যাঁ", "হুম", "ঠিক আছে",
+    "আচ্ছা", "করো", "করুন", "হ্যাঁ করো", "হ্যাঁ করুন", "হ্যাঁ দাও", "দাও", "দিন", "করে দাও",
+    "করে দিন", "করে ফেলো", "অবশ্যই",
+  ].map((value) => value.normalize("NFC")),
+);
+
+export const isCancelFollowUp = (text = "") => CANCEL_ANSWERS.has(shortAnswer(text));
 
 export const isAffirmativeFollowUp = (text = "") =>
-  /^(yes|yep|yeah|ok|okay|sure|do it|go ahead|please|confirm|ha|haan|hya|ji|thik|thik ache|thikase|হ্যাঁ|হা|ঠিক আছে|করো)(?:\s*[.!?]*)?$/i.test(
-    String(text || "").trim(),
-  );
+  AFFIRMATIVE_ANSWERS.has(shortAnswer(text));
 
+const QUESTION_START =
+  /^(?:(?:ok(?:ay)?|so|and|but|hey|accha|acha|আচ্ছা)[\s,]+)*(?:who|which|what|whats|what's|whom|whose|where|when|why|how|is|are|am|was|were|do|does|did|should|shall|kothay|kothai|koi|kemon|ki|keno|kobe|koto|kivabe|kibhabe|kemne|kake|kar|ke)(?=\s|$)/i;
+// \b only knows Latin letters, so Bangla words need their own edges.
+const BANGLA_QUESTION_WORD = new RegExp(
+  "(?:^|\\s)(?:কে|কাকে|কার|কি|কী|কোন|কোনটা|কেন|কবে|কখন|কত|কতটা|কতগুলো|কয়টা|কোথায়|কেমন|কিভাবে|কীভাবে)(?=\\s|$|[,।!])".normalize("NFC"),
+  "u",
+);
+const BANGLISH_QUESTION_WORD =
+  /\s(?:kothay|kothai|kemon|keno|kobe|koto|kivabe|kibhabe|kemne)(?=\s|$)|\s(?:ki|koi)$/i;
+
+/** True for something the user asks, as opposed to a command or a statement. */
 export const looksLikeQuestion = (text = "") => {
-  const value = String(text || "").trim();
+  const value = String(text || "").normalize("NFC").trim();
   if (!value) return false;
   return (
-    /\?/.test(value) ||
-    /^(who|which|what|whom|whose|where|why|how|kothay|kothai|koi|kemon|ki|keno|kobe|koto|tumi kothay|ami ki|কাকে|কার|কি|কোন|কেন|কবে|কত|কোথায়|কোথায়|কেমন)\b/i.test(
-      value,
-    ) ||
-    /\b(who|which|what|kothay|kothai)\b.+\??$/i.test(value)
+    /[?؟]/.test(value) ||
+    QUESTION_START.test(value) ||
+    BANGLA_QUESTION_WORD.test(value) ||
+    BANGLISH_QUESTION_WORD.test(value)
   );
 };
 
+const COMMAND_START =
+  /^(?:please\s+|pls\s+|plz\s+|can you\s+|could you\s+|hey\s+|ok(?:ay)?\s+|ektu\s+)*(?:open|go|take|show|view|call|video|audio|voice|phone|ring|message|text|send|tell|write|create|make|add|new|set|turn|switch|enable|disable|change|update|edit|delete|remove|block|unblock|unfriend|invite|start|play|search|find|look|download|save|log|record|accept|decline|reject|upload|post|publish|mark|bump|list|launch|visit|navigate|share|use)\b/i;
+const COMMAND_END = new RegExp(
+  ("(?:\\b(?:koro|korun|kor|dao|den|din|kholo|khulo|khulun|jao|jan|cholo|dekhao|dekhan|chalao|chalan|khojo|pathao|pathan|likho|likhun|rakho|khelbo)" +
+    "|(?:করো|করুন|কর|দাও|দিন|দেন|খোলো|খুলুন|যাও|যান|চলো|দেখাও|দেখান|চালাও|চালান|খোঁজো|খুঁজুন|পাঠাও|পাঠান|লিখো|লেখো|লিখুন|রাখো|রাখুন|খেলবো))[\\s.!।]*$").normalize("NFC"),
+  "iu",
+);
+// These read ordinary sentences ("tell me about rain") as a person's name.
+const TOO_LOOSE_WITHOUT_AI = new Set([AGENT_ACTIONS.GET_BIO, AGENT_ACTIONS.GET_LOCATION]);
+
+/**
+ * Whether the local (word matching) parser may act without the AI. It is the
+ * fallback for when the AI cannot be reached, so it only runs sentences that
+ * are clearly commands.
+ */
 export const isFastLocalIntent = (intent, userText = "") => {
-  if (!intent?.action) return false;
-  const text = String(userText || "").trim();
-  if (text.length > 180 && looksLikeQuestion(text)) return false;
-  return true;
+  if (!intent?.action || TOO_LOOSE_WITHOUT_AI.has(intent.action)) return false;
+  const text = String(userText || "").normalize("NFC").trim();
+  if (!text || text.length > 160 || looksLikeQuestion(text)) return false;
+  return COMMAND_START.test(text) || COMMAND_END.test(text);
 };
 
 const hasValue = (value) => {
@@ -699,25 +765,14 @@ export const getMissingIntentSlots = (intent) => {
     if (!hasPatch) {
       missing.push("searchQuery");
     }
+  }
 
-    const params = intent.params || {};
-    if (action === AGENT_ACTIONS.LOG_FITNESS_MEAL) {
-      if (!hasValue(params.name || intent.label)) missing.push("mealName");
-      if (!Number.isFinite(Number(params.calories))) missing.push("calories");
-      if (!Number.isFinite(Number(params.proteinG))) missing.push("proteinG");
-      if (!Number.isFinite(Number(params.carbsG))) missing.push("carbsG");
-      if (!Number.isFinite(Number(params.fatG))) missing.push("fatG");
-    }
-    if (action === AGENT_ACTIONS.LOG_FITNESS_WEIGHT && !Number.isFinite(Number(params.weightKg))) {
-      missing.push("weightKg");
-    }
-    if (action === AGENT_ACTIONS.CREATE_FITNESS_REMINDER) {
-      if (!hasValue(params.title)) missing.push("reminderTitle");
-      if (!hasValue(params.time)) missing.push("reminderTime");
-    }
-    if (action === AGENT_ACTIONS.ASK_FITNESS_COACH && !hasValue(params.question)) {
-      missing.push("coachQuestion");
-    }
+  const params = intent.params || {};
+  if (action === AGENT_ACTIONS.LOG_FITNESS_WEIGHT && !Number.isFinite(Number(params.weightKg))) {
+    missing.push("weightKg");
+  }
+  if (action === AGENT_ACTIONS.ASK_FITNESS_COACH && !hasValue(params.question) && !hasValue(intent.messageText)) {
+    missing.push("coachQuestion");
   }
 
   if (
@@ -741,15 +796,6 @@ export const getSlotQuestion = (intent, slots = []) => {
     if (action === "SEND_MESSAGE" || action === "SEND_MESSAGE_TO_USER") {
       return "Who should I message?";
     }
-    if (slot === "mealName") return "What meal should I log?";
-    if (slot === "calories") return "How many calories did it have?";
-    if (slot === "proteinG") return "How many grams of protein?";
-    if (slot === "carbsG") return "How many grams of carbs?";
-    if (slot === "fatG") return "How many grams of fat?";
-    if (slot === "weightKg") return "What is your weight in kilograms?";
-    if (slot === "reminderTitle") return "What should I call the reminder?";
-    if (slot === "reminderTime") return "What time should it run? Use HH:mm.";
-    if (slot === "coachQuestion") return "What would you like to ask your Fitness coach?";
     if (action === "BUMP") return "Who should I bump?";
     if (action === "CREATE_LUDO" || action === "INVITE_LUDO") {
       return "Who should I invite to Ludo?";
@@ -764,6 +810,8 @@ export const getSlotQuestion = (intent, slots = []) => {
     }
     return "Who should I do that with? Type their name.";
   }
+  if (slot === "weightKg") return "What is your weight in kilograms?";
+  if (slot === "coachQuestion") return "What would you like to ask your Fitness coach?";
   if (slot === "messageText") return "What should the message say?";
   if (slot === "targetRoute") return "Which page should I open?";
   if (slot === "searchQuery") {
@@ -808,8 +856,33 @@ const cleanFollowUpValue = (text = "") =>
     .trim()
     .replace(/^(it'?s|he is|she is|they are|call|message|text|to|with)\s+/i, "")
     .replace(/\s+(please|now|for me)$/i, "")
-    .replace(/[.!?]+$/g, "")
+    .replace(/[.!?।]+$/gu, "")
+    .replace(/\s+ke$/i, "")
+    .replace(/([\u0980-\u09FF]{2,})কে$/u, "$1")
     .trim();
+
+/**
+ * Whether a message answers the question the agent just asked for `slot`, or
+ * starts something new (which the AI should read with the whole chat).
+ */
+export const isAnswerToSlot = (slot, text = "") => {
+  if (isAffirmativeFollowUp(text)) return true;
+  // A message may say anything, also a question.
+  if (slot === "messageText" || slot === "coachQuestion") return true;
+  if (looksLikeQuestion(text)) return false;
+  const value = cleanFollowUpValue(text);
+  if (slot === "targetName") {
+    return (
+      value.split(/\s+/).length <= 4 &&
+      /^[\p{L}\p{M}\p{N}@._'’, -]+$/u.test(value) &&
+      !COMMAND_START.test(value) &&
+      !COMMAND_END.test(value)
+    );
+  }
+  if (slot === "targetRoute") return Boolean(resolveCatalogRoute(value));
+  if (slot === "weightKg") return /\d/.test(value);
+  return Boolean(value);
+};
 
 const pickFilled = (...values) => {
   for (let i = 0; i < values.length; i += 1) {
@@ -865,9 +938,19 @@ export const mergeFollowUpIntent = ({
 
   if (followUp && slotsToFill.size > 0) {
     slotsToFill.forEach((slot) => {
-      if (slot === "targetName") merged.targetName = followUp;
+      if (slot === "targetName") {
+        merged.targetName = followUp;
+        merged.targetId = null;
+      }
       if (slot === "messageText") merged.messageText = String(followUpText).trim();
       if (slot === "searchQuery") merged.searchQuery = String(followUpText).trim();
+      if (slot === "coachQuestion") {
+        merged.params = { ...merged.params, question: String(followUpText).trim() };
+      }
+      if (slot === "weightKg") {
+        const weight = String(followUpText).match(/\d{2,3}(?:\.\d+)?/);
+        if (weight) merged.params = { ...merged.params, weightKg: Number(weight[0]) };
+      }
       if (slot === "targetRoute") {
         const found = resolveCatalogRoute(followUp);
         merged.targetRoute = found?.route || followUp;

@@ -42,14 +42,21 @@ import {
   isAffirmativeFollowUp,
   looksLikeQuestion,
   isFastLocalIntent,
+  isAnswerToSlot,
 } from "./agentCatalog";
 import {
   rememberUserText,
   rememberActionResult,
   applyMemoryToIntent,
-  getMemoryPromptBlock,
+  loadAgentMemory,
   clearAgentMemory,
 } from "./agentMemory";
+import {
+  findExactPerson,
+  isExactName,
+  normalizeName,
+  parseFastCommand,
+} from "./agentFastCommand";
 import api from "../../../api/api";
 import { fetchLatestAIChat, saveAIChat, deleteAIChat } from "../../../services/aiChatService";
 import {
@@ -70,6 +77,7 @@ import { detectAgentLanguage } from "./banglish";
 import { pickBestYoutubeMatch } from "./agentActionHelpers";
 import useAgentSpeech from "../../../hooks/useAgentSpeech";
 import { isCallBusy, onCallBusyChange } from "../../../utils/callSession";
+import { isWalkieActive, onWalkieActiveChange } from "../../../walkie/walkieSession";
 import { AuthContext } from "../../../contexts/AuthContext";
 import {
   AI_PROVIDERS,
@@ -79,6 +87,7 @@ import {
 import {
   getNativeActionDefinition,
   getNativeActionLabel,
+  nativeActionToWebIntent,
 } from "./nativeAgentActions";
 import { preloadListenCue, stopListenCue } from "./listenCue";
 
@@ -145,33 +154,70 @@ const VOICE_OPTIONS = [
   { mode: "en", label: "English" },
 ];
 
-// Profile fields sent to the model, like the app (large lists as counts).
-const toProfileContext = (profile) => {
-  if (!profile || typeof profile !== "object") return null;
-  return Object.entries(profile).reduce((result, [key, value]) => {
-    if (Array.isArray(value) && value.length > 20) {
-      result[`${key}Count`] = value.length;
-    } else {
-      result[key] = value;
-    }
-    return result;
-  }, {});
-};
-
+/** A connect as the agent matches it: every name they go by, plus the tags. */
 const toKnownConnect = (connect) => {
   const nested = connect?.user && typeof connect.user === "object" ? connect.user : {};
   return {
     id: String(connect?._id || connect?.userId || nested._id || ""),
     name: getConnectDisplayName(connect),
     username: String(connect?.username || nested.username || "") || undefined,
-    bio: String(connect?.bio || nested.bio || "") || undefined,
-    profilePic: String(connect?.profilePic || nested.profilePic || "") || undefined,
+    names: [connect, nested]
+      .flatMap((source) => [
+        source?.username,
+        source?.nickname,
+        source?.displayName,
+        source?.banglaName,
+        source?.fullName,
+        source?.name,
+        `${source?.firstName || ""} ${source?.surname || ""}`,
+      ])
+      .map((value) => String(value || "").trim())
+      .filter(Boolean),
     relationshipTypes: Array.isArray(connect?.relationshipTypes)
       ? connect.relationshipTypes
       : [],
     gender: String(connect?.gender || nested.gender || "") || undefined,
+    raw: connect,
   };
 };
+
+const goesByName = (person, spokenName) =>
+  [person?.name, ...(person?.names || [])].some((name) =>
+    isExactName(stripHonorifics(spokenName), name),
+  );
+
+// Actions that reach or affect another person. These never run on a name
+// that only resembles the one the user said.
+const CONTACT_ACTIONS = new Set([
+  "AUDIO_CALL",
+  "VIDEO_CALL",
+  "SEND_MESSAGE_TO_USER",
+  "BUMP",
+  "INVITE_LUDO",
+  "CREATE_LUDO",
+  "INVITE_CHESS",
+  "BLOCK",
+  "UNBLOCK",
+  "ADD_CONNECT",
+  "UNFRIEND",
+  "SET_RELATIONSHIP",
+]);
+
+/** Irreversible actions always ask first, also in Auto mode. */
+const mustConfirm = (intent) =>
+  PLANNER_CONFIRM_ACTIONS.has(intent?.action) ||
+  ["LOGOUT", "CLEAR_AGENT_CHAT"].includes(intent?.action) ||
+  Boolean(getNativeActionDefinition(intent?.nativeAction)?.destructive);
+
+/** A saved message: its buttons belonged to the earlier visit. */
+const toRestoredMessage = (message) => ({
+  ...message,
+  id: message?.id ?? createId(),
+  type: message?.type === "connect-picker" ? "agent" : message?.type,
+  streaming: false,
+  confirmPrompt: false,
+  actions: undefined,
+});
 
 /** Name shown for an intent: the app's action label when it came from there. */
 const intentLabel = (intent) =>
@@ -251,7 +297,12 @@ const getSingleMessageAction = (message) => {
   }
 
   if (message?.type === "video-results" && message.source === "youtube") {
-    if (!message.videos?.length || typeof message.onDownload !== "function") {
+    // A search only shows its results; saving one takes a download request.
+    if (
+      !message.autoDownload ||
+      !message.videos?.length ||
+      typeof message.onDownload !== "function"
+    ) {
       return null;
     }
     return () => {
@@ -354,30 +405,37 @@ const AIAgentModal = ({
   const spokenMessageIdsRef = useRef(new Set());
 
   // Fetch chat history from database
+  const historyRequestRef = useRef(0);
   const fetchChatHistory = useCallback(async () => {
-    const openGeneration = sendGenerationRef.current;
+    historyRequestRef.current += 1;
+    const request = historyRequestRef.current;
+    const shownBefore = new Set(messagesRef.current.map((item) => item?.id));
     setIsFetchingHistory(true);
+    let restored = [];
     try {
       const chatData = await fetchLatestAIChat();
-      if (sendGenerationRef.current !== openGeneration) return;
-      if (chatData?.messages && Array.isArray(chatData.messages) && chatData.messages.length > 0) {
-        setMessages(chatData.messages);
-      } else {
-        setMessages([
-          { ...INITIAL_MESSAGE, id: createId(), timestamp: new Date() },
-        ]);
+      if (Array.isArray(chatData?.messages)) {
+        restored = chatData.messages
+          .filter((item) => item && typeof item === "object")
+          .map(toRestoredMessage);
       }
     } catch (error) {
       console.error("Failed to load chat history:", error);
-      if (sendGenerationRef.current !== openGeneration) return;
-      setMessages([
-        { ...INITIAL_MESSAGE, id: createId(), timestamp: new Date() },
-      ]);
-    } finally {
-      if (sendGenerationRef.current === openGeneration) {
-        setIsFetchingHistory(false);
-      }
     }
+    if (request !== historyRequestRef.current) return;
+    // Old messages are neither read aloud nor run again.
+    restored.forEach((item) => {
+      spokenMessageIdsRef.current.add(item.id);
+      autoRunMessageIdsRef.current.add(item.id);
+    });
+    setMessages((prev) => [
+      ...(restored.length
+        ? restored
+        : [{ ...INITIAL_MESSAGE, id: createId(), timestamp: new Date() }]),
+      // Whatever was said while the old chat was loading follows it.
+      ...prev.filter((item) => !shownBefore.has(item?.id)),
+    ]);
+    setIsFetchingHistory(false);
   }, []);
 
   useEffect(() => {
@@ -710,6 +768,7 @@ const AIAgentModal = ({
         searchQuery: intent?.searchQuery ?? null,
         queryType: intent?.queryType ?? null,
         sourceText: intent?.sourceText ?? null,
+        params: intent?.params || {},
         myProfile,
         preferredLanguage,
         navigate,
@@ -827,12 +886,17 @@ const AIAgentModal = ({
         let inserted = false;
         const abort = new AbortController();
         streamAbortRef.current = abort;
-        const liveWatchdog = liveTalkOnRef.current
-          ? setTimeout(() => {
-              if (!stillCurrent()) return;
-              abort.abort();
-            }, 12000)
-          : 0;
+        // In a spoken conversation nobody waits half a minute for silence.
+        let liveWatchdog = 0;
+        const watchLive = () => {
+          if (liveWatchdog) clearTimeout(liveWatchdog);
+          liveWatchdog = liveTalkOnRef.current
+            ? setTimeout(() => {
+                if (stillCurrent()) abort.abort();
+              }, 20000)
+            : 0;
+        };
+        watchLive();
 
         const pushDelta = (next, streaming) => {
           if (!inserted) {
@@ -861,6 +925,7 @@ const AIAgentModal = ({
                 return;
               }
               if (typeof next !== "string" || !next) return;
+              watchLive();
               // An action plan streams as JSON: show (and speak) only its
               // "reply" as it arrives, never the raw JSON.
               if (looksLikeAgentPlan(next)) {
@@ -872,32 +937,24 @@ const AIAgentModal = ({
             },
             signal: abort.signal,
             voice: liveTalkOnRef.current,
-            userName: getConnectDisplayName(myProfile),
-            memory: getMemoryPromptBlock(myProfile?._id),
             // In Auto voice, answer in the language the user just used.
             preferredLanguage:
               detectAgentLanguage(userText) !== "en" ? "bn" : preferredLanguage,
             allowActions: true,
-            profile: toProfileContext(myProfile),
-            agentMemory: (() => {
-              const remembered = getMemoryPromptBlock(myProfile?._id) || {};
-              const active = remembered.connect
-                ? { name: String(remembered.connect) }
-                : undefined;
-              return {
-                activeUser: active,
-                activeProfile: active,
-                knownConnects: (connectsCacheRef.current || [])
-                  .map(toKnownConnect)
-                  .filter((item) => item.id && item.name),
-              };
-            })(),
+            profile: myProfile,
+            agentMemory: describeRecentContext(),
           });
           if (!stillCurrent()) return;
           const rawFinal = String(chat?.response || "").trim();
           const plan = chat?.success
             ? parseAgentPlan(rawFinal, userText)
             : { reply: rawFinal, intents: [], isPlan: false };
+          // The AI is unreachable or its plan was cut off: a clear command
+          // can still run without it.
+          if (!inserted && (!chat?.success || (plan.incomplete && !plan.reply))) {
+            if (await runWithoutAI(userText)) return;
+            if (!stillCurrent()) return;
+          }
           if (plan.intents.length) {
             const bangla = detectAgentLanguage(userText) !== "en";
             // The reply stays as the lead line, like the app.
@@ -922,7 +979,7 @@ const AIAgentModal = ({
             // The lead line already told the user what is happening.
             skipAnnounceRef.current = true;
             try {
-              await runPlannedIntents(plan);
+              await runPlannedIntents({ ...plan, replyShown: true });
             } finally {
               skipAnnounceRef.current = false;
             }
@@ -930,7 +987,11 @@ const AIAgentModal = ({
           }
           const finalText = plan.isPlan
             ? plan.reply ||
-              "I couldn't turn that into an app action. Could you rephrase it?"
+              (detectAgentLanguage(userText) !== "en"
+                ? "এটা শেষ করতে পারলাম না। আরেকবার বলবেন?"
+                : plan.incomplete
+                  ? "I couldn't finish that. Please try again."
+                  : "I couldn't turn that into an app action. Could you rephrase it?")
             : rawFinal;
           if (!inserted) {
             pushDelta(
@@ -956,6 +1017,8 @@ const AIAgentModal = ({
                 ),
               );
             } else if (liveTalkOnRef.current) {
+              if (await runWithoutAI(userText)) return;
+              if (!stillCurrent()) return;
               addMessage({
                 type: "agent",
                 content: "I missed that. Say it again.",
@@ -1055,7 +1118,11 @@ const AIAgentModal = ({
       }
 
       if (!presetIntent && !pendingIntentRef.current) {
-        const instantReply = getInstantAgentReply(originalText);
+        const instantReply = getInstantAgentReply(originalText, {
+          afterQuestion:
+            latestMessage?.type !== "user" &&
+            /[?؟]["”’)\s]*$/.test(String(latestMessage?.content || "")),
+        });
         if (instantReply) {
           addMessage({ type: "agent", content: instantReply });
           setIsLoading(false);
@@ -1113,6 +1180,7 @@ const AIAgentModal = ({
             query: result.query,
             source: result.source,
             defaultPostAsWatch: result.defaultPostAsWatch !== false,
+            autoDownload: intent?.action === "DOWNLOAD_YOUTUBE",
             audioOnly: result.audioOnly,
             quality: result.quality,
             success: result.success,
@@ -1193,71 +1261,178 @@ const AIAgentModal = ({
         });
       };
 
-      const resolveConnects = async (intent) => {
-        const localConnects = Array.isArray(myProfile?.connects)
-          ? myProfile.connects
-          : [];
+      const getKnownPeople = () => {
+        const local = Array.isArray(myProfile?.connects) ? myProfile.connects : [];
         const cached = Array.isArray(connectsCacheRef.current)
           ? connectsCacheRef.current
           : [];
-        const connects = cached.length >= localConnects.length ? cached : localConnects;
-        // The planner may name the person by id (from the known connects).
-        if (intent.targetId) {
-          const byId = connects.find(
-            (connect) => String(connect?._id || "") === String(intent.targetId),
-          );
-          if (byId) return { matched: [byId], searchableConnects: connects };
-          if (!intent.targetName) return { matched: [], searchableConnects: connects };
+        return (cached.length >= local.length ? cached : local)
+          .filter((connect) => connect && typeof connect === "object")
+          .map(toKnownConnect)
+          .filter((person) => person.id && person.name);
+      };
+
+      /** Who and what "him" or "that video" can mean, for the AI. */
+      const describeRecentContext = () => {
+        const people = getKnownPeople();
+        const memory = loadAgentMemory(myProfile?._id);
+        const lastName = String(memory.lastConnectName || "").trim();
+        const last = lastName
+          ? people.find((person) => normalizeName(person.name) === normalizeName(lastName))
+          : null;
+        return {
+          activeUser: lastName ? { id: last?.id, name: last?.name || lastName } : undefined,
+          lastYoutubeUrl: memory.lastYoutubeUrl || undefined,
+          lastTask: memory.lastTask?.text || undefined,
+          lastNote: memory.lastNote?.title || undefined,
+          knownConnects: people,
+        };
+      };
+
+      /**
+       * Who an intent is about. `sure` is false when the name only resembles
+       * the one that was said.
+       */
+      const resolveConnects = (intent) => {
+        const people = getKnownPeople();
+        const connects = people.map((person) => person.raw);
+        const asked = String(intent.targetName || "").trim();
+        const byId = intent.targetId
+          ? people.find((person) => person.id === String(intent.targetId))
+          : null;
+        // The AI may name the person by id; a name that says someone else wins.
+        if (byId && (!asked || goesByName(byId, asked))) {
+          return { matched: [byId.raw], sure: true };
         }
+        if (!asked) return { matched: [], sure: false };
         // "my mom", "আম্মু", "baba": match the relationship tags on connects
         // (never a name search, which could find a stranger called "Momin").
-        const related = matchRelationConnects(
-          intent.targetName,
-          connects.map((connect) => ({
-            id: String(connect?._id || ""),
-            name: getConnectDisplayName(connect),
-            relationshipTypes: connect?.relationshipTypes,
-            gender: connect?.gender || connect?.user?.gender,
-            raw: connect,
-          })),
-        );
+        const related = matchRelationConnects(asked, people);
         if (related) {
+          const matches =
+            byId && related.matches.some((person) => person.id === byId.id)
+              ? [byId]
+              : related.matches;
           return {
-            matched: related.matches.map((match) => match.raw),
-            searchableConnects: connects,
+            matched: matches.map((person) => person.raw),
+            sure: true,
             relation: related.relation,
           };
         }
-        const wantedName = stripHonorifics(intent.targetName || "");
+        const exact = findExactPerson(asked, people);
+        if (exact) return { matched: [exact.raw], sure: true };
+
+        const wantedName = stripHonorifics(asked);
+        let names = [wantedName];
         let matched = searchConnectsByName(connects, wantedName);
         if (matched.length === 0) {
-          const names = splitConnectNames(wantedName);
-          if (names.length > 1) {
-            const seen = new Set();
-            matched = [];
-            names.forEach((name) => {
-              searchConnectsByName(connects, name).forEach((profile) => {
-                const id = String(profile?._id || "");
-                if (!id || seen.has(id)) return;
-                seen.add(id);
-                matched.push(profile);
+          const split = splitConnectNames(wantedName);
+          if (split.length > 1) {
+            names = split;
+            split.forEach((name) => {
+              const one = findExactPerson(name, people);
+              (one ? [one.raw] : searchConnectsByName(connects, name)).forEach((profile) => {
+                if (!matched.includes(profile)) matched.push(profile);
               });
             });
           }
         }
-        return { matched, searchableConnects: connects };
+        if (matched.length === 0 && byId) matched = [byId.raw];
+        const sure =
+          matched.length > 0 &&
+          matched.every((raw) => {
+            const person = people.find((item) => item.raw === raw);
+            return names.some((name) => goesByName(person, name));
+          });
+        return { matched, sure };
       };
 
-      const pauseForInput = (intent, slots, question) => {
+      // Set when a question, a person list or a confirmation is waiting for
+      // the user; the actions after it continue once they answer.
+      let waitingForUser = false;
+
+      const continueWith = (rest = []) => {
+        if (!rest.length) return undefined;
+        return handleSendMessageRef.current?.(null, {
+          presetIntent: rest[0],
+          confirmed: false,
+          rest: rest.slice(1),
+        });
+      };
+
+      // `question` is empty when the agent's reply already asked it.
+      const pauseForInput = (intent, slots, question, rest = []) => {
         if (!stillCurrent()) return;
+        waitingForUser = true;
         pendingIntentRef.current = {
           intent,
           missing: slots,
+          rest,
+        };
+        if (question) addMessage({ type: "agent", content: question });
+      };
+
+      /** Asks Yes/No; "yes" may also be typed or spoken. */
+      const askToConfirm = (question, confirmedIntent, rest = []) => {
+        if (!stillCurrent()) return;
+        waitingForUser = true;
+        pendingIntentRef.current = null;
+        const bangla = detectAgentLanguage(originalText) !== "en";
+        const id = createId();
+        let answered = false;
+        const answer = (run) => async () => {
+          // A second tap must not run the action again.
+          if (answered) return;
+          answered = true;
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === id ? { ...msg, confirmPrompt: false, actions: undefined } : msg,
+            ),
+          );
+          await run();
         };
         addMessage({
+          id,
           type: "agent",
+          confirmPrompt: true,
           content: question,
+          // Two buttons on purpose: single-button messages auto-run.
+          actions: [
+            {
+              label: bangla ? "হ্যাঁ, করুন" : "Yes",
+              onClick: answer(() =>
+                handleSendMessageRef.current?.(null, {
+                  presetIntent: { ...confirmedIntent, sourceText: originalText },
+                  rest,
+                }),
+              ),
+            },
+            {
+              label: bangla ? "না" : "Cancel",
+              onClick: answer(() => {
+                addMessage({
+                  type: "agent",
+                  content: bangla ? "ঠিক আছে, যেমন ছিল তেমনই রাখলাম।" : "Okay, I left it as is.",
+                });
+                return continueWith(rest);
+              }),
+            },
+          ],
         });
+      };
+
+      const askBeforeRunning = (intent, rest) => {
+        const detail = [intent.targetName, intent.messageText || intent.searchQuery]
+          .map((value) => String(value || "").trim())
+          .filter(Boolean)
+          .join(" · ");
+        askToConfirm(
+          detectAgentLanguage(originalText) !== "en"
+            ? `${detail ? `${detail} — ` : ""}এই কাজটি করব? করতে চাইলে হ্যাঁ চাপুন।`
+            : `${intentLabel(intent)}${detail ? ` for ${detail}` : ""}. Should I do it? Tap Yes to confirm.`,
+          intent,
+          rest,
+        );
       };
 
       const speakUpcomingAction = async (intent, connect = null) => {
@@ -1279,6 +1454,7 @@ const AIAgentModal = ({
           myProfile?._id,
         );
         if (!nextIntent?.action) return false;
+        const rest = options.rest || [];
 
         const autoRun = Boolean(
           options.forceExecute ||
@@ -1287,10 +1463,12 @@ const AIAgentModal = ({
         );
         const missingSlots = getMissingIntentSlots(nextIntent);
         if (missingSlots.length > 0) {
-          const question = looksLikeQuestion(replyOverride)
-            ? replyOverride
-            : getSlotQuestion(nextIntent, missingSlots);
-          pauseForInput(nextIntent, missingSlots, question);
+          const question = !looksLikeQuestion(replyOverride)
+            ? getSlotQuestion(nextIntent, missingSlots)
+            : options.replyShown
+              ? ""
+              : replyOverride;
+          pauseForInput(nextIntent, missingSlots, question, rest);
           return true;
         }
 
@@ -1304,6 +1482,12 @@ const AIAgentModal = ({
               ? `${replyOverride}\nReview the suggested actions below.`
               : "Review the suggested actions below.",
           });
+          return true;
+        }
+
+        const confirmFirst = !options.confirmed && mustConfirm(nextIntent);
+        if (confirmFirst && !CONNECT_REQUIRED_ACTIONS.has(nextIntent.action)) {
+          askBeforeRunning(nextIntent, rest);
           return true;
         }
 
@@ -1338,8 +1522,14 @@ const AIAgentModal = ({
             String(nextIntent.queryType || "").toLowerCase() === "user");
 
         if (needsConnect) {
-          let { matched, relation } = await resolveConnects(nextIntent);
+          const found = resolveConnects(nextIntent);
+          const { relation } = found;
+          let { matched, sure } = found;
           const foundInConnects = matched.length > 0;
+          if (!foundInConnects && nextIntent.targetConnect) {
+            matched = [nextIntent.targetConnect];
+            sure = true;
+          }
           const canSearchDirectory = DIRECTORY_LOOKUP_ACTIONS.has(
             nextIntent.action,
           );
@@ -1349,14 +1539,20 @@ const AIAgentModal = ({
               { ...nextIntent, targetName: null },
               ["targetName"],
               `I couldn't find your ${relation.label} in your connects. Open their profile and set the relationship (for example Parent), or tell me their name.`,
+              rest,
             );
             return true;
           }
 
-          if (!foundInConnects && canSearchDirectory) {
+          if (matched.length === 0 && canSearchDirectory) {
             matched = await searchConnectUsers(nextIntent.targetName, {
               excludeId: myProfile?._id,
             });
+            sure =
+              matched.length > 0 &&
+              matched.every((profile) =>
+                goesByName(toKnownConnect(profile), nextIntent.targetName),
+              );
           }
           if (!stillCurrent()) return true;
 
@@ -1368,8 +1564,39 @@ const AIAgentModal = ({
               canSearchDirectory
                 ? `I couldn't find anyone named "${askedName}" on Connect. Try a username or full name.`
                 : `I couldn't find "${askedName}" in your connects list. Who did you mean?`,
+              rest,
             );
             return true;
+          }
+
+          // One person who only resembles the name, or an action that cannot
+          // be undone: say who it is and ask.
+          if (
+            matched.length === 1 &&
+            !(nextIntent.action === "ADD_CONNECT" && foundInConnects)
+          ) {
+            const person = {
+              ...nextIntent,
+              targetId: String(matched[0]?._id || ""),
+              targetName: getConnectDisplayName(matched[0]),
+            };
+            // A stranger from the Connect-wide search is not in the known
+            // list, so the confirmed person is kept for the next step.
+            if (!foundInConnects) person.targetConnect = matched[0];
+            if (!options.confirmed && !sure && CONTACT_ACTIONS.has(nextIntent.action)) {
+              askToConfirm(
+                detectAgentLanguage(originalText) !== "en"
+                  ? `“${nextIntent.targetName}” নামে কাউকে পাইনি। আপনি কি ${person.targetName}-এর কথা বলছেন?`
+                  : `I couldn't find "${nextIntent.targetName}". Did you mean ${person.targetName}? (${intentLabel(nextIntent)})`,
+                person,
+                rest,
+              );
+              return true;
+            }
+            if (confirmFirst) {
+              askBeforeRunning(person, rest);
+              return true;
+            }
           }
 
           if (nextIntent.action === "ADD_CONNECT" && foundInConnects) {
@@ -1407,7 +1634,8 @@ const AIAgentModal = ({
           const isMultiLudoInvite =
             ["CREATE_LUDO", "INVITE_LUDO"].includes(nextIntent.action) &&
             ludoInviteNames.length > 1 &&
-            matched.length > 1;
+            matched.length > 1 &&
+            sure;
 
           if (isMultiLudoInvite) {
             pendingIntentRef.current = null;
@@ -1458,9 +1686,11 @@ const AIAgentModal = ({
             return true;
           }
 
+          waitingForUser = true;
           pendingIntentRef.current = {
             intent: nextIntent,
             missing: matched.length > 1 ? ["targetName"] : [],
+            rest,
           };
 
           const meta = getActionMeta(nextIntent.action);
@@ -1492,8 +1722,18 @@ const AIAgentModal = ({
             intent: nextIntent,
             onAction: async (connect) => {
               pendingIntentRef.current = null;
-              await speakUpcomingAction(nextIntent, connect);
-              handleConnectAction(connect, nextIntent.action, nextIntent);
+              const chosen = {
+                ...nextIntent,
+                targetId: String(connect?._id || ""),
+                targetName: getConnectDisplayName(connect),
+              };
+              if (confirmFirst) {
+                askBeforeRunning(chosen, rest);
+                return;
+              }
+              await speakUpcomingAction(chosen, connect);
+              await handleConnectAction(connect, chosen.action, chosen);
+              await continueWith(rest);
             },
           });
           return true;
@@ -1521,71 +1761,73 @@ const AIAgentModal = ({
       };
 
       // Runs actions the LLM planned for requests the local parser missed.
-      const runPlannedIntents = async ({ reply, intents }) => {
+      const runPlannedIntents = async ({ reply = "", intents, replyShown = false }) => {
         let handledAny = false;
-        for (const intent of intents) {
+        // Actions that need a "yes" come last, so the question stays the
+        // latest message and the others are not held up by it.
+        const ordered = [
+          ...intents.filter((intent) => !mustConfirm(intent)),
+          ...intents.filter(mustConfirm),
+        ];
+        for (let index = 0; index < ordered.length; index += 1) {
           if (!stillCurrent()) return;
-          // Irreversible actions always ask first, even in Auto (the app's
-          // destructive actions plus deletes).
-          if (
-            PLANNER_CONFIRM_ACTIONS.has(intent.action) ||
-            getNativeActionDefinition(intent.nativeAction)?.destructive
-          ) {
-            const label = intentLabel(intent);
-            const detail = [intent.targetName, intent.messageText || intent.searchQuery]
-              .map((value) => String(value || "").trim())
-              .filter(Boolean)
-              .join(" · ");
-            const bangla = detectAgentLanguage(originalText) !== "en";
-            addMessage({
-              type: "agent",
-              confirmPrompt: true,
-              content: bangla
-                ? `${detail ? `${detail} — ` : ""}এই কাজটি করব? করতে চাইলে হ্যাঁ চাপুন।`
-                : `${label}${detail ? ` for ${detail}` : ""}. Should I do it? Tap Yes to confirm.`,
-              // Two buttons on purpose: single-button messages auto-run.
-              actions: [
-                {
-                  label: bangla ? "হ্যাঁ, করুন" : "Yes",
-                  onClick: () =>
-                    handleSendMessageRef.current?.(null, {
-                      presetIntent: { ...intent, sourceText: originalText },
-                    }),
-                },
-                {
-                  label: bangla ? "না" : "Cancel",
-                  onClick: () =>
-                    addMessage({
-                      type: "agent",
-                      content: bangla ? "ঠিক আছে, যেমন ছিল তেমনই রাখলাম।" : "Okay, I left it as is.",
-                    }),
-                },
-              ],
-            });
-            handledAny = true;
-            continue;
-          }
           // Empty replyOverride so real results (not the model's "on it")
           // are shown; a model question is still passed through.
           const handled = await runIntent(
-            intent,
+            ordered[index],
             looksLikeQuestion(reply) ? reply : "",
+            { rest: ordered.slice(index + 1), replyShown },
           );
           handledAny = handledAny || handled;
-          // Later actions usually depend on a picker/answer for this one.
-          if (pendingIntentRef.current) break;
+          if (waitingForUser) break;
         }
         if (!handledAny && stillCurrent()) {
           addMessage({
             type: "agent",
-            content: reply || "I couldn't do that from here. Could you rephrase it?",
+            content:
+              (!replyShown && reply) ||
+              "I couldn't do that from here. Could you rephrase it?",
           });
         }
       };
 
+      /** An unmistakable command as an intent, or null to ask the AI. */
+      const readFastCommand = () => {
+        const command = parseFastCommand(originalText);
+        if (!command) return null;
+        if (!command.person) return nativeActionToWebIntent(command);
+        const person = findExactPerson(command.person, getKnownPeople());
+        if (!person) return null;
+        return nativeActionToWebIntent({
+          action: command.action,
+          parameters: { userId: person.id, userName: person.name },
+        });
+      };
+
+      /** The word-matching parser, only for when the AI cannot be reached. */
+      const runWithoutAI = async (userText) => {
+        let local = parseIntent(userText);
+        if (!local) {
+          const route = findStaticRoute(stripCommandFiller(userText));
+          local = route?.route
+            ? { action: "NAVIGATE", targetRoute: route.route, label: route.label, params: {} }
+            : null;
+        }
+        if (!isFastLocalIntent(local, userText)) return false;
+        return runIntent(hydrateIntent(local));
+      };
+
       if (presetIntent) {
+        const rest = options?.rest || [];
         try {
-          await runIntent(presetIntent, "", { forceExecute: true });
+          await runIntent(presetIntent, "", {
+            forceExecute: true,
+            confirmed: options?.confirmed !== false,
+            rest,
+          });
+          if (rest.length && !waitingForUser && stillCurrent()) {
+            await runPlannedIntents({ intents: rest });
+          }
         } catch (err) {
           console.error("[AIAgentModal]", err);
           if (stillCurrent()) {
@@ -1603,64 +1845,42 @@ const AIAgentModal = ({
       }
 
       try {
-        const pendingSnapshot = pendingIntentRef.current;
-        const autoRun = autoRunActionsRef.current;
+        const pending = pendingIntentRef.current;
+        const fastIntent = readFastCommand();
 
-        if (pendingSnapshot) {
-          const switched = parseIntent(originalText);
-          const switchedIntent = switched
-            ? applyMemoryToIntent(hydrateIntent(switched), myProfile?._id)
-            : null;
-          const switchedTopics =
-            switchedIntent?.action &&
-            switchedIntent.action !== pendingSnapshot.intent?.action &&
-            !isAffirmativeFollowUp(originalText) &&
-            getMissingIntentSlots(switchedIntent).length === 0;
-
-          if (switchedTopics) {
-            pendingIntentRef.current = null;
-            const handled = await runIntent(switchedIntent, "", {
-              forceExecute: autoRun,
-            });
-            if (!stillCurrent()) return;
-            if (handled) return;
-          }
-
-          const merged = mergeFollowUpIntent({
-            pending: pendingSnapshot,
-            followUpText: originalText,
-            geminiIntents: switchedIntent ? [switchedIntent] : [],
-          });
-          if (merged) {
+        if (pending) {
+          const slot = pending.missing?.[0];
+          const merged = mergeFollowUpIntent({ pending, followUpText: originalText });
+          // "open settings" is a new command, but "call Rahim" can be the
+          // answer to "What task should I add?".
+          const newCommand =
+            fastIntent &&
+            (slot === "targetName" || !CONNECT_REQUIRED_ACTIONS.has(fastIntent.action));
+          const isAnswer =
+            !newCommand &&
+            merged &&
+            isAnswerToSlot(slot, originalText) &&
+            (slot !== "targetName" ||
+              DIRECTORY_LOOKUP_ACTIONS.has(merged.action) ||
+              resolveConnects(merged).matched.length > 0);
+          pendingIntentRef.current = null;
+          if (isAnswer) {
             const handled = await runIntent(merged, "", {
-              forceExecute: autoRun || isAffirmativeFollowUp(originalText),
+              forceExecute: autoRunActionsRef.current || isAffirmativeFollowUp(originalText),
+              rest: pending.rest,
             });
             if (!stillCurrent()) return;
-            if (handled) return;
+            if (handled) {
+              if (pending.rest?.length && !waitingForUser) {
+                await runPlannedIntents({ intents: pending.rest });
+              }
+              return;
+            }
           }
         }
 
-        const localIntent =
-          parseIntent(originalText) ||
-          (() => {
-            const stripped = stripCommandFiller(originalText);
-            const route = findStaticRoute(stripped);
-            if (!route?.route) return null;
-            return {
-              action: "NAVIGATE",
-              targetName: null,
-              messageText: null,
-              searchQuery: null,
-              targetRoute: route.route,
-              subPath: null,
-              label: route.label,
-              params: {},
-            };
-          })();
-        if (localIntent && isFastLocalIntent(localIntent, originalText)) {
-          const handled = await runIntent(hydrateIntent(localIntent), "", {
-            forceExecute: autoRun,
-          });
+        if (fastIntent) {
+          const handled = await runIntent(fastIntent);
           if (!stillCurrent()) return;
           if (handled) return;
         }
@@ -1704,11 +1924,21 @@ const AIAgentModal = ({
   }, []);
 
   const runAllPendingActions = useCallback(async () => {
-    const queue = [...pendingActions];
-    // Sequential on purpose: later actions may depend on earlier ones.
-    for (const intent of queue) {
+    // Sequential on purpose: later actions may depend on earlier ones. A
+    // question, or anything the user does meanwhile, keeps the others waiting.
+    let generation = sendGenerationRef.current;
+    for (const intent of [...pendingActions]) {
       // eslint-disable-next-line no-await-in-loop
       await runPendingAction(intent);
+      generation += 1;
+      const latest = messagesRef.current[messagesRef.current.length - 1];
+      if (
+        sendGenerationRef.current !== generation ||
+        pendingIntentRef.current ||
+        latest?.confirmPrompt
+      ) {
+        break;
+      }
     }
   }, [pendingActions, runPendingAction]);
 
@@ -1768,7 +1998,7 @@ const AIAgentModal = ({
         ),
       );
       setIsLoading(false);
-    }, 14000);
+    }, 45000);
     return () => clearTimeout(timer);
   }, [isOpen, liveTalkStuck]);
 
@@ -1824,6 +2054,15 @@ const AIAgentModal = ({
     });
   }, [addMessage]);
 
+  const walkieNotice = useCallback(() => {
+    addMessage({
+      type: "agent",
+      content:
+        "The walkie-talkie is open, so voice talk is paused. Close it to talk to me, or just type.",
+      skipSpeech: true,
+    });
+  }, [addMessage]);
+
   // Checks the mic, then turns hands-free talk on. Resolves false when the
   // microphone is unavailable.
   const startHandsFreeTalk = useCallback(async () => {
@@ -1831,6 +2070,10 @@ const AIAgentModal = ({
     // A call holds the microphone; hands-free talk would cut it off.
     if (isCallBusy()) {
       callBusyNotice();
+      return false;
+    }
+    if (isWalkieActive()) {
+      walkieNotice();
       return false;
     }
     // No speech recognition at all (older Firefox / iOS builds, or an
@@ -1877,7 +2120,7 @@ const AIAgentModal = ({
     }
     if (!liveTalkOnRef.current) handleToggleLiveTalk();
     return true;
-  }, [addMessage, callBusyNotice, handleToggleLiveTalk]);
+  }, [addMessage, callBusyNotice, walkieNotice, handleToggleLiveTalk]);
 
   // A call started (placed by me, by the agent, or incoming): end hands-free
   // talk so the call gets the microphone. Speech is cancelled by
@@ -1890,6 +2133,18 @@ const AIAgentModal = ({
         stopHandsFreeTalk();
       }),
     [stopHandsFreeTalk],
+  );
+
+  // The same when the walkie-talkie opens: its voices are not commands.
+  useEffect(
+    () =>
+      onWalkieActiveChange((active) => {
+        if (!active) return;
+        stopListenCue();
+        stopHandsFreeTalk();
+        cancelSpeech();
+      }),
+    [stopHandsFreeTalk, cancelSpeech],
   );
 
   // The tab went to the background (app switch, screen lock): give the
@@ -1987,6 +2242,9 @@ const AIAgentModal = ({
   const clearChatNow = useCallback(async () => {
     skipSaveRef.current = true;
     unsavedMessagesRef.current = null;
+    // A saved chat still loading must not come back.
+    historyRequestRef.current += 1;
+    setIsFetchingHistory(false);
     setPendingActions([]);
     pendingIntentRef.current = null;
     setSettingsOpen(false);

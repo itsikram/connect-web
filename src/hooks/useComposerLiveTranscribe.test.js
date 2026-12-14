@@ -78,4 +78,50 @@ describe("useComposerLiveTranscribe", () => {
     expect(audioContext).not.toHaveBeenCalled();
     expect(result.current.listening).toBe(false);
   });
+
+  test("Bangla connects while the microphone opens, and stop() does not start the browser recognizer", async () => {
+    const mic = deferredMic();
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: mic.getUserMedia },
+    });
+    const sockets = [];
+    window.WebSocket = class extends SilentSocket {
+      constructor(url) {
+        super();
+        sockets.push(url);
+      }
+      addEventListener() {}
+      removeEventListener() {}
+    };
+    window.AudioContext = jest.fn();
+    const browserRecognizer = jest.fn();
+    window.webkitSpeechRecognition = browserRecognizer;
+
+    try {
+      const { result } = renderHook(() =>
+        useComposerLiveTranscribe({ onFinal: () => {} }),
+      );
+      let started;
+      act(() => {
+        started = result.current.start("bn-BD");
+      });
+      expect(mic.getUserMedia).toHaveBeenCalledTimes(1);
+      expect(sockets).toHaveLength(1);
+
+      act(() => {
+        result.current.stop();
+      });
+      let outcome;
+      await act(async () => {
+        mic.resolve();
+        outcome = await started;
+      });
+      expect(outcome).toBe(false);
+      expect(mic.track.stop).toHaveBeenCalled();
+      expect(browserRecognizer).not.toHaveBeenCalled();
+    } finally {
+      delete window.webkitSpeechRecognition;
+    }
+  });
 });

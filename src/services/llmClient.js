@@ -52,9 +52,25 @@ const GEMINI_JSON_MS = 20000;
 const GEMINI_THINKING_ALLOWANCE = 512;
 const geminiThinksAnyway = (model = "") =>
   /gemini-3|-latest$/i.test(String(model));
-const geminiOutputCap = (json, maxTokens, model = "") =>
-  (json ? Math.min(maxTokens, 128) : Math.min(maxTokens, 240)) +
+// A reply that stops early costs nothing extra, but a limit that is too low
+// cuts a JSON plan or a Bangla reply in half (Bangla needs several times more
+// tokens than English). The server uses the same limits.
+const JSON_MIN_TOKENS = 700;
+const MAX_OUTPUT_TOKENS = 2048;
+export const geminiOutputCap = (json, maxTokens, model = "") =>
+  Math.min(json ? Math.max(maxTokens, JSON_MIN_TOKENS) : maxTokens, MAX_OUTPUT_TOKENS) +
   (geminiThinksAnyway(model) ? GEMINI_THINKING_ALLOWANCE : 0);
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const isCompleteJson = (text) => {
+  try {
+    JSON.parse(String(text || "").trim());
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 const isGeminiNotFound = (status, data) => {
   if (status === 404) return true;
@@ -67,24 +83,29 @@ const isGeminiNotFound = (status, data) => {
   );
 };
 
-const fetchGemini = async (url, requestBody, timeoutMs = GEMINI_FETCH_MS) => {
+/**
+ * Aborts when nothing arrives for `timeoutMs`. `touch()` restarts the clock on
+ * every piece of a streamed reply, so a long answer is never cut off midway.
+ */
+const withIdleTimeout = (userSignal, timeoutMs) => {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(requestBody),
-      signal: controller.signal,
-    });
-  } catch (error) {
-    if (error?.name === "AbortError") {
-      throw new Error("Gemini request timed out");
-    }
-    throw error;
-  } finally {
-    clearTimeout(timer);
+  const abort = () => controller.abort();
+  let timer = setTimeout(abort, timeoutMs);
+  if (userSignal) {
+    if (userSignal.aborted) abort();
+    else userSignal.addEventListener("abort", abort, { once: true });
   }
+  return {
+    signal: controller.signal,
+    touch: () => {
+      clearTimeout(timer);
+      timer = setTimeout(abort, timeoutMs);
+    },
+    cleanup: () => {
+      clearTimeout(timer);
+      if (userSignal) userSignal.removeEventListener("abort", abort);
+    },
+  };
 };
 
 const geminiUrl = (model, apiKey) =>
@@ -92,175 +113,194 @@ const geminiUrl = (model, apiKey) =>
     model,
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
+const toGeminiParts = (content) => {
+  if (!Array.isArray(content)) {
+    return typeof content === "string" && content.trim() ? [{ text: content }] : [];
+  }
+  return content.flatMap((part) => {
+    if (part?.type === "text" && String(part.text || "").trim()) {
+      return [{ text: String(part.text) }];
+    }
+    const image = String(part?.image_url?.url || "").match(
+      /^data:(image\/[^;,]+);base64,([\s\S]+)$/,
+    );
+    return image ? [{ inlineData: { mimeType: image[1], data: image[2] } }] : [];
+  });
+};
+
 const toGeminiContents = (messages = []) => {
   const contents = [];
-  let foundFirstUser = false;
   for (const msg of messages) {
     const role = msg.role === "assistant" ? "model" : "user";
-    if (!foundFirstUser && role !== "user") continue;
-    foundFirstUser = true;
-    const text = typeof msg.content === "string" ? msg.content : "";
-    if (!text.trim()) continue;
-    contents.push({ role, parts: [{ text }] });
+    if (!contents.length && role !== "user") continue;
+    const parts = toGeminiParts(msg.content);
+    if (parts.length) contents.push({ role, parts });
   }
   return contents;
 };
 
-const supportsGeminiThinkingOff = (model = "") =>
-  /gemini-(2\.5|3)/i.test(String(model)) && !/lite/i.test(String(model));
+// Thinking makes the agent slow, so ask for none. Models differ in which
+// setting they accept; the first one a model takes is remembered.
+const THINKING_CONFIGS = [
+  { thinkingBudget: 0 },
+  { thinkingLevel: "minimal" },
+  { thinkingLevel: "low" },
+  null,
+];
+const thinkingSteps = new Map();
+const retiredModels = new Set();
+const takesThinkingConfig = (model = "") =>
+  /gemini-(2\.5|3)|-latest$/i.test(String(model)) && !/lite/i.test(String(model));
 
-const withGeminiSpeedConfig = (model, generationConfig) => {
-  if (!supportsGeminiThinkingOff(model)) return generationConfig;
-  return {
-    ...generationConfig,
-    thinkingConfig: { thinkingBudget: 0 },
-  };
+const geminiBody = ({ settings, system, messages, json, temperature, maxTokens }) => ({
+  systemInstruction: system ? { parts: [{ text: system }] } : undefined,
+  contents: toGeminiContents(messages),
+  generationConfig: {
+    temperature,
+    topK: json ? 4 : 12,
+    topP: json ? 0.6 : 0.8,
+    maxOutputTokens: geminiOutputCap(json, maxTokens, settings.model),
+    candidateCount: 1,
+    ...(json ? { responseMimeType: "application/json" } : {}),
+  },
+});
+
+const geminiError = (status, data, operationLabel) => {
+  const error = new Error(
+    data?.error?.message || `${operationLabel} failed with HTTP ${status}`,
+  );
+  error.status = status;
+  error.quota = isGeminiQuotaError(status, data);
+  error.transient = isGeminiTransientError(status, data);
+  return error;
 };
 
-const requestGemini = async ({
-  model,
-  apiKeys,
-  requestBody,
-  operationLabel,
-  timeoutMs = GEMINI_FETCH_MS,
-}) => {
+/** One Gemini request; returns the successful response or throws. */
+const postGemini = async ({ urlFor, model, apiKey, body, operationLabel, signal }) => {
+  let activeModel = retiredModels.has(model) ? GEMINI_FALLBACK_MODEL : model;
+  for (;;) {
+    const step = thinkingSteps.get(activeModel) || 0;
+    const thinkingConfig = takesThinkingConfig(activeModel) ? THINKING_CONFIGS[step] : null;
+    // eslint-disable-next-line no-await-in-loop
+    const response = await fetch(urlFor(activeModel, apiKey), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...body,
+        generationConfig: {
+          ...body.generationConfig,
+          ...(thinkingConfig ? { thinkingConfig } : {}),
+        },
+      }),
+      signal,
+    });
+    if (response.ok) return response;
+    // eslint-disable-next-line no-await-in-loop
+    const data = await response.json().catch(() => null);
+    if (
+      response.status === 400 &&
+      thinkingConfig &&
+      /thinking/i.test(String(data?.error?.message || ""))
+    ) {
+      thinkingSteps.set(activeModel, step + 1);
+      continue;
+    }
+    if (isGeminiNotFound(response.status, data) && activeModel !== GEMINI_FALLBACK_MODEL) {
+      // Selected model retired by Google: continue on a current model.
+      retiredModels.add(activeModel);
+      activeModel = GEMINI_FALLBACK_MODEL;
+      continue;
+    }
+    throw geminiError(response.status, data, operationLabel);
+  }
+};
+
+/** Runs a request with each key in turn while Gemini is busy or over quota. */
+const withGeminiKeys = async (apiKeys, operationLabel, run) => {
   if (!apiKeys.length) {
     throw new Error("Gemini API key is not configured");
   }
-
   let lastError = null;
   const startingKeyIndex = activeGeminiKeyIndex;
-
-  for (let attempt = 0; attempt < apiKeys.length; attempt += 1) {
+  // A busy model often answers a moment later, also with a single key.
+  const attempts = Math.max(apiKeys.length, 2);
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     const keyIndex = (startingKeyIndex + attempt) % apiKeys.length;
-    const apiKey = apiKeys[keyIndex];
-    const response = await fetchGemini(
-      geminiUrl(model, apiKey),
-      requestBody,
-      timeoutMs,
-    );
-
-    const data = await response.json().catch(() => null);
-    if (response.ok) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      const result = await run(apiKeys[keyIndex]);
       activeGeminiKeyIndex = keyIndex;
-      return data;
-    }
-
-    if (
-      response.status === 400 &&
-      requestBody?.generationConfig?.thinkingConfig
-    ) {
-      delete requestBody.generationConfig.thinkingConfig;
-      const retry = await fetchGemini(
-        geminiUrl(model, apiKey),
-        requestBody,
-        timeoutMs,
-      );
-      const retryData = await retry.json().catch(() => null);
-      if (retry.ok) {
-        activeGeminiKeyIndex = keyIndex;
-        return retryData;
+      return result;
+    } catch (error) {
+      if (!error?.transient) throw error;
+      lastError = error;
+      activeGeminiKeyIndex = (keyIndex + 1) % apiKeys.length;
+      if (attempt + 1 >= attempts) break;
+      if (attempt + 1 >= apiKeys.length) {
+        if (error.quota) break;
+        // eslint-disable-next-line no-await-in-loop
+        await wait(400);
+      } else {
+        console.warn(
+          `[Gemini] ${operationLabel} quota exceeded; trying API key ${attempt + 2} of ${apiKeys.length}.`,
+        );
       }
     }
-
-    if (isGeminiNotFound(response.status, data) && model !== GEMINI_FALLBACK_MODEL) {
-      // Selected model retired by Google: retry once on a current model.
-      return requestGemini({
-        model: GEMINI_FALLBACK_MODEL,
-        apiKeys,
-        requestBody,
-        operationLabel,
-        timeoutMs,
-      });
-    }
-
-    const errorMessage =
-      data?.error?.message ||
-      `${operationLabel} failed with HTTP ${response.status}`;
-    lastError = new Error(errorMessage);
-
-    if (!isGeminiTransientError(response.status, data)) {
-      throw lastError;
-    }
-
-    activeGeminiKeyIndex = (keyIndex + 1) % apiKeys.length;
-    if (attempt < apiKeys.length - 1) {
-      console.warn(
-        `[Gemini] ${operationLabel} quota exceeded; trying API key ${attempt + 2} of ${apiKeys.length}.`,
-      );
-    }
   }
-
-  const quotaSummary = `All ${apiKeys.length} configured Gemini API ${
-    apiKeys.length === 1 ? "key has" : "keys have"
-  } exceeded quota.`;
-  throw new Error(
-    lastError?.message
-      ? `${quotaSummary} Last error: ${lastError.message}`
-      : quotaSummary,
+  const keys = apiKeys.length === 1 ? "key" : "keys";
+  const summary = lastError?.quota
+    ? `All ${apiKeys.length} configured Gemini API ${keys} ${
+        apiKeys.length === 1 ? "has" : "have"
+      } exceeded quota.`
+    : `Gemini is temporarily busy across all ${apiKeys.length} configured API ${keys}. Please try again in a moment.`;
+  const error = new Error(
+    lastError?.message ? `${summary} Last error: ${lastError.message}` : summary,
   );
+  error.status = lastError?.status;
+  throw error;
 };
 
-const completeGemini = async ({
-  settings,
-  system,
-  messages,
-  json,
-  temperature,
-  maxTokens,
-  operationLabel,
-  timeoutMs,
-}) => {
-  const requestBody = {
-    systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-    contents: toGeminiContents(messages),
-    generationConfig: withGeminiSpeedConfig(settings.model, {
-      temperature,
-      topK: json ? 4 : 12,
-      topP: json ? 0.6 : 0.8,
-      maxOutputTokens: geminiOutputCap(json, maxTokens, settings.model),
-      candidateCount: 1,
-      ...(json ? { responseMimeType: "application/json" } : {}),
-    }),
-  };
+const completeGemini = async (request) => {
+  const { settings, json, operationLabel, timeoutMs } = request;
+  const { signal, cleanup } = withIdleTimeout(
+    null,
+    timeoutMs || (json ? GEMINI_JSON_MS : GEMINI_FETCH_MS),
+  );
+  const send = (body) =>
+    withGeminiKeys(settings.apiKeys, operationLabel, async (apiKey) => {
+      const response = await postGemini({
+        urlFor: geminiUrl,
+        model: settings.model,
+        apiKey,
+        body,
+        operationLabel,
+        signal,
+      });
+      return response.json().catch(() => null);
+    });
 
-  const requestTimeout = timeoutMs || (json ? GEMINI_JSON_MS : GEMINI_FETCH_MS);
-
-  let data;
   try {
-    data = await requestGemini({
-      model: settings.model,
-      apiKeys: settings.apiKeys,
-      requestBody,
-      operationLabel,
-      timeoutMs: requestTimeout,
-    });
+    const body = geminiBody(request);
+    let data;
+    try {
+      data = await send(body);
+    } catch (error) {
+      // Some models have no JSON mode; the prompt alone still asks for JSON.
+      if (!json || error?.status !== 400) throw error;
+      const { responseMimeType, ...generationConfig } = body.generationConfig;
+      data = await send({ ...body, generationConfig });
+    }
+    const text = extractGeminiText(data);
+    if (!text) {
+      throw new Error(`${operationLabel} returned an empty response`);
+    }
+    return text;
   } catch (error) {
-    if (!json) throw error;
-    const fallbackBody = {
-      ...requestBody,
-      generationConfig: withGeminiSpeedConfig(settings.model, {
-        temperature,
-        topK: json ? 4 : 12,
-        topP: json ? 0.6 : 0.8,
-        maxOutputTokens: geminiOutputCap(json, maxTokens, settings.model),
-        candidateCount: 1,
-      }),
-    };
-    data = await requestGemini({
-      model: settings.model,
-      apiKeys: settings.apiKeys,
-      requestBody: fallbackBody,
-      operationLabel,
-      timeoutMs: requestTimeout,
-    });
+    if (signal.aborted) throw new Error("Gemini request timed out");
+    throw error;
+  } finally {
+    cleanup();
   }
-
-  const text = extractGeminiText(data);
-  if (!text) {
-    throw new Error(`${operationLabel} returned an empty response`);
-  }
-  return text;
 };
 
 const geminiStreamUrl = (model, apiKey) =>
@@ -336,183 +376,54 @@ const readSseStream = async (response, onData) => {
   emitSsePayload(parseSseBlock(buffer), onData);
 };
 
-const withAbortTimeout = (userSignal, timeoutMs) => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  const abort = () => controller.abort();
-  if (userSignal) {
-    if (userSignal.aborted) abort();
-    else userSignal.addEventListener("abort", abort, { once: true });
-  }
-  return {
-    signal: controller.signal,
-    cleanup: () => {
-      clearTimeout(timer);
-      if (userSignal) userSignal.removeEventListener("abort", abort);
-    },
-  };
-};
-
-const streamGemini = async ({
-  settings,
-  system,
-  messages,
-  json,
-  temperature,
-  maxTokens,
-  operationLabel,
-  onDelta,
-  signal,
-  timeoutMs,
-}) => {
-  if (!settings.apiKeys.length) {
-    throw new Error("Gemini API key is not configured");
-  }
-
-  const buildBody = (includeThinking) => ({
-    systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-    contents: toGeminiContents(messages),
-    generationConfig: {
-      temperature,
-      topK: json ? 4 : 12,
-      topP: json ? 0.6 : 0.8,
-      maxOutputTokens: geminiOutputCap(json, maxTokens, settings.model),
-      candidateCount: 1,
-      ...(json ? { responseMimeType: "application/json" } : {}),
-      ...(includeThinking && supportsGeminiThinkingOff(settings.model)
-        ? { thinkingConfig: { thinkingBudget: 0 } }
-        : {}),
-    },
-  });
-
-  const { signal: fetchSignal, cleanup } = withAbortTimeout(
-    signal,
+const streamGemini = async (request) => {
+  const { settings, json, operationLabel, onDelta, timeoutMs } = request;
+  const { signal, touch, cleanup } = withIdleTimeout(
+    request.signal,
     timeoutMs || (json ? GEMINI_JSON_MS : GEMINI_FETCH_MS),
   );
-  let lastError = null;
-  const startingKeyIndex = activeGeminiKeyIndex;
-
+  const body = geminiBody(request);
   try {
-    for (let attempt = 0; attempt < settings.apiKeys.length; attempt += 1) {
-      const keyIndex = (startingKeyIndex + attempt) % settings.apiKeys.length;
-      const apiKey = settings.apiKeys[keyIndex];
-      let modelId = settings.model;
-      let requestBody = buildBody(true);
-
-      let response = await fetch(geminiStreamUrl(modelId, apiKey), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
-        signal: fetchSignal,
+    return await withGeminiKeys(settings.apiKeys, operationLabel, async (apiKey) => {
+      const response = await postGemini({
+        urlFor: geminiStreamUrl,
+        model: settings.model,
+        apiKey,
+        body,
+        operationLabel,
+        signal,
       });
-
-      if (
-        response.status === 400 &&
-        requestBody.generationConfig?.thinkingConfig
-      ) {
-        requestBody = buildBody(false);
-        response = await fetch(geminiStreamUrl(modelId, apiKey), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(requestBody),
-          signal: fetchSignal,
-        });
-      }
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        lastError = new Error(
-          data?.error?.message ||
-            `${operationLabel} failed with HTTP ${response.status}`,
-        );
-        if (
-          isGeminiNotFound(response.status, data) &&
-          modelId !== GEMINI_FALLBACK_MODEL
-        ) {
-          response = await fetch(geminiStreamUrl(GEMINI_FALLBACK_MODEL, apiKey), {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(requestBody),
-            signal: fetchSignal,
-          });
-          if (!response.ok) {
-            const retryData = await response.json().catch(() => null);
-            lastError = new Error(
-              retryData?.error?.message || lastError.message,
-            );
-            if (!isGeminiTransientError(response.status, retryData)) {
-              throw lastError;
-            }
-            activeGeminiKeyIndex = (keyIndex + 1) % settings.apiKeys.length;
-            continue;
-          }
-        } else if (!isGeminiTransientError(response.status, data)) {
-          throw lastError;
-        } else {
-          activeGeminiKeyIndex = (keyIndex + 1) % settings.apiKeys.length;
-          continue;
-        }
-      }
-
-      activeGeminiKeyIndex = keyIndex;
-      const canStream =
-        response.body && typeof response.body.getReader === "function";
-      if (!canStream) {
-        const data = await response.json().catch(() => null);
-        const text = extractGeminiText(data);
-        if (!text) {
-          throw new Error(`${operationLabel} returned an empty response`);
-        }
-        onDelta?.(text);
-        return text;
-      }
+      touch();
 
       let text = "";
       let streamError = null;
-      await readSseStream(response, (payload) => {
-        if (payload?.error?.message) {
-          streamError = new Error(payload.error.message);
-          return;
-        }
-        const chunk =
-          extractGeminiText(payload, { trim: false }) ||
-          (typeof payload?.text === "string" ? payload.text : "");
-        if (!chunk) return;
-        text += chunk;
-        onDelta?.(text);
-      });
-      if (streamError) {
-        if (!isGeminiTransientError(null, { error: { message: streamError.message } })) {
-          throw streamError;
-        }
-        lastError = streamError;
-        activeGeminiKeyIndex = (keyIndex + 1) % settings.apiKeys.length;
-        continue;
+      if (response.body && typeof response.body.getReader === "function") {
+        await readSseStream(response, (payload) => {
+          touch();
+          if (payload?.error) {
+            streamError = geminiError(payload.error.code, payload, operationLabel);
+            return;
+          }
+          const chunk =
+            extractGeminiText(payload, { trim: false }) ||
+            (typeof payload?.text === "string" ? payload.text : "");
+          if (!chunk) return;
+          text += chunk;
+          onDelta?.(text);
+        });
+      } else {
+        text = extractGeminiText(await response.json().catch(() => null));
+        if (text) onDelta?.(text);
       }
+      if (streamError) throw streamError;
       if (!text.trim()) {
         throw new Error(`${operationLabel} returned an empty response`);
       }
       return text;
-    }
+    });
   } finally {
     cleanup();
   }
-
-  const lastErrorData = { error: { message: lastError?.message || "" } };
-  const quotaSummary =
-    !isGeminiQuotaError(null, lastErrorData) &&
-    isGeminiTransientError(null, lastErrorData)
-    ? `Gemini is temporarily busy across all ${settings.apiKeys.length} configured API ${
-        settings.apiKeys.length === 1 ? "key." : "keys."
-      } Please try again in a moment.`
-    : `All ${settings.apiKeys.length} configured Gemini API ${
-        settings.apiKeys.length === 1 ? "key has" : "keys have"
-      } exceeded quota.`;
-  throw new Error(
-    lastError?.message
-      ? `${quotaSummary} Last error: ${lastError.message}`
-      : quotaSummary,
-  );
 };
 
 let apiClientPromise = null;
@@ -549,37 +460,30 @@ const preconnectGemini = () => {
   document.head.appendChild(link);
 };
 
-const completeViaServer = async ({
-  settings,
+const serverPayload = ({ settings, system, messages, json, temperature, maxTokens }) => ({
+  provider: settings.provider,
+  model: settings.model,
   system,
   messages,
   json,
   temperature,
   maxTokens,
-}) => {
+  // Web plans actions from its own catalog; the server's tool list uses
+  // different (mobile) action names.
+  useTools: false,
+  ...((settings.provider === "openai" || settings.provider === "gemini") &&
+  settings.usingUserKey &&
+  settings.apiKey
+    ? { apiKey: settings.apiKey }
+    : {}),
+});
+
+const completeViaServer = async ({ timeoutMs, ...request }) => {
+  const { settings } = request;
   try {
     const api = await getApiClient();
-    const payload = {
-      provider: settings.provider,
-      model: settings.model,
-      system,
-      messages,
-      json,
-      temperature,
-      maxTokens,
-      // Web plans actions from its own catalog; the server's tool list uses
-      // different (mobile) action names.
-      useTools: false,
-    };
-    if (settings.provider === "openai" && settings.usingUserKey && settings.apiKey) {
-      payload.apiKey = settings.apiKey;
-    }
-    if (settings.provider === "gemini" && settings.usingUserKey && settings.apiKey) {
-      payload.apiKey = settings.apiKey;
-    }
-    const timeout = settings.provider === "cursor" ? 90000 : json ? 20000 : 16000;
-    const response = await api.post("/ai-chat/complete", payload, {
-      timeout,
+    const response = await api.post("/ai-chat/complete", serverPayload(request), {
+      timeout: settings.provider === "cursor" ? 90000 : timeoutMs || 30000,
     });
     const text = String(response.data?.text || "").trim();
     if (!text) {
@@ -618,30 +522,19 @@ const streamViaServer = async ({
       : settings.provider === "ollama"
         ? 180000
         : json
-          ? 10000
+          ? 30000
           : 18000;
-  const { signal: fetchSignal, cleanup } = withAbortTimeout(signal, timeoutMs);
+  const { signal: fetchSignal, touch, cleanup } = withIdleTimeout(signal, timeoutMs);
 
   try {
-    const payload = {
-      provider: settings.provider,
-      model: settings.model,
+    const payload = serverPayload({
+      settings,
       system,
       messages,
       json,
       temperature,
       maxTokens,
-      // Web plans actions from its own catalog; the server's tool list uses
-      // different (mobile) action names.
-      useTools: false,
-    };
-    if (
-      (settings.provider === "openai" || settings.provider === "gemini") &&
-      settings.usingUserKey &&
-      settings.apiKey
-    ) {
-      payload.apiKey = settings.apiKey;
-    }
+    });
 
     const response = await fetch(
       `${getServerAddress()}/api/ai-chat/complete-stream`,
@@ -665,9 +558,11 @@ const streamViaServer = async ({
       );
     }
 
+    touch();
     let text = "";
     let streamError = null;
     await readSseStream(response, (payloadEvent) => {
+      touch();
       if (payloadEvent?.error) {
         streamError = new Error(String(payloadEvent.error));
         return;
@@ -677,7 +572,10 @@ const streamViaServer = async ({
         onDelta?.(text);
       }
     });
-    if (streamError && !text.trim()) throw streamError;
+    // Half of a JSON plan is not an answer; half of a written reply still is.
+    if (streamError && (!text.trim() || (json && !isCompleteJson(text)))) {
+      throw streamError;
+    }
     if (!text.trim()) {
       throw new Error("The provider returned an empty reply");
     }
@@ -768,6 +666,11 @@ const assertProviderReady = () => {
   return settings;
 };
 
+// The app's own Gemini key can run out; the server can then answer with its
+// key or another provider. A personal key is never replaced: the user chose it
+// and needs to see why it fails.
+const canUseServerInstead = (settings) => !settings.usingUserKey;
+
 export const completeChat = async ({
   system = "",
   messages = [],
@@ -779,27 +682,17 @@ export const completeChat = async ({
 } = {}) => {
   const settings = assertProviderReady();
 
+  const request = { settings, system, messages, json, temperature, maxTokens, timeoutMs };
+
   if (settings.provider === "gemini" && settings.apiKey) {
-    return completeGemini({
-      settings,
-      system,
-      messages,
-      json,
-      temperature,
-      maxTokens,
-      operationLabel,
-      timeoutMs,
-    });
+    try {
+      return await completeGemini({ ...request, operationLabel });
+    } catch (error) {
+      if (!canUseServerInstead(settings)) throw error;
+    }
   }
 
-  return completeViaServer({
-    settings,
-    system,
-    messages,
-    json,
-    temperature,
-    maxTokens,
-  });
+  return completeViaServer(request);
 };
 
 export const streamChat = async ({
@@ -831,26 +724,7 @@ export const streamChat = async ({
       });
     } catch (error) {
       if (error?.name === "AbortError" || signal?.aborted) throw error;
-      if (
-        json ||
-        /quota|resource exhausted|rate limit|timed out/i.test(
-          String(error?.message || ""),
-        )
-      ) {
-        throw error;
-      }
-      const text = await completeGemini({
-        settings,
-        system,
-        messages,
-        json,
-        temperature,
-        maxTokens,
-        operationLabel,
-        timeoutMs,
-      });
-      onDelta?.(text);
-      return text;
+      if (!canUseServerInstead(settings)) throw error;
     }
   }
 

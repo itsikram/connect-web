@@ -4,6 +4,7 @@ import socket from "../common/socket";
 import config from "../config/config.json";
 import { createWalkieEngine, WALKIE_EVENTS } from "./walkieEngine";
 import { WALKIE_OPEN_EVENT, linkLabel } from "./walkieOpen";
+import { setWalkieActive } from "./walkieSession";
 import "./WalkieTalkie.css";
 
 const avatarOf = (pic) => pic || config?.defaultProfile;
@@ -98,6 +99,13 @@ const WalkieTalkie = ({ myId }) => {
     window.addEventListener(WALKIE_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(WALKIE_OPEN_EVENT, onOpen);
   }, [start]);
+
+  // The AI agent stops listening while the panel is open.
+  const inSession = Boolean(session);
+  useEffect(() => {
+    setWalkieActive(inSession);
+    return () => setWalkieActive(false);
+  }, [inSession]);
 
   // Leave the channel when the tab closes or the user signs out.
   useEffect(() => () => engineRef.current?.leave(), []);
