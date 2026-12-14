@@ -1,6 +1,6 @@
 .modern-demo-container {
   min-height: 100vh;
-  background: linear-gradient(135deg, #0A0A0B 0%, #161718 100%);
+  background: linear-gradient(135deg, #080B0D 0%, #12191c 100%);
   padding: 40px 20px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -8,14 +8,14 @@
 .demo-header {
   text-align: center;
   margin-bottom: 40px;
-  color: #E4E6EA;
+  color: #E0EAEE;
 }
 
 .demo-header h1 {
   font-size: 3rem;
   font-weight: 700;
   margin-bottom: 16px;
-  background: linear-gradient(135deg, #00D4FF 0%, #0099CC 100%);
+  background: linear-gradient(135deg, #12C8EA 0%, #0790B0 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -23,7 +23,7 @@
 
 .demo-header p {
   font-size: 1.2rem;
-  color: #B0B3B8;
+  color: #A8B9C0;
   margin: 0;
 }
 
@@ -40,21 +40,21 @@
 }
 
 .demo-section h3 {
-  color: #E4E6EA;
+  color: #E0EAEE;
   margin-bottom: 24px;
   font-size: 1.5rem;
   font-weight: 600;
 }
 
 .demo-section h4 {
-  color: #E4E6EA;
+  color: #E0EAEE;
   margin-bottom: 12px;
   font-size: 1.1rem;
   font-weight: 500;
 }
 
 .demo-section p {
-  color: #B0B3B8;
+  color: #A8B9C0;
   margin: 0;
   line-height: 1.6;
 }
@@ -95,14 +95,14 @@
 .loader-demo {
   text-align: center;
   padding: 20px;
-  background: linear-gradient(135deg, #1E1F20 0%, #242526 100%);
+  background: linear-gradient(135deg, #192225 0%, #1e282c 100%);
   border-radius: 12px;
-  border: 1px solid #2F3031;
+  border: 1px solid #26343A;
 }
 
 .loader-demo h4 {
   margin-bottom: 20px;
-  color: #E4E6EA;
+  color: #E0EAEE;
 }
 
 /* Interactive Demo */
@@ -204,14 +204,14 @@
 }
 
 .modern-demo-container::-webkit-scrollbar-track {
-  background: #1E1F20;
+  background: #192225;
 }
 
 .modern-demo-container::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, #00D4FF 0%, #0099CC 100%);
+  background: linear-gradient(135deg, #12C8EA 0%, #0790B0 100%);
   border-radius: 10px;
 }
 
 .modern-demo-container::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(135deg, #33E0FF 0%, #00B8E6 100%);
+  background: linear-gradient(135deg, #58D8F0 0%, #12C8EA 100%);
 }

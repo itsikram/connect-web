@@ -24,7 +24,7 @@ let LeftSidebar = () => {
   );
 
   const renderMenuItem = (item) => {
-    const iconStyle = { color: item.accent || "#29B1A9", fontSize: "28px" };
+    const iconStyle = { color: item.accent || "var(--lg-accent-text, #12c8ea)", fontSize: "28px" };
     const content = (
       <div className="ls-nav-menu-item">
         <div

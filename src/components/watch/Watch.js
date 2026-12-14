@@ -37,8 +37,8 @@ import { addPost } from "../../services/actions/postActions";
 import "../post/SharePostModal.css";
 import { getProfilePath } from "../../utils/profilePath";
 const default_pp_src = config?.defaultProfile;
-const APP_PRIMARY_COLOR = "#29B1A9";
-const APP_PRIMARY_TINT = "rgba(41, 177, 169, 0.12)";
+const APP_PRIMARY_COLOR = "#06ACCE";
+const APP_PRIMARY_TINT = "rgba(6, 172, 206, 0.12)";
 
 const Watch = ({ watch, onDelete = null, onUpdate = null, pipPlaylist = [] }) => {
   let myProfile = useSelector((state) => state.profile);

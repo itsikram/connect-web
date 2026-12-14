@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import api from "../../api/api";
+import CacheSetting from "./CacheSetting";
+import { SettingCard, SettingRow, SwitchRow } from "./settingUi";
+
+const DRIVE_TIP =
+  "New chat photos, files and voice notes are kept in your own Google Drive. Through Connect, only you and the person you sent them to can open them.";
 
 export default function StorageSetting() {
   const [storage, setStorage] = useState(null);
@@ -11,21 +16,22 @@ export default function StorageSetting() {
     setStorage(data);
   }, []);
 
+  // Also when the person comes back from the Google tab.
   useEffect(() => {
-    const load = () => refresh().catch(() => setMessage("Could not load storage settings."));
+    const load = () => refresh().catch(() => setMessage("Could not check Google Drive. Please try again later."));
     load();
     window.addEventListener("focus", load);
     return () => window.removeEventListener("focus", load);
   }, [refresh]);
 
-  const run = async (action = refresh) => {
+  const run = async (action) => {
     setBusy(true);
     setMessage("");
     try {
       await action();
-      if (action !== refresh) await refresh();
+      await refresh();
     } catch (error) {
-      setMessage(error?.response?.data?.error || "Could not update storage settings.");
+      setMessage(error?.response?.data?.error || "That didn't work. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -42,7 +48,7 @@ export default function StorageSetting() {
       try {
         const { data } = await api.post("/personal-drive/connect");
         popup.location.replace(data.authorizationUrl);
-        setMessage("Finish in the Google tab, then return and refresh.");
+        setMessage("Finish in the Google tab, then come back here.");
       } catch (error) {
         popup.close();
         throw error;
@@ -50,44 +56,50 @@ export default function StorageSetting() {
     });
   };
 
+  const disconnect = () => {
+    if (window.confirm("Disconnect Google Drive? Chat files kept there can no longer be opened in Connect. They stay in your Drive.")) {
+      run(() => api.delete("/personal-drive"));
+    }
+  };
+
   return (
-    <section className="setting-field-container profile-setting">
-      <h3>Google Drive</h3>
-      <p className="setting-section-desc">Use your Google Drive for new chat photos, files, and voice notes. Through Connect, only you and the chat recipient can open them.</p>
-      <p>Disconnecting turns off access to your Drive attachments in Connect. Your files stay in Drive.</p>
-      {!storage && !message && <p>Loading storage settings…</p>}
-      {storage?.connected ? (
-        <>
-          <p>{storage.email}</p>
-          <label>
-            <input
-              type="checkbox"
+    <>
+      <SettingCard title="Google Drive">
+        {storage?.connected ? (
+          <>
+            <SwitchRow
+              id="driveEnabled"
+              label="Keep new chat files here"
+              tip={DRIVE_TIP}
               checked={storage.enabled}
               disabled={busy || (!storage.available && !storage.enabled)}
-              onChange={(event) => {
-                const enabled = event.target.checked;
-                run(() => api.put("/personal-drive", { enabled }));
-              }}
+              onChange={(enabled) => run(() => api.put("/personal-drive", { enabled }))}
             />
-            {" "}Use Google Drive for new chat uploads
-          </label>
-          <div>
-            <button type="button" disabled={busy} onClick={() => {
-              if (window.confirm("Disconnect Google Drive and turn off access to existing Drive attachments in Connect?")) {
-                run(() => api.delete("/personal-drive"));
-              }
-            }}>
-              Disconnect
-            </button>
-          </div>
-        </>
-      ) : storage?.available ? (
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={connect}>Connect Google Drive</button>
-      ) : storage ? (
-        <p>Google Drive is unavailable on this server.</p>
-      ) : null}
-      <button type="button" className="btn btn-secondary ms-2" disabled={busy} onClick={() => run()}>Refresh</button>
-      {message && <p role="status">{message}</p>}
-    </section>
+            <SettingRow
+              inputId="driveAccount"
+              label={storage.email || "Connected"}
+              tip="Disconnecting means chat files kept in this Drive can't be opened in Connect any more. Nothing is deleted from your Drive."
+              plain
+            >
+              <button type="button" className="set-btn" aria-describedby="driveAccount-tip" disabled={busy} onClick={disconnect}>
+                Disconnect
+              </button>
+            </SettingRow>
+          </>
+        ) : (
+          <SettingRow inputId="driveConnect" label="Keep chat files here" tip={DRIVE_TIP} plain>
+            {storage?.available ? (
+              <button type="button" className="set-btn primary" aria-describedby="driveConnect-tip" disabled={busy} onClick={connect}>
+                Connect
+              </button>
+            ) : (
+              <span className="set-muted">{storage ? "Not available" : message ? "" : "Checking…"}</span>
+            )}
+          </SettingRow>
+        )}
+        {message ? <p className="set-message" role="status">{message}</p> : null}
+      </SettingCard>
+      <CacheSetting />
+    </>
   );
 }

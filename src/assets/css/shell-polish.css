@@ -44,9 +44,9 @@
   height: 44px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(0, 212, 255, 0.35);
-  background: rgba(0, 212, 255, 0.14);
-  color: #00d4ff;
+  border: 1px solid rgba(18, 200, 234, 0.35);
+  background: rgba(18, 200, 234, 0.14);
+  color: #12c8ea;
   font-size: 19px;
   line-height: 1;
   cursor: pointer;
@@ -55,7 +55,7 @@
 }
 
 .header-back-button:hover {
-  background: rgba(0, 212, 255, 0.22);
+  background: rgba(18, 200, 234, 0.22);
 }
 
 .header-back-button:active {
@@ -109,17 +109,17 @@ html[data-theme="light"] #header .header-mm-button {
 html[data-theme="light"] #header .header-mm-button i,
 html[data-theme="light"] #header .header-quick-menu-icon,
 html[data-theme="light"] #header .header-search-container:not(.active-mobile) .header-search-icon {
-  color: #1c1e21 !important;
+  color: #182125 !important;
 }
 
 html[data-theme="light"] #header .header-quick-menu-item.active {
-  background: rgba(0, 153, 204, 0.14) !important;
-  border-color: rgba(0, 153, 204, 0.35) !important;
+  background: rgba(7, 144, 176, 0.14) !important;
+  border-color: rgba(7, 144, 176, 0.35) !important;
 }
 
 html[data-theme="light"] #header .header-quick-menu-item.active .header-quick-menu-icon,
 html[data-theme="light"] #header .header-mm-button.active i {
-  color: #0086b3 !important;
+  color: #0790b0 !important;
 }
 
 @media (hover: hover) {
@@ -130,14 +130,14 @@ html[data-theme="light"] #header .header-mm-button.active i {
 
   html[data-theme="light"] #header .header-mm-button:hover i,
   html[data-theme="light"] #header .header-quick-menu-item:hover .header-quick-menu-icon {
-    color: #0086b3 !important;
+    color: #0790b0 !important;
   }
 }
 
 html[data-theme="light"] .header-back-button {
-  background: rgba(0, 153, 204, 0.12);
-  border-color: rgba(0, 153, 204, 0.35);
-  color: #0086b3;
+  background: rgba(7, 144, 176, 0.12);
+  border-color: rgba(7, 144, 176, 0.35);
+  color: #0790b0;
 }
 
 /* Desktop search box: typed text was light-on-light in light mode. The
@@ -145,11 +145,11 @@ html[data-theme="light"] .header-back-button {
 @media (min-width: 769px) {
   html[data-theme="light"] #header #header-search,
   html[data-theme="light"] #header #header-search:focus {
-    color: #1c1e21 !important;
+    color: #182125 !important;
   }
 
   html[data-theme="light"] #header #header-search::placeholder {
-    color: #65676b;
+    color: #5c6d74;
   }
 }
 

@@ -59,7 +59,7 @@ body {
 }
 
 .landing-page a:focus-visible {
-  outline: 2px solid #4c51bf;
+  outline: 2px solid #057a97;
   outline-offset: 2px;
 }
 
@@ -79,15 +79,16 @@ body {
   font-weight: 700;
   font-size: 1.25rem;
   line-height: 1.2;
-  color: #2d3748;
+  color: #0d3540;
   white-space: nowrap;
   min-width: 0;
 }
 
+.landing-page .landing-brand .brand-logo,
 .landing-page .landing-brand img {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   flex-shrink: 0;
 }
 
@@ -107,11 +108,11 @@ body {
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
-  color: #4c51bf;
+  color: #057a97;
 }
 
 .landing-page .landing-nav-links a.landing-nav-cta {
-  background: #4c51bf;
+  background: #057a97;
   color: #fff;
 }
 
@@ -119,7 +120,7 @@ body {
 .landing-page .hero-section {
   text-align: center;
   padding: 80px 20px;
-  background: linear-gradient(135deg, #4c51bf 0%, #6b46c1 100%);
+  background: linear-gradient(135deg, #057a97 0%, #0a465a 100%);
   color: white;
   border-radius: 30px;
   margin-bottom: 40px;
@@ -158,7 +159,7 @@ body {
 
 .landing-page .landing-btn--primary {
   background: white;
-  color: #4c51bf;
+  color: #057a97;
   border: 2px solid white;
 }
 
@@ -175,7 +176,7 @@ body {
 
 .landing-page .landing-btn--secondary:hover {
   background: white;
-  color: #4c51bf;
+  color: #057a97;
 }
 
 /* Features Section */
@@ -188,7 +189,7 @@ body {
 .landing-page .download-section h2 {
   text-align: center;
   font-size: 2.5rem;
-  color: #2d3748;
+  color: #0d3540;
 }
 
 .landing-page .features-section h2 {
@@ -217,12 +218,12 @@ body {
 
 .landing-page .feature-card h3 {
   font-size: 1.5rem;
-  color: #4c51bf;
+  color: #057a97;
   margin-bottom: 15px;
 }
 
 .landing-page .feature-card p {
-  color: #4a5568;
+  color: #465c64;
   font-size: 1rem;
 }
 
@@ -240,18 +241,18 @@ body {
   max-width: 800px;
   margin: 0 auto 20px;
   font-size: 1.1rem;
-  color: #4a5568;
+  color: #465c64;
   line-height: 1.8;
 }
 
 .landing-page .about-section strong {
-  color: #4c51bf;
+  color: #057a97;
 }
 
 /* Download Section */
 .landing-page .download-section {
   text-align: center;
-  background: #f7fafc;
+  background: #f8fafb;
   margin: 40px 0;
   padding: 60px 20px;
   border-radius: 20px;
@@ -265,7 +266,7 @@ body {
   max-width: 600px;
   margin: 0 auto 40px;
   font-size: 1.1rem;
-  color: #4a5568;
+  color: #465c64;
 }
 
 .landing-page .download-buttons {
@@ -276,7 +277,7 @@ body {
 }
 
 .landing-page .download-btn {
-  background: #2d3748;
+  background: #0d3540;
   color: white;
   padding: 20px 40px;
   border-radius: 15px;
@@ -288,7 +289,7 @@ body {
 }
 
 .landing-page .download-btn:hover {
-  background: #1a202c;
+  background: #062d3b;
   transform: translateY(-3px);
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
 }
@@ -306,7 +307,7 @@ body {
 
 /* Footer */
 .landing-page .landing-footer {
-  background: #2d3748;
+  background: #0d3540;
   color: white;
   margin-top: 40px;
   padding: 60px 20px 20px;
@@ -323,11 +324,11 @@ body {
 .landing-page .footer-section .footer-title {
   font-size: 1.2rem;
   margin-bottom: 20px;
-  color: #a3b1f5;
+  color: #9be6f6;
 }
 
 .landing-page .footer-section p {
-  color: #a0aec0;
+  color: #a8b9c0;
   line-height: 1.6;
 }
 
@@ -338,11 +339,11 @@ body {
 
 .landing-page .footer-section ul li {
   margin-bottom: 10px;
-  color: #a0aec0;
+  color: #a8b9c0;
 }
 
 .landing-page .footer-section a {
-  color: #a0aec0;
+  color: #a8b9c0;
   transition: color 0.3s ease;
 }
 
@@ -353,8 +354,8 @@ body {
 .landing-page .footer-bottom {
   text-align: center;
   padding-top: 40px;
-  border-top: 1px solid #4a5568;
-  color: #a0aec0;
+  border-top: 1px solid #465c64;
+  color: #a8b9c0;
 }
 
 /* Responsive Design */
@@ -408,9 +409,10 @@ body {
     font-size: 1.05rem;
   }
 
+  .landing-page .landing-brand .brand-logo,
   .landing-page .landing-brand img {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
   }
 
   .landing-page .landing-nav-links {
@@ -474,7 +476,7 @@ body {
 .landing-page .public-profile-cover {
   height: 180px;
   margin: 0 -20px;
-  background: linear-gradient(135deg, #4c51bf 0%, #6b46c1 100%) center / cover no-repeat;
+  background: linear-gradient(135deg, #057a97 0%, #0a465a 100%) center / cover no-repeat;
 }
 
 .landing-page .public-profile-avatar {
@@ -490,7 +492,7 @@ body {
 .landing-page .public-profile-card h1 {
   margin: 12px 0 0;
   font-size: 1.8rem;
-  color: #2d3748;
+  color: #0d3540;
 }
 
 .landing-page .public-profile-card > h1:first-child {
@@ -498,7 +500,7 @@ body {
 }
 
 .landing-page .public-profile-badge {
-  color: #4c51bf;
+  color: #057a97;
 }
 
 .landing-page .public-profile-username {
@@ -509,10 +511,10 @@ body {
 .landing-page .public-profile-bio {
   max-width: 520px;
   margin: 0 auto 24px;
-  color: #4a5568;
+  color: #465c64;
 }
 
 .landing-page .public-profile-card .landing-btn--secondary {
-  color: #4c51bf;
-  border-color: #4c51bf;
+  color: #057a97;
+  border-color: #057a97;
 }

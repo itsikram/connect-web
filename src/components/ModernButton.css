@@ -17,7 +17,7 @@
 }
 
 .modern-button:focus {
-  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.3);
+  box-shadow: 0 0 0 3px rgba(18, 200, 234, 0.3);
 }
 
 /* Size variants */
@@ -41,56 +41,56 @@
 
 /* Variant styles */
 .btn-primary {
-  background: linear-gradient(135deg, #00D4FF 0%, #0099CC 100%);
+  background: linear-gradient(135deg, #057A97 0%, #075F78 100%);
   color: white;
-  box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+  box-shadow: 0 4px 12px rgba(18, 200, 234, 0.3);
 }
 
 .btn-primary:hover:not(.btn-disabled) {
-  background: linear-gradient(135deg, #33E0FF 0%, #00B8E6 100%);
+  background: linear-gradient(135deg, #0790B0 0%, #057A97 100%);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 212, 255, 0.4);
+  box-shadow: 0 8px 24px rgba(18, 200, 234, 0.4);
 }
 
 .btn-primary:active {
   transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(0, 212, 255, 0.3);
+  box-shadow: 0 2px 8px rgba(18, 200, 234, 0.3);
 }
 
 .btn-secondary {
-  background: linear-gradient(135deg, #2A2B2C 0%, #3A3B3C 100%);
-  color: #E4E6EA;
-  border: 1px solid #2F3031;
+  background: linear-gradient(135deg, #222F34 0%, #2F4047 100%);
+  color: #E0EAEE;
+  border: 1px solid #26343A;
 }
 
 .btn-secondary:hover:not(.btn-disabled) {
-  background: linear-gradient(135deg, #3A3B3C 0%, #4A4B4C 100%);
+  background: linear-gradient(135deg, #2F4047 0%, #3C525A 100%);
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .btn-outline {
   background: transparent;
-  color: #00D4FF;
-  border: 2px solid #00D4FF;
+  color: #12C8EA;
+  border: 2px solid #12C8EA;
 }
 
 .btn-outline:hover:not(.btn-disabled) {
-  background: #00D4FF;
+  background: #12C8EA;
   color: white;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+  box-shadow: 0 4px 12px rgba(18, 200, 234, 0.3);
 }
 
 .btn-ghost {
   background: transparent;
-  color: #B0B3B8;
+  color: #A8B9C0;
   border: 1px solid transparent;
 }
 
 .btn-ghost:hover:not(.btn-disabled) {
   background: rgba(255, 255, 255, 0.1);
-  color: #E4E6EA;
+  color: #E0EAEE;
   transform: translateY(-2px);
 }
 
@@ -231,6 +231,6 @@
 
 /* Focus visible for accessibility */
 .modern-button:focus-visible {
-  outline: 2px solid #00D4FF;
+  outline: 2px solid #12C8EA;
   outline-offset: 2px;
 }

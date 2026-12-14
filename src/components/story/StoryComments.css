@@ -1,7 +1,7 @@
 .single-story-comments-section {
   width: min(92%, 720px);
   margin: 20px auto 32px;
-  background: rgba(58, 59, 60, 0.65);
+  background: rgba(47, 64, 71, 0.65);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
   overflow: hidden;
@@ -20,7 +20,7 @@
   margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
-  color: #f2f4f7;
+  color: #f2f6f7;
 }
 
 .single-story-comments-count {
@@ -31,8 +31,8 @@
   height: 28px;
   padding: 0 8px;
   border-radius: 999px;
-  background: rgba(41, 177, 169, 0.18);
-  color: #29b1a9;
+  background: rgba(6, 172, 206, 0.18);
+  color: #06acce;
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -57,7 +57,7 @@
 }
 
 .story-new-comment .single-story-comment-input {
-  background-color: #3a3b3c;
+  background-color: #2f4047;
   color: #fff;
   border: 0;
   outline: 0;
@@ -94,7 +94,7 @@
   flex-direction: column;
   height: min(80vh, calc(100vh - 120px));
   min-height: 420px;
-  background: rgba(58, 59, 60, 0.72);
+  background: rgba(47, 64, 71, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 16px;
   overflow: hidden;
@@ -131,7 +131,7 @@
   max-width: calc(100% - 36px);
   float: none;
   margin-right: 0;
-  background: #3a3b3c;
+  background: #2f4047;
   border-radius: 14px;
   padding: 8px 12px;
 }
@@ -153,7 +153,7 @@
   margin-top: 6px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.06);
-  color: #c4c7cc;
+  color: #bfccd1;
   z-index: 2;
   flex-shrink: 0;
 }
@@ -161,7 +161,7 @@
 .story-engagement-panel .options-icon.is-open,
 .story-engagement-panel .options-icon:hover {
   background: rgba(255, 255, 255, 0.12);
-  color: #f2f4f7;
+  color: #f2f6f7;
 }
 
 .story-engagement-panel .options-icon i {
@@ -177,7 +177,7 @@
   min-width: 168px;
   padding: 6px;
   border-radius: 12px;
-  background: #242526 !important;
+  background: #1e282c !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
   z-index: 80;
@@ -192,7 +192,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent !important;
-  color: #e4e6eb !important;
+  color: #e1eaee !important;
   font-size: 13px;
   font-weight: 600;
   text-align: left;
@@ -208,7 +208,7 @@
 }
 
 .story-engagement-panel .comment-option.text-primary {
-  color: #7ad7d1 !important;
+  color: #58d8f0 !important;
 }
 
 .story-engagement-panel .comment-container:has(.options-icon.is-open) {
@@ -227,7 +227,7 @@
   gap: 6px;
   padding: 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(24, 25, 26, 0.35);
+  background: rgba(20, 27, 30, 0.35);
 }
 
 .story-engagement-tab {
@@ -240,7 +240,7 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: #c4c7cc;
+  color: #bfccd1;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
@@ -253,11 +253,11 @@
 
 .story-engagement-tab:hover {
   background: rgba(255, 255, 255, 0.06);
-  color: #f2f4f7;
+  color: #f2f6f7;
 }
 
 .story-engagement-tab.is-active {
-  background: rgba(41, 177, 169, 0.18);
+  background: rgba(6, 172, 206, 0.18);
   color: #e8fffc;
 }
 
@@ -275,8 +275,8 @@
 }
 
 .story-engagement-tab.is-active .story-engagement-tab-count {
-  background: rgba(41, 177, 169, 0.28);
-  color: #29b1a9;
+  background: rgba(6, 172, 206, 0.28);
+  color: #06acce;
 }
 
 .story-engagement-body {
@@ -363,7 +363,7 @@
   display: block;
   font-size: 0.92rem !important;
   font-weight: 600;
-  color: #f2f4f7;
+  color: #f2f6f7;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -476,7 +476,7 @@
 }
 
 .single-story-skeleton .ss-skeleton-media {
-  background: #2f3031 !important;
+  background: #26343a !important;
 }
 
 .ss-skeleton-composer {

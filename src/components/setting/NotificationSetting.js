@@ -1,77 +1,87 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector } from 'react-redux';
 import api from '../../api/api';
-import { loadSettings } from '../../services/actions/settingsActions';
 import { showSuccessToast, showErrorToast } from '../../utils/toastUtils';
+import { queryPermission, watchPermission } from '../../utils/mediaPermissions';
 import webNotificationService from '../../services/webNotificationService';
+import { SettingCard, SettingRow, SwitchRow, useSettingSaver } from './settingUi';
 
-const NOTIFICATION_DEFAULTS = {
-    connectRequestReceived: true,
-    connectRequestAccepted: true,
-    newMessageReceived: true,
-    connectRequestReceivedEmail: false,
-    connectRequestAcceptedEmail: false,
-    newMessageReceivedEmail: false,
-};
-
-const PUSH_TOGGLES = [
-    { key: 'connectRequestReceived', label: 'Connect Request Received', help: 'Get notified when someone sends you a connect request' },
-    { key: 'connectRequestAccepted', label: 'Connect Request Accepted', help: 'Get notified when someone accepts your connect request' },
-    { key: 'newMessageReceived', label: 'New Message Received', help: 'Get notified when you receive a new message' },
+const ALERTS = [
+    {
+        key: 'newMessageReceived',
+        label: 'New messages',
+        tip: 'An alert on your phone or computer when someone sends you a message. Calls always ring, even with this off.',
+        fallback: true,
+    },
+    {
+        key: 'connectRequestReceived',
+        label: 'Connect requests',
+        tip: 'An alert when someone asks to connect with you.',
+        fallback: true,
+    },
+    {
+        key: 'connectRequestAccepted',
+        label: 'Accepted requests',
+        tip: 'An alert when someone accepts your connect request.',
+        fallback: true,
+    },
 ];
 
-const EMAIL_TOGGLES = [
-    { key: 'connectRequestReceivedEmail', label: 'Connect Request Received', help: 'Get email notifications for new connect requests' },
-    { key: 'connectRequestAcceptedEmail', label: 'Connect Request Accepted', help: 'Get email notifications when connect requests are accepted' },
-    { key: 'newMessageReceivedEmail', label: 'Unread Messages', help: "Get an email when messages stay unread for a while" },
+const EMAILS = [
+    {
+        key: 'newMessageReceivedEmail',
+        label: 'Unread messages',
+        tip: 'One email when messages have been waiting unread for a while, not one for every message.',
+    },
+    {
+        key: 'connectRequestReceivedEmail',
+        label: 'Connect requests',
+        tip: 'An email when someone asks to connect with you.',
+    },
+    {
+        key: 'connectRequestAcceptedEmail',
+        label: 'Accepted requests',
+        tip: 'An email when someone accepts your connect request.',
+    },
 ];
 
 const NotificationSetting = () => {
-    const dispatch = useDispatch();
-    const reduxSettings = useSelector((state) => state.setting);
+    const settings = useSelector((state) => state.setting);
     const profileId = useSelector((state) => state.profile?._id);
-    const [notificationSettings, setNotificationSettings] = useState(NOTIFICATION_DEFAULTS);
-    const [isSaving, setIsSaving] = useState(false);
+    const { save, statusOf } = useSettingSaver();
+    const [permission, setPermission] = useState('');
+    const [isEnabling, setIsEnabling] = useState(false);
     const [isUnregistering, setIsUnregistering] = useState(false);
 
     useEffect(() => {
-        setNotificationSettings(
-            Object.fromEntries(
-                Object.entries(NOTIFICATION_DEFAULTS).map(([key, fallback]) => [
-                    key,
-                    reduxSettings[key] ?? fallback,
-                ]),
-            ),
-        );
-    }, [reduxSettings]);
+        let alive = true;
+        const check = () => queryPermission('notifications').then((state) => alive && setPermission(state));
+        check();
+        const unwatch = watchPermission('notifications', check);
+        window.addEventListener('focus', check);
+        return () => {
+            alive = false;
+            unwatch?.();
+            window.removeEventListener('focus', check);
+        };
+    }, []);
 
-    const handleToggle = (key) => {
-        setNotificationSettings((prev) => ({
-            ...prev,
-            [key]: !prev[key],
-        }));
-    };
-
-    const handleSave = async (e) => {
-        e.preventDefault();
-        setIsSaving(true);
+    const turnOnHere = async () => {
+        setIsEnabling(true);
         try {
-            const res = await api.post('/setting/update', notificationSettings);
-            if (res.status === 200) {
-                dispatch(loadSettings(res.data));
-                showSuccessToast('Notification settings saved');
-            }
+            await webNotificationService.enableBackgroundNotifications(profileId, api);
+            showSuccessToast('Notifications are on for this device');
         } catch (error) {
-            console.error('Error saving notification settings:', error);
-            showErrorToast('Failed to save notification settings');
+            showErrorToast(error?.message || 'Notifications could not be turned on');
         } finally {
-            setIsSaving(false);
+            setIsEnabling(false);
+            setPermission(await queryPermission('notifications'));
         }
     };
 
-    const handleUnregisterAllDevices = useCallback(async () => {
+    const signOutOtherDevices = useCallback(async () => {
         const confirmed = window.confirm(
-            'Stop notifications on all your other browsers and devices? This browser keeps getting them.'
+            'Stop notifications on all your other browsers and phones? This one keeps getting them.'
         );
         if (!confirmed) return;
 
@@ -83,64 +93,67 @@ const NotificationSetting = () => {
             if (profileId) {
                 await webNotificationService.registerBrowserId(profileId, api).catch(() => {});
             }
-            showSuccessToast('All other devices have been unregistered for notifications.');
+            showSuccessToast('Your other devices no longer get notifications');
         } catch (error) {
             console.error('Failed to unregister devices', error);
-            showErrorToast('Failed to unregister devices. Please try again.');
+            showErrorToast("That didn't work. Check your connection and try again.");
         } finally {
             setIsUnregistering(false);
         }
     }, [profileId]);
 
-    const renderToggle = ({ key, label, help }) => (
-        <div className="form-check form-switch my-3" key={key}>
-            <input
-                type="checkbox"
-                className="form-check-input"
-                id={key}
-                checked={Boolean(notificationSettings[key])}
-                onChange={() => handleToggle(key)}
-            />
-            <div className="form-check-label-group">
-                <label className="form-check-label" htmlFor={key}>{label}</label>
-                <small className="form-text text-muted">{help}</small>
-            </div>
-        </div>
+    const renderSwitch = ({ key, label, tip, fallback = false }) => (
+        <SwitchRow
+            key={key}
+            id={key}
+            label={label}
+            tip={tip}
+            checked={settings[key] ?? fallback}
+            status={statusOf(key)}
+            onChange={(checked) => save({ [key]: checked })}
+        />
     );
 
     return (
-        <div className="message-setting">
-            <div className="setting-field-container">
-                <h3>Notification Settings</h3>
-                <p className="setting-section-desc">Choose which alerts you get on Connect and by email.</p>
-                <form onSubmit={handleSave}>
-                    <div className="notification-section">
-                        <h4 className="mb-2">Push Notifications</h4>
-                        {PUSH_TOGGLES.map(renderToggle)}
-                    </div>
+        <>
+            {permission && permission !== 'granted' ? (
+                <div className="set-banner">
+                    <p>
+                        {permission === 'denied'
+                            ? 'This browser is blocking notifications from Connect. See Permissions to allow them.'
+                            : permission === 'unsupported'
+                                ? "This browser can't show notifications. On iPhone, open Connect from your Home Screen."
+                                : 'Notifications are off on this device.'}
+                    </p>
+                    {permission === 'prompt' || permission === 'unknown' ? (
+                        <button type="button" className="set-btn primary" onClick={turnOnHere} disabled={isEnabling}>
+                            {isEnabling ? 'Asking…' : 'Turn on'}
+                        </button>
+                    ) : null}
+                </div>
+            ) : null}
 
+            <SettingCard title="Alerts">{ALERTS.map(renderSwitch)}</SettingCard>
+            <SettingCard title="Emails">{EMAILS.map(renderSwitch)}</SettingCard>
+            <SettingCard title="Devices">
+                <SettingRow
+                    inputId="otherDevices"
+                    label="Other devices"
+                    tip="Useful after you sold or lost a phone, or signed in on someone else's computer. Those devices get alerts again only when Connect is opened there."
+                    plain
+                >
                     <button
                         type="button"
-                        className="btn btn-danger mb-3"
-                        onClick={handleUnregisterAllDevices}
+                        className="set-btn"
+                        aria-describedby="otherDevices-tip"
+                        onClick={signOutOtherDevices}
                         disabled={isUnregistering}
                     >
-                        {isUnregistering ? 'Unregistering…' : 'Unregister all browsers & devices'}
+                        {isUnregistering ? 'Stopping…' : 'Stop alerts there'}
                     </button>
-
-                    <hr />
-
-                    <div className="notification-section">
-                        <h4 className="text-center">Email Notifications</h4>
-                        {EMAIL_TOGGLES.map(renderToggle)}
-                    </div>
-
-                    <button type="submit" className="btn btn-primary" disabled={isSaving}>
-                        {isSaving ? 'Saving…' : 'Save Settings'}
-                    </button>
-                </form>
-            </div>
-        </div>
+                </SettingRow>
+            </SettingCard>
+        </>
     );
 };
 

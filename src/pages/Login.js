@@ -3,7 +3,7 @@ import SignUP from "./SignUp";
 import $ from 'jquery'
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from "react-router-dom";
-import config from '../config/config.json';
+import BrandLogo from '../partials/header/BrandLogo';
 import FaceCapture from "../components/face/FaceCapture";
 let Login = (props) => {
 
@@ -232,7 +232,7 @@ let Login = (props) => {
             <div id="login">
                 <div className="login-container">
                     <div className="logo-container text-center">
-                        <img src={config?.logo} alt="Connect Logo" />
+                        <BrandLogo />
                     </div>
                     <div id="login-form">
                         <h1 className="text-center login-heading">Welcome back</h1>

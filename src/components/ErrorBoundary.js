@@ -40,8 +40,8 @@ class ErrorBoundary extends React.Component {
                     minHeight: '200px',
                     padding: '20px',
                     textAlign: 'center',
-                    backgroundColor: '#f8f9fa',
-                    border: '1px solid #dee2e6',
+                    backgroundColor: '#f7fafb',
+                    border: '1px solid #dde4e7',
                     borderRadius: '8px',
                     margin: '20px'
                 }}>
@@ -53,7 +53,7 @@ class ErrorBoundary extends React.Component {
                     <button
                         onClick={() => window.location.reload()}
                         style={{
-                            backgroundColor: '#007bff',
+                            backgroundColor: '#057a97',
                             color: 'white',
                             border: 'none',
                             padding: '10px 20px',
@@ -70,7 +70,7 @@ class ErrorBoundary extends React.Component {
                                 Error Details (Development Only)
                             </summary>
                             <pre style={{ 
-                                backgroundColor: '#f8f9fa', 
+                                backgroundColor: '#f7fafb', 
                                 padding: '10px', 
                                 borderRadius: '4px',
                                 overflow: 'auto',

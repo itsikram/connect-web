@@ -8,7 +8,7 @@
   --ec-border-strong: rgba(148, 163, 184, 0.26);
   --ec-text: #e6edf6;
   --ec-muted: #8a97ab;
-  --ec-accent: #00d4ff;
+  --ec-accent: #12c8ea;
   --ec-accent-ink: #04202a;
   --ec-success: #22c55e;
   --ec-warn: #f59e0b;
@@ -26,14 +26,14 @@
 }
 
 [data-theme="light"] .expo-console {
-  --ec-bg: #f3f6fb;
+  --ec-bg: #f5f8f9;
   --ec-surface: #ffffff;
-  --ec-surface-2: #f1f5f9;
+  --ec-surface-2: #f2f6f8;
   --ec-border: rgba(15, 23, 42, 0.09);
   --ec-border-strong: rgba(15, 23, 42, 0.18);
   --ec-text: #0f172a;
   --ec-muted: #5b6678;
-  --ec-accent: #0891b2;
+  --ec-accent: #0790b0;
   --ec-accent-ink: #ffffff;
   --ec-log-bg: #0b1220;
   --ec-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(15, 23, 42, 0.06);
@@ -703,7 +703,7 @@
 .ec-log-line:hover { background: rgba(255, 255, 255, 0.03); }
 .ec-log-time { flex: none; color: #5b6b82; user-select: none; }
 .ec-log-text { white-space: pre-wrap; word-break: break-word; min-width: 0; }
-.ec-log-src-system .ec-log-text { color: #7dd3fc; }
+.ec-log-src-system .ec-log-text { color: #58d8f0; }
 .ec-log-warn .ec-log-text { color: #fbbf24; }
 .ec-log-error .ec-log-text { color: #f87171; }
 

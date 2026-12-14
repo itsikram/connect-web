@@ -21,6 +21,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import VoiceInputEnhancer from './components/VoiceInputEnhancer';
 import VoiceHelp from './components/VoiceHelp/VoiceHelp';
 import './utils/configValidation';
+import { startUpdateChecks } from './utils/appUpdate';
 window.process = process;
 
 const DownloadAppModal = lazy(() =>
@@ -30,8 +31,17 @@ const DownloadAppModal = lazy(() =>
 function App() {
   const [showDownloadModal, setShowDownloadModal] = useState(false);
 
-  // Block pinch / multi-touch zoom on mobile (esp. iOS Safari / home-screen app)
+  // Block pinch / multi-touch zoom on mobile. public/index.html already does
+  // this on iOS before the app loads; this covers Android, and replaces the
+  // zoomable viewport that server.js gives to / and /about.
   useEffect(() => {
+    document
+      .querySelector('meta[name="viewport"]')
+      ?.setAttribute(
+        'content',
+        'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'
+      );
+
     const preventGesture = (e) => e.preventDefault();
     const preventMultiTouch = (e) => {
       if (e.touches && e.touches.length > 1) e.preventDefault();
@@ -50,6 +60,12 @@ function App() {
     };
   }, []);
 
+
+  // Not in development, where bundles have no version in their name.
+  useEffect(
+    () => (process.env.NODE_ENV === 'production' ? startUpdateChecks() : undefined),
+    []
+  );
 
   // Offer the native app only to phone visitors who are not already in the
   // installed app, and not the moment the page opens. iPhones get the

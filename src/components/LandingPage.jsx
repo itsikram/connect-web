@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import useApkUrl from '../hooks/useApkUrl';
+import BrandLogo from '../partials/header/BrandLogo';
 import './LandingPage.css';
 
 // Public page at / for logged-out visitors. Title/description/canonical for
@@ -13,7 +14,7 @@ const LandingPage = () => {
       <div className="landing-inner">
         <nav className="landing-nav" aria-label="Main">
           <Link to="/" className="landing-brand">
-            <img src="/logo-72.webp" alt="" width="36" height="36" />
+            <BrandLogo idBase="home" />
             Connect BD
           </Link>
           <div className="landing-nav-links">

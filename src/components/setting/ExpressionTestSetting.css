@@ -301,3 +301,33 @@
 .setting-page .expression-test-setting .expr-history-since {
     text-align: right;
 }
+
+.setting-page .expression-test-setting .expr-details {
+    margin-top: 12px;
+}
+
+.setting-page .expression-test-setting .expr-details > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--set-accent);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.setting-page .expression-test-setting .expr-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.setting-page .expression-test-setting .expr-details > summary::after {
+    content: "\f078";
+    font-family: "Font Awesome 5 Free", "Font Awesome 5 Pro", "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: 0.7rem;
+}
+
+.setting-page .expression-test-setting .expr-details[open] > summary::after {
+    content: "\f077";
+}

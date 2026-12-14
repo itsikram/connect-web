@@ -2,12 +2,12 @@
 
 .connects-page {
     /* Liquid Glass: themed gradient behind, --lg-* glass tokens on panels. */
-    --fr-panel: var(--lg-surface-lite, rgba(22, 24, 28, 0.96));
+    --fr-panel: var(--lg-surface-lite, rgba(20, 27, 30, 0.96));
     --fr-border: var(--lg-border, rgba(255, 255, 255, 0.08));
-    --fr-text: var(--lg-text, #f2f4f7);
+    --fr-text: var(--lg-text, #f2f6f7);
     --fr-muted: var(--lg-text-muted, #a8b0bb);
-    --fr-accent: #00d4ff;
-    --fr-accent-soft: var(--lg-accent-fill, rgba(0, 212, 255, 0.12));
+    --fr-accent: var(--lg-accent-text, #12c8ea);
+    --fr-accent-soft: var(--lg-accent-fill, rgba(18, 200, 234, 0.12));
     --fr-hover: var(--lg-surface-hover, rgba(255, 255, 255, 0.05));
     --fr-radius: var(--lg-radius-card, 16px);
     --fr-success: #22c55e;
@@ -136,7 +136,7 @@
 }
 
 .connects-page .connects-nav-item.active .connects-nav-icon {
-    background: rgba(0, 212, 255, 0.18);
+    background: rgba(18, 200, 234, 0.18);
 }
 
 .connects-page .connects-nav-label {
@@ -222,7 +222,7 @@
 }
 
 .connects-page #connects-container .connect-grid-item:hover {
-    border-color: rgba(0, 212, 255, 0.28);
+    border-color: rgba(18, 200, 234, 0.28);
     background: rgba(255, 255, 255, 0.05);
     transform: translateY(-1px);
 }
@@ -285,7 +285,7 @@
 }
 
 .connects-page #connects-container .connect-grid-item .grid-body .primary-button {
-    background: linear-gradient(135deg, #00d4ff, #0099cc) !important;
+    background: linear-gradient(135deg, #12c8ea, #0790b0) !important;
     color: #041018 !important;
 }
 
@@ -324,7 +324,7 @@
         100deg,
         rgba(255, 255, 255, 0.04) 0%,
         rgba(255, 255, 255, 0.09) 42%,
-        rgba(0, 212, 255, 0.1) 50%,
+        rgba(18, 200, 234, 0.1) 50%,
         rgba(255, 255, 255, 0.09) 58%,
         rgba(255, 255, 255, 0.04) 100%
     );
@@ -363,11 +363,11 @@
 .connects-page #connects-container .connect-grid-item.fgi-skeleton .grid-body .primary-button.fgi-skeleton-btn {
     background: linear-gradient(
         100deg,
-        rgba(0, 212, 255, 0.18) 0%,
-        rgba(0, 153, 204, 0.28) 42%,
-        rgba(0, 212, 255, 0.38) 50%,
-        rgba(0, 153, 204, 0.28) 58%,
-        rgba(0, 212, 255, 0.18) 100%
+        rgba(18, 200, 234, 0.18) 0%,
+        rgba(7, 144, 176, 0.28) 42%,
+        rgba(18, 200, 234, 0.38) 50%,
+        rgba(7, 144, 176, 0.28) 58%,
+        rgba(18, 200, 234, 0.18) 100%
     ) !important;
     background-size: 220% 100%;
     animation: fgiSkeletonShine 1.55s ease-in-out infinite;
@@ -476,13 +476,13 @@
 
 .connects-page .places-map-search__input:focus {
     border-color: var(--fr-accent);
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
+    box-shadow: 0 0 0 2px rgba(7, 144, 176, 0.18);
 }
 
 .connects-page .places-map-search__button {
     border: 1px solid transparent;
     border-radius: 10px;
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    background: linear-gradient(135deg, #0790b0, #057a97);
     color: #fff;
     font-weight: 600;
     padding: 10px 14px;
@@ -500,7 +500,7 @@
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid var(--fr-border);
-    background: #111318;
+    background: #101619;
     min-height: min(62vh, 560px);
 }
 
@@ -518,7 +518,7 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    background: rgba(11, 13, 17, 0.72);
+    background: rgba(11, 15, 17, 0.72);
     color: var(--fr-muted);
     z-index: 2;
     pointer-events: none;
@@ -551,7 +551,7 @@
 }
 
 .connects-page .places-dot--you {
-    background: #3b82f6;
+    background: #0790b0;
 }
 
 .connects-page .places-dot--connect {
@@ -569,7 +569,7 @@
 .connects-page .leaflet-tooltip.places-map-place-label {
     border: 1px solid rgba(255, 255, 255, 0.2);
     background: rgba(16, 20, 30, 0.9);
-    color: #f8fafc;
+    color: #f9fbfb;
     border-radius: 8px;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     padding: 6px 8px;

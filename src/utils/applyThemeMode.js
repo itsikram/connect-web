@@ -9,7 +9,7 @@ let followingSystem = false;
 
 // Phone status bar / browser bar colour, matched to the header so the top of
 // the screen reads as one bar (Android and the installed app use this).
-const THEME_BAR_COLORS = { dark: '#1e1f20', light: '#ffffff' };
+const THEME_BAR_COLORS = { dark: '#192225', light: '#ffffff' };
 
 const setThemeBarColor = (mode) => {
     const color = THEME_BAR_COLORS[mode] || THEME_BAR_COLORS.dark;

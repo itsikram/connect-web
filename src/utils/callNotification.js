@@ -81,7 +81,7 @@ export const showCallNotification = async ({
     const options = {
         body: `Incoming ${callTypeText}`,
         icon,
-        badge: config?.logo || '/logo192.png',
+        badge: '/notification-badge.png',
         tag: CALL_NOTIFICATION_TAG,
         requireInteraction: true,
         silent: false,

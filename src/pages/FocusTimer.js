@@ -153,7 +153,7 @@ const FocusTimer = () => {
     const pageStyle = {
         minHeight: '100vh',
         background: 'linear-gradient(180deg, #0B1220 0%, #0F172A 100%)',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         padding: 'clamp(12px, 3vw, 24px)',
         display: 'flex',
         flexDirection: 'column',
@@ -175,7 +175,7 @@ const FocusTimer = () => {
         background: 'rgba(255,255,255,0.05)',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '8px',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         textDecoration: 'none',
         fontSize: 'clamp(12px, 3vw, 14px)',
         fontWeight: 500,
@@ -283,7 +283,7 @@ const FocusTimer = () => {
         ...buttonStyle,
         background: 'rgba(255,255,255,0.05)',
         border: '1px solid rgba(255,255,255,0.1)',
-        color: '#E5E7EB'
+        color: '#E2EBEE'
     };
 
     const dangerButtonStyle = {
@@ -305,7 +305,7 @@ const FocusTimer = () => {
         background: 'rgba(255,255,255,0.05)',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '8px',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         fontSize: 'clamp(12px, 3vw, 14px)',
         fontWeight: 500,
         cursor: 'pointer',
@@ -379,8 +379,8 @@ const FocusTimer = () => {
                         marginTop: 16,
                         padding: 12,
                         borderRadius: 12,
-                        background: 'rgba(0, 212, 255, 0.08)',
-                        border: '1px solid rgba(0, 212, 255, 0.2)',
+                        background: 'rgba(18, 200, 234, 0.08)',
+                        border: '1px solid rgba(18, 200, 234, 0.2)',
                         textAlign: 'center',
                     }}>
                         <div style={{ marginBottom: 8, fontWeight: 600 }}>

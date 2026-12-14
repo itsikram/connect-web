@@ -15,7 +15,7 @@
 
 .download-app-back:hover,
 .download-app-back:focus-visible {
-  color: #f1f5f9;
+  color: #f2f6f8;
 }
 
 .download-app-alert {
@@ -84,7 +84,7 @@
 }
 
 .download-app-note a {
-  color: #7dd3fc;
+  color: var(--lg-accent-text, #58d8f0);
 }
 
 .download-app-eyebrow {
@@ -93,7 +93,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #7dd3fc;
+  color: var(--lg-accent-text, #58d8f0);
 }
 
 .download-app-section {
@@ -107,7 +107,7 @@
   margin: 0 0 12px;
   font-size: 20px;
   font-weight: 700;
-  color: #f1f5f9;
+  color: #f2f6f8;
 }
 
 .download-app-section h3 {
@@ -127,11 +127,11 @@
 }
 
 .download-app-section a {
-  color: #7dd3fc;
+  color: var(--lg-accent-text, #58d8f0);
 }
 
 .download-app-section strong {
-  color: #f1f5f9;
+  color: #f2f6f8;
 }
 
 .download-app-features {
@@ -152,7 +152,7 @@
   width: 18px;
   flex-shrink: 0;
   text-align: center;
-  color: #7dd3fc;
+  color: var(--lg-accent-text, #58d8f0);
 }
 
 .download-app-faq {
@@ -167,7 +167,7 @@
 .download-app-faq summary {
   cursor: pointer;
   font-weight: 600;
-  color: #f1f5f9;
+  color: #f2f6f8;
 }
 
 .download-app-faq p {
@@ -226,7 +226,7 @@
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  color: #f1f5f9;
+  color: #f2f6f8;
 }
 
 .download-app-version-meta {

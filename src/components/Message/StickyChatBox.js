@@ -1351,9 +1351,9 @@ const StickyChatBox = ({
         className="sticky-chat-box minimized"
         style={{
           zIndex,
-          border: hasUnseenMessages ? "1px solid #00D4FF" : undefined,
+          border: hasUnseenMessages ? "1px solid #12C8EA" : undefined,
           boxShadow: hasUnseenMessages
-            ? "0 0 0 1px rgba(0, 212, 255, 0.35), 0 10px 24px rgba(0, 212, 255, 0.25)"
+            ? "0 0 0 1px rgba(18, 200, 234, 0.35), 0 10px 24px rgba(18, 200, 234, 0.25)"
             : undefined,
         }}
       >
@@ -1436,9 +1436,9 @@ const StickyChatBox = ({
       data-chat-theme={theme?.id || "classic"}
       style={{
         zIndex,
-        border: hasUnseenMessages ? "1px solid #00D4FF" : undefined,
+        border: hasUnseenMessages ? "1px solid #12C8EA" : undefined,
         boxShadow: hasUnseenMessages
-          ? "0 0 0 1px rgba(0, 212, 255, 0.35), 0 10px 24px rgba(0, 212, 255, 0.25)"
+          ? "0 0 0 1px rgba(18, 200, 234, 0.35), 0 10px 24px rgba(18, 200, 234, 0.25)"
           : undefined,
       }}
     >

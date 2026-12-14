@@ -4,15 +4,15 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 .xa-shell {
-  --xa-primary: #00d4ff;
+  --xa-primary: #12c8ea;
   --xa-violet: #8b5cf6;
-  --xa-bg: #0a0a0b;
-  --xa-surface: #1e1f20;
-  --xa-surface-2: #242526;
-  --xa-border: #2f3031;
-  --xa-text: #e4e6ea;
-  --xa-text-2: #b0b3b8;
-  --xa-text-3: #8e8e93;
+  --xa-bg: #080b0d;
+  --xa-surface: #192225;
+  --xa-surface-2: #1e282c;
+  --xa-border: #26343a;
+  --xa-text: #e0eaee;
+  --xa-text-2: #a8b9c0;
+  --xa-text-3: #83969e;
   --xa-success: #00c851;
   --xa-warning: #ff8800;
   --xa-error: #ff4444;
@@ -134,7 +134,7 @@
   color: var(--xa-text-2);
 }
 .xa-shell .xa-mode-pill.is-on {
-  background: rgba(0, 212, 255, 0.12);
+  background: rgba(18, 200, 234, 0.12);
   color: var(--xa-primary);
 }
 .xa-shell .xa-icon-btn {
@@ -152,7 +152,7 @@
 }
 .xa-shell .xa-icon-btn:hover { background: var(--xa-surface-2); }
 .xa-shell .xa-icon-btn.is-on {
-  background: rgba(0, 212, 255, 0.09);
+  background: rgba(18, 200, 234, 0.09);
   color: var(--xa-primary);
 }
 .xa-shell .xa-icon-btn.xa-close { color: var(--xa-text); font-size: 19px; }
@@ -181,7 +181,7 @@
 .xa-shell .xa-chip span { color: var(--xa-text); }
 .xa-shell .xa-chip:last-child span { color: var(--xa-text-2); }
 .xa-shell .xa-chip:disabled { opacity: 0.45; cursor: default; }
-.xa-shell .xa-chip.is-active { outline: 1px solid rgba(0, 212, 255, 0.4); }
+.xa-shell .xa-chip.is-active { outline: 1px solid rgba(18, 200, 234, 0.4); }
 .xa-shell .xa-chip-accent { color: var(--xa-primary); }
 .xa-shell .xa-chip-caret { font-size: 10px; }
 
@@ -611,7 +611,7 @@
   cursor: pointer;
 }
 .xa-shell .xa-language-option.is-on {
-  background: rgba(0, 212, 255, 0.13);
+  background: rgba(18, 200, 234, 0.13);
   color: var(--xa-primary);
 }
 
@@ -673,7 +673,7 @@
   outline: none;
 }
 .xa-shell .xa-input::placeholder { color: var(--xa-text-3); }
-.xa-shell .xa-composer.is-focused .xa-input { border-color: rgba(0, 212, 255, 0.55); }
+.xa-shell .xa-composer.is-focused .xa-input { border-color: rgba(18, 200, 234, 0.55); }
 
 /* ── Provider menu (the app's radio list under the toolbar) ─────────── */
 .xa-shell .xa-provider-menu {
@@ -778,7 +778,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: rgba(0, 212, 255, 0.1);
+  background: rgba(18, 200, 234, 0.1);
   color: var(--xa-primary);
   font-size: 15px;
 }
@@ -909,7 +909,7 @@
   -webkit-touch-callout: none;
 }
 .xa-shell .xa-mini-btn.is-mic {
-  background: rgba(0, 212, 255, 0.13);
+  background: rgba(18, 200, 234, 0.13);
   color: var(--xa-primary);
 }
 .xa-shell .xa-mini-btn.is-mic.is-live {
@@ -917,7 +917,7 @@
   color: var(--xa-error);
 }
 .xa-shell .xa-mini-btn.is-on {
-  background: rgba(0, 212, 255, 0.13);
+  background: rgba(18, 200, 234, 0.13);
   color: var(--xa-primary);
 }
 .xa-shell .xa-mini-btn.is-stop {
@@ -950,7 +950,7 @@
   cursor: pointer;
 }
 .xa-shell .xa-mini-menu-option.is-on {
-  background: rgba(0, 212, 255, 0.13);
+  background: rgba(18, 200, 234, 0.13);
   color: var(--xa-primary);
 }
 

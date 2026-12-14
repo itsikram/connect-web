@@ -137,7 +137,7 @@ const Notes = () => {
     const pageStyle = {
         minHeight: '100vh',
         background: 'linear-gradient(180deg, #0B1220 0%, #0F172A 100%)',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         display: 'flex',
         flexDirection: 'column'
     };
@@ -165,7 +165,7 @@ const Notes = () => {
         background: 'rgba(255,255,255,0.05)',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '8px',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         textDecoration: 'none',
         fontSize: 'clamp(12px, 3vw, 14px)',
         fontWeight: 500,
@@ -186,7 +186,7 @@ const Notes = () => {
         background: 'rgba(255,255,255,0.05)',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '8px',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         fontSize: 'clamp(12px, 3vw, 14px)',
         flex: 1,
         maxWidth: isMobile ? 'none' : '400px',
@@ -241,15 +241,15 @@ const Notes = () => {
 
     const noteItemActiveStyle = {
         ...noteItemStyle,
-        background: 'rgba(99,102,241,0.2)',
-        borderColor: 'rgba(99,102,241,0.4)'
+        background: 'rgba(6, 172, 206,0.2)',
+        borderColor: 'rgba(6, 172, 206,0.4)'
     };
 
     const noteTitleStyle = {
         margin: '0 0 8px 0',
         fontSize: 'clamp(14px, 3.5vw, 16px)',
         fontWeight: 600,
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap'
@@ -258,7 +258,7 @@ const Notes = () => {
     const notePreviewStyle = {
         margin: 0,
         fontSize: 'clamp(11px, 2.5vw, 13px)',
-        color: 'rgba(229,231,235,0.7)',
+        color: 'rgba(226,235,238,0.7)',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap'
@@ -267,7 +267,7 @@ const Notes = () => {
     const noteDateStyle = {
         margin: '8px 0 0 0',
         fontSize: 'clamp(9px, 2vw, 11px)',
-        color: 'rgba(229,231,235,0.5)'
+        color: 'rgba(226,235,238,0.5)'
     };
 
     const editorStyle = {
@@ -299,7 +299,7 @@ const Notes = () => {
         background: 'transparent',
         border: 'none',
         borderBottom: '2px solid rgba(255,255,255,0.1)',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         fontSize: 'clamp(20px, 5vw, 28px)',
         fontWeight: 700,
         marginBottom: 'clamp(16px, 4vw, 24px)',
@@ -312,7 +312,7 @@ const Notes = () => {
         padding: 'clamp(8px, 2vw, 12px)',
         background: 'transparent',
         border: 'none',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         fontSize: 'clamp(14px, 3.5vw, 16px)',
         lineHeight: '1.6',
         outline: 'none',
@@ -434,9 +434,9 @@ const Notes = () => {
                                     }
                                     style={{
                                         ...deleteButtonStyle,
-                                        background: 'rgba(0, 212, 255, 0.12)',
-                                        border: '1px solid rgba(0, 212, 255, 0.3)',
-                                        color: '#7ce7ff',
+                                        background: 'rgba(18, 200, 234, 0.12)',
+                                        border: '1px solid rgba(18, 200, 234, 0.3)',
+                                        color: '#9be6f6',
                                     }}
                                 >
                                     Share as post

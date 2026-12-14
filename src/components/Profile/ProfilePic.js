@@ -297,7 +297,7 @@ setUploadProgress(0)
                             <button className="pp-upload-button" type="submit" disabled={isPpUploading}>{isPpUploading ? `Uploading ${uploadProgress}%` : 'Upload'}</button>
                             {isPpUploading && (
                                 <div className="upload-progress-bar" style={{ marginTop: '12px' }}>
-                                    <div style={{ background: '#3B82F6', height: '6px', width: `${uploadProgress}%`, borderRadius: '4px', transition: 'width 0.2s ease' }} />
+                                    <div style={{ background: '#0790B0', height: '6px', width: `${uploadProgress}%`, borderRadius: '4px', transition: 'width 0.2s ease' }} />
                                     <div style={{ marginTop: '6px', fontSize: '12px', color: '#555' }}>{uploadProgress}%</div>
                                 </div>
                             )}

@@ -25,7 +25,7 @@ export const AI_PROVIDERS = {
     label: "Google Gemini",
     shortLabel: "Gemini",
     description: "Google's Gemini models",
-    brandColor: "#4285f4",
+    brandColor: "#0790b0",
     keyLabel: "Gemini API key",
     keyHelp: "From Google AI Studio.",
     keyPlaceholder: "AIza... or AQ...",

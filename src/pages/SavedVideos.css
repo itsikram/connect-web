@@ -3,7 +3,7 @@
 .sv-page {
   min-height: calc(100dvh - var(--site-header-height, 56px));
   background: linear-gradient(180deg, #0b1220 0%, #0f172a 100%);
-  color: #e5e7eb;
+  color: #e2ebee;
   padding:
     max(12px, env(safe-area-inset-top, 0px))
     max(12px, env(safe-area-inset-right, 0px))
@@ -28,7 +28,7 @@
   font-size: clamp(1.35rem, 5vw, 1.85rem);
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #f9fafb;
+  color: #f9fbfb;
 }
 
 .sv-subtitle {
@@ -61,14 +61,14 @@
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.05);
-  color: #f3f4f6;
+  color: #f2f6f7;
   font-size: 16px; /* prevents iOS zoom on focus */
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .sv-search-input:focus {
   outline: none;
-  border-color: rgba(59, 130, 246, 0.55);
+  border-color: rgba(7, 144, 176, 0.55);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -105,7 +105,7 @@
   margin: 0 0 14px;
   font-size: 1.05rem;
   font-weight: 700;
-  color: #e4e6eb;
+  color: #e1eaee;
 }
 
 .sv-section-badge {
@@ -116,8 +116,8 @@
   height: 22px;
   padding: 0 7px;
   border-radius: 999px;
-  background: rgba(59, 130, 246, 0.2);
-  color: #93c5fd;
+  background: rgba(7, 144, 176, 0.2);
+  color: #58d8f0;
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -173,7 +173,7 @@
   align-items: flex-start;
   justify-content: flex-start;
   padding: 14px 16px;
-  background: linear-gradient(135deg, #1e3a8a, #6d28d9);
+  background: linear-gradient(135deg, #0a465a, #6d28d9);
   color: rgba(255, 255, 255, 0.75);
   font-size: 22px;
 }
@@ -210,7 +210,7 @@
   margin: 0;
   font-size: 0.98rem;
   font-weight: 700;
-  color: #f3f4f6;
+  color: #f2f6f7;
   line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -253,9 +253,9 @@
 }
 
 .sv-btn--primary {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #057a97 0%, #075f78 100%);
   color: #fff;
-  border-color: rgba(59, 130, 246, 0.4);
+  border-color: rgba(7, 144, 176, 0.4);
 }
 
 .sv-btn--danger {
@@ -299,7 +299,7 @@
 .sv-empty h2 {
   margin: 0 0 8px;
   font-size: 1.15rem;
-  color: #f3f4f6;
+  color: #f2f6f7;
 }
 
 .sv-empty p {
@@ -326,7 +326,7 @@
 .watch-download-progress-heading {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #e4e6eb;
+  color: #e1eaee;
   margin: 0 0 14px;
   display: flex;
   align-items: center;
@@ -365,7 +365,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #b0b3b8;
+  color: #a8b9c0;
   font-size: 28px;
 }
 
@@ -388,7 +388,7 @@
 .watch-download-progress-title {
   font-size: 0.95rem;
   font-weight: 600;
-  color: #e4e6eb;
+  color: #e1eaee;
   margin: 0 0 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -397,7 +397,7 @@
 
 .watch-download-progress-status {
   font-size: 0.82rem;
-  color: #b0b3b8;
+  color: #a8b9c0;
   margin: 0 0 10px;
   line-height: 1.4;
 }
@@ -417,7 +417,7 @@
 .watch-download-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #3b82f6 0%, #29b1a9 100%);
+  background: linear-gradient(90deg, #0790b0 0%, #06acce 100%);
   transition: width 0.2s ease;
 }
 
@@ -451,7 +451,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #93c5fd;
+  color: #58d8f0;
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 600;
@@ -496,7 +496,7 @@
   margin: 0;
   font-size: clamp(1.05rem, 4vw, 1.25rem);
   font-weight: 700;
-  color: #f3f4f6;
+  color: #f2f6f7;
   line-height: 1.35;
 }
 
@@ -678,7 +678,7 @@
   margin: 0;
   font-size: 0.95rem;
   font-weight: 600;
-  color: #f3f4f6;
+  color: #f2f6f7;
   line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;

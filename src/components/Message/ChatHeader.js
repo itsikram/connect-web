@@ -3015,7 +3015,7 @@ const ChatHeader = ({
                     position: "absolute",
                     top: "100%",
                     right: 0,
-                    backgroundColor: "#202122",
+                    backgroundColor: "#1a2428",
                     border: "1px solid rgba(255, 255, 255, 0.12)",
                     borderRadius: "8px",
                     boxShadow: "0 8px 24px rgba(0, 0, 0, 0.45)",
@@ -3443,7 +3443,7 @@ const ChatHeader = ({
                   minHeight: "400px",
                   display: callAccepted ? "block" : "none",
                   background: "#000",
-                  border: filterConnectVideo ? "3px solid #29B1A9" : "none", // Green border when filter is active
+                  border: filterConnectVideo ? "3px solid #06ACCE" : "none", // Green border when filter is active
                   objectFit: "contain",
                 }}
                 data-video-type="connect-remote-video"
@@ -3476,7 +3476,7 @@ const ChatHeader = ({
                       gap: "10px",
                       justifyContent: "space-between",
                       alignItems: "center",
-                      background: "rgba(32,32,32,0.6)",
+                      background: "rgba(26,35,38,0.6)",
                       backdropFilter: "blur(8px)",
                       border: "1px solid rgba(255,255,255,0.1)",
                       borderRadius: "16px",

@@ -3,7 +3,7 @@
 .post-skeleton {
   --post-skel: rgba(255, 255, 255, 0.055);
   --post-skel-mid: rgba(255, 255, 255, 0.1);
-  --post-skel-shine: rgba(0, 212, 255, 0.08);
+  --post-skel-shine: rgba(18, 200, 234, 0.08);
   pointer-events: none;
   user-select: none;
 }
@@ -12,7 +12,7 @@ html[data-theme="light"] .post-skeleton,
 [data-theme="light"] .post-skeleton {
   --post-skel: rgba(0, 0, 0, 0.06);
   --post-skel-mid: rgba(0, 0, 0, 0.1);
-  --post-skel-shine: rgba(0, 212, 255, 0.12);
+  --post-skel-shine: rgba(18, 200, 234, 0.12);
 }
 
 .post-skeleton:hover {
@@ -119,7 +119,7 @@ html[data-theme="light"] .post-skeleton,
     100deg,
     var(--post-skel, rgba(0, 0, 0, 0.22)) 0%,
     var(--post-skel-mid, rgba(255, 255, 255, 0.06)) 42%,
-    var(--post-skel-shine, rgba(0, 212, 255, 0.07)) 50%,
+    var(--post-skel-shine, rgba(18, 200, 234, 0.07)) 50%,
     var(--post-skel-mid, rgba(255, 255, 255, 0.06)) 58%,
     var(--post-skel, rgba(0, 0, 0, 0.22)) 100%
   );

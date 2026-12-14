@@ -2,13 +2,42 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico?v=2" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="%PUBLIC_URL%/favicon-32.png?v=2" />
-    <link rel="icon" type="image/png" sizes="96x96" href="%PUBLIC_URL%/favicon-96.png?v=2" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico?v=3" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="%PUBLIC_URL%/favicon-32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="96x96" href="%PUBLIC_URL%/favicon-96.png?v=3" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
+    <script>
+      // iPhone and iPad: never zoom, on any page. Safari zooms in when a text
+      // box is tapped, unless maximum-scale is 1, and then stays zoomed while
+      // the visitor moves around the app. server.js serves / and /about with a
+      // zoomable viewport (for Android and desktop accessibility), so it is set
+      // again here. Safari ignores it for pinching, hence the gesture events.
+      (function () {
+        var nav = window.navigator;
+        var isIos =
+          /iPhone|iPad|iPod/i.test(nav.userAgent) ||
+          (nav.platform === "MacIntel" && nav.maxTouchPoints > 1);
+        if (!isIos) return;
+        document
+          .querySelector('meta[name="viewport"]')
+          .setAttribute(
+            "content",
+            "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+          );
+        ["gesturestart", "gesturechange", "gestureend"].forEach(function (type) {
+          document.addEventListener(
+            type,
+            function (event) {
+              event.preventDefault();
+            },
+            { passive: false }
+          );
+        });
+      })();
+    </script>
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#000000" />
 
@@ -70,26 +99,26 @@
          crossorigin="anonymous"></script>
 
     <!-- iOS Safari / Home Screen icons -->
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png?v=3" />
     <link
       rel="apple-touch-icon"
       sizes="180x180"
-      href="%PUBLIC_URL%/apple-touch-icon.png"
+      href="%PUBLIC_URL%/apple-touch-icon.png?v=3"
     />
     <link
       rel="apple-touch-icon"
       sizes="167x167"
-      href="%PUBLIC_URL%/logo167.png"
+      href="%PUBLIC_URL%/logo167.png?v=3"
     />
     <link
       rel="apple-touch-icon"
       sizes="152x152"
-      href="%PUBLIC_URL%/logo152.png"
+      href="%PUBLIC_URL%/logo152.png?v=3"
     />
     <link
       rel="apple-touch-icon"
       sizes="192x192"
-      href="%PUBLIC_URL%/logo192.png"
+      href="%PUBLIC_URL%/logo192.png?v=3"
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />

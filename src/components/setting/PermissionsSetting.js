@@ -9,6 +9,7 @@ import {
     watchPermission,
 } from '../../utils/mediaPermissions';
 import { showErrorToast, showSuccessToast } from '../../utils/toastUtils';
+import { SettingTip } from './settingUi';
 import './PermissionsSetting.css';
 
 // Settings → Permissions: what Connect may use in this browser, a way to ask
@@ -19,25 +20,25 @@ const PERMISSIONS = [
         id: 'microphone',
         icon: 'fa-microphone',
         title: 'Microphone',
-        purpose: 'Audio and video calls, voice messages, voice typing and live voice.',
+        purpose: 'Used for calls, voice messages and voice typing.',
     },
     {
         id: 'camera',
         icon: 'fa-video',
         title: 'Camera',
-        purpose: 'Video calls, photos and videos from the camera, face login.',
+        purpose: 'Used for video calls, taking photos and videos, face mode and face login.',
     },
     {
         id: 'notifications',
         icon: 'fa-bell',
         title: 'Notifications',
-        purpose: 'Incoming calls and new messages while Connect is in the background.',
+        purpose: 'Lets calls and new messages reach you while Connect is closed or in the background.',
     },
     {
         id: 'geolocation',
         icon: 'fa-location-arrow',
         title: 'Location',
-        purpose: 'Sharing your location in chats and nearby features.',
+        purpose: 'Used when you share where you are in a chat, and to find people and places near you.',
     },
 ];
 
@@ -152,16 +153,16 @@ const MicTest = ({ onProblem }) => {
                     </div>
                     <p className="perm-test-hint">Speak: the bar should move.</p>
                     {devices.length > 1 ? (
-                        <select className="form-select" value={deviceId} onChange={(e) => start(e.target.value)} aria-label="Microphone to use">
+                        <select className="set-input set-select" value={deviceId} onChange={(e) => start(e.target.value)} aria-label="Microphone to use">
                             {devices.map((d, i) => (
                                 <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Microphone ${i + 1}`}</option>
                             ))}
                         </select>
                     ) : null}
-                    <button type="button" className="btn btn-secondary" onClick={stop}>Stop test</button>
+                    <button type="button" className="set-btn" onClick={stop}>Stop test</button>
                 </>
             ) : (
-                <button type="button" className="btn btn-secondary" onClick={() => start('')}>Test microphone</button>
+                <button type="button" className="set-btn" onClick={() => start('')}>Test microphone</button>
             )}
         </div>
     );
@@ -201,10 +202,10 @@ const CameraTest = ({ onProblem }) => {
             {running ? (
                 <>
                     <video ref={videoRef} className="perm-camera-preview" autoPlay playsInline muted />
-                    <button type="button" className="btn btn-secondary" onClick={stop}>Stop test</button>
+                    <button type="button" className="set-btn" onClick={stop}>Stop test</button>
                 </>
             ) : (
-                <button type="button" className="btn btn-secondary" onClick={start}>Test camera</button>
+                <button type="button" className="set-btn" onClick={start}>Test camera</button>
             )}
         </div>
     );
@@ -287,13 +288,8 @@ const PermissionsSetting = () => {
     const insecure = typeof window !== 'undefined' && !window.isSecureContext;
 
     return (
-        <div className="profile-setting permissions-setting">
-            <div className="setting-field-container">
-                <h3>Permissions</h3>
-                <p className="setting-section-desc">
-                    What Connect may use in this browser. Allow what you need, test your microphone and camera, or see how to unblock one.
-                </p>
-
+        <div className="permissions-setting">
+            <div>
                 {insecure ? (
                     <div className="perm-banner bad">
                         This page is not on a secure (https) address, so the browser will not let Connect use the microphone, camera or notifications here.
@@ -316,12 +312,12 @@ const PermissionsSetting = () => {
                                     <div className="perm-text">
                                         <div className="perm-title">
                                             {p.title}
-                                            <span className={`perm-pill ${status.tone}`}>{status.label}</span>
+                                            <SettingTip id={`perm-${p.id}-tip`} label={p.title}>{p.purpose}</SettingTip>
                                         </div>
-                                        <div className="perm-purpose">{p.purpose}</div>
+                                        <div className={`perm-state ${status.tone}`}>{status.label}</div>
                                     </div>
                                     {canAsk && state !== 'unsupported' ? (
-                                        <button type="button" className="btn btn-primary perm-action" disabled={busy === p.id} onClick={() => allow(p.id)}>
+                                        <button type="button" className="set-btn primary perm-action" disabled={busy === p.id} onClick={() => allow(p.id)}>
                                             {busy === p.id ? 'Asking…' : 'Allow'}
                                         </button>
                                     ) : null}
@@ -344,7 +340,7 @@ const PermissionsSetting = () => {
                                             <p className="perm-note">Still blocked after that? Your computer's privacy settings may also block the browser:</p>
                                         ) : null}
                                         {SYSTEM_STEPS[p.id] ? <ul>{SYSTEM_STEPS[p.id].map((step) => <li key={step}>{step}</li>)}</ul> : null}
-                                        <button type="button" className="btn btn-secondary" onClick={() => window.location.reload()}>I changed it — reload</button>
+                                        <button type="button" className="set-btn" onClick={() => window.location.reload()}>I changed it — reload</button>
                                     </div>
                                 ) : null}
 

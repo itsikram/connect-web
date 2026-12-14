@@ -28,7 +28,7 @@
     width: 20px;
     height: 20px;
     border: 2px solid rgba(255, 255, 255, 0.1);
-    border-top-color: #29b1a9;
+    border-top-color: #06acce;
     border-radius: 50%;
     animation: spin 1s linear infinite;
 }
@@ -49,8 +49,8 @@
     padding: 20px 16px 16px;
     background: linear-gradient(
         135deg,
-        rgba(41, 177, 169, 0.1) 0%,
-        rgba(41, 177, 169, 0.05) 100%
+        rgba(6, 172, 206, 0.1) 0%,
+        rgba(6, 172, 206, 0.05) 100%
     );
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     flex-shrink: 0;
@@ -67,7 +67,7 @@
     height: 88px;
     border-radius: 50%;
     object-fit: cover;
-    border: 4px solid rgba(41, 177, 169, 0.3);
+    border: 4px solid rgba(6, 172, 206, 0.3);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
@@ -78,7 +78,7 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    border: 3px solid #1c1e21;
+    border: 3px solid #182125;
     background: #4caf50;
     animation: pulse 2s infinite;
 }
@@ -180,13 +180,13 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    background: rgba(41, 177, 169, 0.1);
-    color: #29b1a9;
+    background: rgba(6, 172, 206, 0.1);
+    color: #06acce;
 }
 
 .user-info-card-icon.location {
-    background: rgba(33, 150, 243, 0.1);
-    color: #2196f3;
+    background: rgba(6, 172, 206, 0.1);
+    color: #06acce;
     margin: 0;
 }
 
@@ -235,7 +235,7 @@
 .user-info-maps-btn {
     margin-top: 8px;
     padding: 8px 12px;
-    background: #2196f3;
+    background: #057a97;
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -253,7 +253,7 @@
     max-height: 280px;
     position: relative;
     overflow: hidden;
-    background: #1a1c20;
+    background: #172023;
 }
 
 .user-info-map .leaflet-container {
@@ -268,7 +268,7 @@
     gap: 10px;
     justify-content: flex-end;
     flex-shrink: 0;
-    background: #1c1e21;
+    background: #182125;
 }
 
 .user-info-action-btn {
@@ -282,7 +282,7 @@
 }
 
 .user-info-action-btn.primary {
-    background: linear-gradient(135deg, #29b1a9 0%, #1e8a84 100%);
+    background: linear-gradient(135deg, #06acce 0%, #057a97 100%);
     color: #fff;
 }
 

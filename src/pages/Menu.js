@@ -60,7 +60,7 @@ const SECTIONS = [
         short: "Connects",
         href: "/connects",
         icon: "fas fa-user-friends",
-        colors: ["#3B82F6", "#1D4ED8"],
+        colors: ["#06ACCE", "#075F78"],
         say: "Connects. Your friends and people you know.",
         sayBn: "কানেক্টস। আপনার বন্ধু আর পরিচিত মানুষ।",
       },

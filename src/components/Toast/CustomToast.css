@@ -114,7 +114,7 @@
   backdrop-filter: var(--lg-blur, none) !important;
   border-radius: var(--lg-radius-card, 12px) !important;
   box-shadow: var(--lg-highlight, 0 0 0 transparent), 0 10px 40px rgba(0, 0, 0, 0.16) !important;
-  border: 1px solid var(--lg-border, #e5e7eb) !important;
+  border: 1px solid var(--lg-border, #e2ebee) !important;
   padding: 16px 40px 16px 16px !important;
   position: relative !important;
   overflow: hidden !important;
@@ -155,7 +155,7 @@
 }
 
 .custom-toast--info {
-  border-left: 4px solid #3b82f6 !important;
+  border-left: 4px solid #0790b0 !important;
 }
 
 /* Content Layout */
@@ -195,8 +195,8 @@
 }
 
 .custom-toast--info .custom-toast__icon {
-  background: rgba(59, 130, 246, 0.1) !important;
-  color: #2563eb !important;
+  background: rgba(7, 144, 176, 0.1) !important;
+  color: #057a97 !important;
 }
 
 /* Body Layout */
@@ -213,7 +213,7 @@
   height: 40px !important;
   border-radius: 50% !important;
   overflow: hidden !important;
-  border: 2px solid #f1f5f9 !important;
+  border: 2px solid #f2f6f8 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
 }
 
@@ -391,7 +391,7 @@
 }
 
 .custom-toast__progress-bar--info {
-  color: #3b82f6 !important;
+  color: #0790b0 !important;
 }
 
 /* Progress bar animation */
@@ -573,11 +573,11 @@ html.standalone-pwa .Toastify__toast-container--top-left.custom-toast-container 
    dark app on a light OS still gets dark toasts. The surface itself comes
    from the --lg-* tokens above. */
 html[data-theme="dark"] .custom-toast {
-  color: #f9fafb !important;
+  color: #f9fbfb !important;
 }
 
 html[data-theme="dark"] .custom-toast__title {
-  color: #f9fafb !important;
+  color: #f9fbfb !important;
 }
 
 html[data-theme="dark"] .custom-toast__message {
@@ -597,7 +597,7 @@ html[data-theme="dark"] .custom-toast__close-btn {
 @media (hover: hover) and (pointer: fine) {
   html[data-theme="dark"] .custom-toast__close-btn:hover {
     background: rgba(55, 65, 81, 1) !important;
-    color: #f9fafb !important;
+    color: #f9fbfb !important;
   }
 }
 
@@ -610,11 +610,11 @@ html[data-theme="dark"] .custom-toast__close-btn {
   }
 
   html[data-theme="dark"] .custom-toast__close-btn {
-    background: rgba(58, 58, 60, 0.95) !important;
+    background: rgba(47, 64, 71, 0.95) !important;
   }
 
   html[data-theme="dark"] .custom-toast__close-btn:active {
-    background: rgba(72, 72, 74, 1) !important;
+    background: rgba(58, 79, 88, 1) !important;
   }
 }
 

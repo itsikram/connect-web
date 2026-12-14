@@ -1,11 +1,13 @@
 // Service Worker for Web Push Notifications and Offline Support
-const CACHE_NAME = "connect-app-v7";
-const STATIC_CACHE_NAME = "connect-static-v7";
+const CACHE_NAME = "connect-app-v8";
+const STATIC_CACHE_NAME = "connect-static-v8";
 // Profile pictures, post photos and story images from the image hosts. Kept
 // across app updates so the home page paints them at once, even offline.
 const IMAGE_CACHE_NAME = "connect-images-v1";
 const IMAGE_CACHE_MAX_ENTRIES = 500;
 const ASSET_MANIFEST_URL = "/asset-manifest.json";
+// Where the worker notes which version of the app it has stored.
+const STORED_VERSION_KEY = "/__stored-app-version";
 
 const CALL_ACTIONS = [
   { action: "accept_call", title: "Accept" },
@@ -176,6 +178,151 @@ async function respondWithCachedImage(event, request, kind) {
     } catch (_) {}
   }
   return fetch(request);
+}
+
+// Pages come from the network first, so a new version of the site shows up the
+// next time it is opened, also in the iPhone home-screen app. They used to come
+// from the cache first, which kept phones on an old version until this file
+// changed. The stored copy is for being offline or on a very slow connection.
+const PAGE_TIMEOUT_MS = 5000;
+// Files that say which version, or which server, is live.
+const ALWAYS_FRESH_PATHS = new Set([
+  "/app-config.json",
+  ASSET_MANIFEST_URL,
+  "/manifest.json",
+]);
+
+const offlineResponse = () =>
+  new Response("You are offline. Please check your internet connection.", {
+    status: 503,
+    statusText: "Service Unavailable",
+    headers: new Headers({ "Content-Type": "text/html; charset=utf-8" }),
+  });
+
+const storedShell = async () =>
+  (await caches.match("/index.html")) || (await caches.match("/"));
+
+async function respondWithPage(event, request) {
+  const network = fetch(request).then((response) => {
+    if (response.ok) event.waitUntil(refreshStoredApp().catch(() => {}));
+    return response;
+  });
+  // Do not let a lost race end as an unhandled rejection.
+  network.catch(() => {});
+  // Keeps the worker alive, so a slow page still updates the stored app.
+  event.waitUntil(network.catch(() => {}));
+
+  let timer = null;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(null), PAGE_TIMEOUT_MS);
+  });
+  try {
+    const response = await Promise.race([network, timeout]);
+    // The site answers unknown addresses with a page too; only a broken or
+    // restarting server (5xx) is worth replacing with the stored copy.
+    if (response && response.status < 500) return cleanResponse(response);
+    const shell = await storedShell();
+    if (shell) return cleanResponse(shell);
+    return cleanResponse(response || (await network));
+  } catch (_) {
+    const shell = await storedShell().catch(() => null);
+    return shell ? cleanResponse(shell) : offlineResponse();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchAndStoreFile(request) {
+  const response = await fetch(request);
+  if (response && response.status === 200) {
+    const copy = response.clone();
+    try {
+      const cache = await caches.open(STATIC_CACHE_NAME);
+      await cache.put(request, copy);
+    } catch (_) {}
+  }
+  return response;
+}
+
+// With an event, a newer copy is fetched in the background as well, once per
+// file while the worker runs.
+const refreshedFiles = new Set();
+async function respondWithStoredFile(request, event) {
+  const cached = await caches.match(request).catch(() => null);
+  if (cached) {
+    if (event && !refreshedFiles.has(request.url)) {
+      refreshedFiles.add(request.url);
+      event.waitUntil(fetchAndStoreFile(request).catch(() => {}));
+    }
+    return cached;
+  }
+  return fetchAndStoreFile(request).catch(offlineResponse);
+}
+
+async function respondWithFreshFile(request) {
+  try {
+    const response = await fetchAndStoreFile(request);
+    if (response.status < 500) return response;
+    return (await caches.match(request)) || response;
+  } catch (_) {
+    return (await caches.match(request)) || offlineResponse();
+  }
+}
+
+// Keeps the stored (offline) app on the live version. All files of the new
+// version are stored before the page that needs them replaces the old one, so
+// the stored app always opens.
+let refreshingStoredApp = null;
+function refreshStoredApp() {
+  if (!refreshingStoredApp) {
+    refreshingStoredApp = storeLiveApp().finally(() => {
+      refreshingStoredApp = null;
+    });
+  }
+  return refreshingStoredApp;
+}
+
+function bundleFiles(manifestText) {
+  if (!manifestText) return [];
+  return Object.values(JSON.parse(manifestText).files || {})
+    .filter((file) => typeof file === "string")
+    .map((file) => new URL(file, self.location.origin).pathname)
+    .filter((path) => path.startsWith("/static/") && !path.endsWith(".map"));
+}
+
+async function storeLiveApp() {
+  const response = await fetch(ASSET_MANIFEST_URL, { cache: "no-store" });
+  if (!response.ok) return;
+  const manifestText = await response.text();
+  const cache = await caches.open(STATIC_CACHE_NAME);
+  const stored = await cache.match(STORED_VERSION_KEY);
+  const storedText = stored ? await stored.text() : "";
+  if (storedText === manifestText) return;
+
+  const files = bundleFiles(manifestText);
+  for (const path of files) {
+    if (await cache.match(path)) continue;
+    const file = await fetch(path);
+    if (!file.ok) return; // mid-deploy: try again on the next page
+    await cache.put(path, file);
+  }
+  const pages = [];
+  for (const path of ["/", "/index.html"]) {
+    const page = await fetch(path, { cache: "no-store" });
+    if (!page.ok) return;
+    pages.push([path, await cleanResponse(page)]);
+  }
+  for (const [path, page] of pages) await cache.put(path, page);
+  await cache.put(STORED_VERSION_KEY, new Response(manifestText));
+
+  // A page that is still open on the previous version may need its files.
+  const keep = new Set([...files, ...bundleFiles(storedText)]);
+  for (const request of await cache.keys()) {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/static/") && !keep.has(pathname)) {
+      await cache.delete(request);
+    }
+  }
 }
 
 // Install event - cache critical resources
@@ -349,115 +496,27 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first strategy for static assets (HTML, CSS, JS, images, fonts)
-  const responsePromise = (async () => {
-      try {
-        // Try cache first
-        const cachedResponse = await caches.match(request);
-        if (cachedResponse) {
-          console.log("Service Worker: Serving from cache:", request.url);
-          return cachedResponse;
-        }
-
-        // If not in cache, fetch from network
-        try {
-          const networkResponse = await fetch(request);
-
-          // Cache successful responses (200 status)
-          if (networkResponse && networkResponse.status === 200) {
-            // Clone the response before caching
-            const responseToCache = networkResponse.clone();
-
-            // Determine which cache to use
-            const isStaticAsset =
-              url.pathname.match(
-                /\.(html|css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot)$/i,
-              ) ||
-              url.pathname === "/" ||
-              url.pathname === "/index.html";
-
-            const cacheToUse = isStaticAsset ? STATIC_CACHE_NAME : CACHE_NAME;
-
-            // Cache the response
-            caches
-              .open(cacheToUse)
-              .then((cache) => {
-                cache.put(request, responseToCache);
-                console.log("Service Worker: Cached resource:", request.url);
-              })
-              .catch((cacheError) => {
-                console.warn(
-                  "Service Worker: Failed to cache:",
-                  request.url,
-                  cacheError,
-                );
-              });
-          }
-
-          return networkResponse;
-        } catch (fetchError) {
-          console.log(
-            "Service Worker: Network fetch failed, trying cache:",
-            request.url,
-          );
-
-          // Network failed, try cache again (might have been cached by another request)
-          const cachedResponse = await caches.match(request);
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-
-          // If it's a navigation request (HTML page), return the cached index.html
-          if (request.mode === "navigate") {
-            const indexCache =
-              (await caches.match("/index.html")) || (await caches.match("/"));
-            if (indexCache) {
-              return indexCache;
-            }
-          }
-
-          // Return offline fallback
-          return new Response(
-            "You are offline. Please check your internet connection.",
-            {
-              status: 503,
-              statusText: "Service Unavailable",
-              headers: new Headers({
-                "Content-Type": "text/html; charset=utf-8",
-              }),
-            },
-          );
-        }
-      } catch (error) {
-        console.error("Service Worker: Fetch handler error:", error);
-        // Try to return cached index.html as last resort
-        try {
-          const indexCache =
-            (await caches.match("/index.html")) || (await caches.match("/"));
-          if (indexCache) {
-            return indexCache;
-          }
-        } catch (cacheError) {
-          console.error(
-            "Service Worker: Failed to get cached index:",
-            cacheError,
-          );
-        }
-
-        return new Response("Service Unavailable", {
-          status: 503,
-          statusText: "Service Unavailable",
-          headers: new Headers({
-            "Content-Type": "text/plain",
-          }),
-        });
-      }
-    })();
-
+  if (request.mode === "navigate") {
+    event.respondWith(respondWithPage(event, request));
+    return;
+  }
+  // Hashed bundles never change, so the stored copy is always right.
+  if (url.pathname.startsWith("/static/")) {
+    event.respondWith(respondWithStoredFile(request));
+    return;
+  }
+  if (ALWAYS_FRESH_PATHS.has(url.pathname)) {
+    event.respondWith(respondWithFreshFile(request));
+    return;
+  }
+  // Logos, icons and other files that keep their name when they change: show
+  // the stored copy now and store the newest one for next time. The face
+  // models are several MB and do not change.
   event.respondWith(
-    request.mode === "navigate"
-      ? responsePromise.then(cleanResponse)
-      : responsePromise,
+    respondWithStoredFile(
+      request,
+      url.pathname.startsWith("/models/") ? null : event,
+    ),
   );
 });
 
@@ -486,7 +545,12 @@ self.addEventListener("push", (event) => {
   const options = {
     body: data.body || "You have a new notification",
     icon: data.icon || payloadData.callerProfilePic || "/apple-touch-icon.png",
-    badge: data.badge || "/apple-touch-icon.png",
+    // Status bars draw the badge from its shape only, so a full-colour icon
+    // would show as a blank square.
+    badge:
+      data.badge && data.badge !== "/apple-touch-icon.png"
+        ? data.badge
+        : "/notification-badge.png",
     image: data.image,
     tag:
       data.tag ||

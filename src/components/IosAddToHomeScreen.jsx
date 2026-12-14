@@ -149,6 +149,11 @@ const IosAddToHomeScreen = () => {
               Install Profile
             </button>
             <p className="ios-a2hs-note">
+              Connect updates itself, so you only install it once. Already have
+              an older Connect profile? Install this one, then remove the old one
+              in the same Settings page.
+            </p>
+            <p className="ios-a2hs-note">
               Or use Safari Share → <b>Add to Home Screen</b> instead.
             </p>
             <button

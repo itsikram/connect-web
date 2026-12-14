@@ -24,7 +24,7 @@
 .spinner-ring {
   position: absolute;
   border: 3px solid transparent;
-  border-top: 3px solid #00D4FF;
+  border-top: 3px solid #12C8EA;
   border-radius: 50%;
   animation: modernSpin 1.5s linear infinite;
 }
@@ -33,25 +33,25 @@
   width: 60px;
   height: 60px;
   animation-delay: 0s;
-  border-top-color: #00D4FF;
+  border-top-color: #12C8EA;
 }
 
 .spinner-ring:nth-child(2) {
   width: 40px;
   height: 40px;
   animation-delay: -0.5s;
-  border-top-color: #33E0FF;
+  border-top-color: #58D8F0;
 }
 
 .spinner-ring:nth-child(3) {
   width: 20px;
   height: 20px;
   animation-delay: -1s;
-  border-top-color: #0099CC;
+  border-top-color: #0790B0;
 }
 
 .loader-text {
-  color: #E4E6EA;
+  color: #E0EAEE;
   font-size: 16px;
   font-weight: 500;
   text-align: center;
@@ -123,7 +123,7 @@
 }
 
 .loader-text {
-  color: #E4E6EA;
+  color: #E0EAEE;
 }
 
 /* Responsive adjustments */

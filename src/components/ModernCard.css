@@ -1,6 +1,6 @@
 .modern-card {
-  background: linear-gradient(135deg, #1E1F20 0%, #242526 100%);
-  border: 1px solid #2F3031;
+  background: linear-gradient(135deg, #192225 0%, #1e282c 100%);
+  border: 1px solid #26343A;
   border-radius: 16px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(20px);
@@ -16,7 +16,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(0, 212, 255, 0.3) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(18, 200, 234, 0.3) 50%, transparent 100%);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -45,18 +45,18 @@
 
 .card-variant-elevated {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  border: 1px solid #3A3B3C;
+  border: 1px solid #2F4047;
 }
 
 .card-variant-outlined {
   background: transparent;
-  border: 2px solid #2F3031;
+  border: 2px solid #26343A;
   box-shadow: none;
 }
 
 .card-variant-glass {
-  background: rgba(30, 31, 32, 0.8);
-  border: 1px solid rgba(47, 48, 49, 0.5);
+  background: rgba(25, 34, 37, 0.8);
+  border: 1px solid rgba(38, 52, 58, 0.5);
   backdrop-filter: blur(40px);
 }
 
@@ -75,13 +75,13 @@
 }
 
 .card-hover.card-variant-outlined:hover {
-  border-color: #00D4FF;
-  box-shadow: 0 4px 20px rgba(0, 212, 255, 0.2);
+  border-color: #12C8EA;
+  box-shadow: 0 4px 20px rgba(18, 200, 234, 0.2);
 }
 
 .card-hover.card-variant-glass:hover {
-  background: rgba(30, 31, 32, 0.9);
-  border-color: rgba(0, 212, 255, 0.3);
+  background: rgba(25, 34, 37, 0.9);
+  border-color: rgba(18, 200, 234, 0.3);
 }
 
 /* Clickable card */
@@ -95,8 +95,8 @@
 
 .card-clickable:focus {
   outline: none;
-  border-color: #00D4FF;
-  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.2);
+  border-color: #12C8EA;
+  box-shadow: 0 0 0 3px rgba(18, 200, 234, 0.2);
 }
 
 /* Responsive adjustments */
@@ -142,22 +142,22 @@
 .modern-card h4,
 .modern-card h5,
 .modern-card h6 {
-  color: #E4E6EA;
+  color: #E0EAEE;
   margin-top: 0;
 }
 
 .modern-card p {
-  color: #B0B3B8;
+  color: #A8B9C0;
   line-height: 1.6;
 }
 
 .modern-card a {
-  color: #00D4FF;
+  color: #12C8EA;
   text-decoration: none;
   transition: color 0.3s ease;
 }
 
 .modern-card a:hover {
-  color: #33E0FF;
+  color: #58D8F0;
   text-decoration: underline;
 }

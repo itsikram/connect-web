@@ -7,20 +7,20 @@
 
 .feed-boost-card {
   position: relative;
-  background: var(--post-bg, rgba(22, 24, 28, 0.96));
+  background: var(--post-bg, rgba(20, 27, 30, 0.96));
   border: 1px solid var(--post-border, rgba(255, 255, 255, 0.08));
   border-radius: 16px;
   padding: 16px 16px 14px;
-  color: var(--post-text, #f2f4f7);
+  color: var(--post-text, #f2f6f7);
   box-shadow: 0 6px 24px rgba(0, 0, 0, var(--post-shadow, 0.22));
 }
 
 .feed-boost-card--prompt {
-  background: var(--feed-prompt-bg, linear-gradient(180deg, rgba(0, 40, 54, 0.96), rgba(22, 24, 28, 0.96)));
+  background: var(--feed-prompt-bg, linear-gradient(180deg, rgba(0, 40, 54, 0.96), rgba(20, 27, 30, 0.96)));
 }
 
 .feed-boost-card--recap {
-  background: var(--feed-recap-bg, linear-gradient(180deg, rgba(32, 24, 8, 0.96), rgba(22, 24, 28, 0.96)));
+  background: var(--feed-recap-bg, linear-gradient(180deg, rgba(32, 24, 8, 0.96), rgba(20, 27, 30, 0.96)));
 }
 
 .feed-boost-card h3 {
@@ -35,7 +35,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--post-accent, #7ce7ff);
+  color: var(--post-accent, #9be6f6);
 }
 
 .feed-boost-bn,
@@ -60,7 +60,7 @@
   justify-content: center;
   padding: 8px 14px;
   border-radius: 999px;
-  background: var(--post-accent, #00d4ff);
+  background: var(--post-accent, #12c8ea);
   color: var(--post-cta-text, #04222a);
   font-weight: 700;
   font-size: 13px;
@@ -85,7 +85,7 @@
   border-radius: 999px;
   background: var(--post-hover, rgba(255, 255, 255, 0.06));
   border: 1px solid var(--post-border, rgba(255, 255, 255, 0.08));
-  color: var(--post-text, #f2f4f7);
+  color: var(--post-text, #f2f6f7);
   font-size: 13px;
   font-weight: 600;
 }
@@ -107,7 +107,7 @@
   align-items: center;
   gap: 6px;
   text-decoration: none;
-  color: var(--post-text, #f2f4f7);
+  color: var(--post-text, #f2f6f7);
   padding: 8px 4px;
   border-radius: 12px;
 }
@@ -120,7 +120,7 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: var(--post-bg-elevated, #3a3b3c) center / cover no-repeat;
+  background: var(--post-bg-elevated, #2f4047) center / cover no-repeat;
 }
 
 .feed-boost-person-name {
@@ -131,7 +131,7 @@
 }
 
 .feed-boost-link {
-  color: var(--post-accent, #7ce7ff);
+  color: var(--post-accent, #9be6f6);
   font-size: 13px;
   font-weight: 600;
 }
@@ -156,8 +156,8 @@
   flex-shrink: 0;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--post-accent-soft, rgba(0, 212, 255, 0.14));
-  color: var(--post-accent, #7ce7ff);
+  background: var(--post-accent-soft, rgba(18, 200, 234, 0.14));
+  color: var(--post-accent, #9be6f6);
   font-size: 12px;
   font-weight: 700;
 }

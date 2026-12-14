@@ -8,14 +8,14 @@ const PLATFORM_NAV_ITEMS = [
     label: "Camera",
     to: "/camera",
     icon: "fa-camera",
-    accent: "#3B82F6",
+    accent: "var(--lg-accent-text, #12c8ea)",
   },
   {
     id: "connects",
     label: "Find Connects",
     to: "/connects/",
     icon: "fa-user-plus",
-    accent: "#1877f2",
+    accent: "var(--lg-accent-text, #12c8ea)",
   },
   {
     id: "watch",
@@ -104,7 +104,7 @@ export const SIDEBAR_MENU_ITEMS = [
     label: "All Apps",
     to: "/menu/",
     icon: "fa-th-large",
-    accent: "#29B1A9",
+    accent: "var(--lg-accent-text, #12c8ea)",
   },
   ...COMING_SOON_ITEMS,
 ];

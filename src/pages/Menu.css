@@ -2,15 +2,15 @@
    one colour per tile, and large rows for account actions. */
 
 .menu-page {
-  --menu-text: #e8eaed;
+  --menu-text: #e5edf0;
   --menu-muted: #a8adb4;
   --menu-section: #c4c8ce;
   /* Tiles are repeated items: Liquid Glass "lite" tint, no blur. */
   --menu-card: var(--lg-surface-lite, rgba(255, 255, 255, 0.045));
   --menu-card-hover: var(--lg-surface-strong, rgba(255, 255, 255, 0.085));
   --menu-card-border: var(--lg-border, rgba(255, 255, 255, 0.08));
-  --menu-badge-ring: #141516;
-  --menu-accent: #00d4ff;
+  --menu-badge-ring: #111719;
+  --menu-accent: #12c8ea;
   padding: 10px max(14px, env(safe-area-inset-left, 0px)) 28px
     max(14px, env(safe-area-inset-right, 0px));
   color: var(--menu-text);
@@ -23,9 +23,9 @@ html[data-theme="light"] .menu-page {
   --menu-section: #374151;
   --menu-card: var(--lg-surface-lite, #ffffff);
   --menu-card-hover: #ffffff;
-  --menu-card-border: var(--lg-border, #e5e7eb);
+  --menu-card-border: var(--lg-border, #e2ebee);
   --menu-badge-ring: #ffffff;
-  --menu-accent: #0091c2;
+  --menu-accent: #057a97;
   min-height: calc(100dvh - var(--site-header-height, 64px));
 }
 
@@ -81,7 +81,7 @@ html[data-theme="light"] .menu-page {
   height: 58px;
   border-radius: 50%;
   overflow: hidden;
-  background: #2a2b2c;
+  background: #222f34;
   box-shadow: 0 0 0 3px var(--menu-accent);
 }
 
@@ -135,8 +135,8 @@ html[data-theme="light"] .menu-page {
   border-radius: 22px;
   text-align: left;
   color: #fff;
-  background: linear-gradient(135deg, #0ea5e9 0%, #4f46e5 100%);
-  box-shadow: 0 12px 28px -10px rgba(14, 165, 233, 0.55);
+  background: linear-gradient(135deg, #0790b0 0%, #075f78 100%);
+  box-shadow: 0 12px 28px -10px rgba(6, 172, 206, 0.55);
   cursor: pointer;
   transition: transform 150ms ease, filter 150ms ease;
 }
@@ -158,7 +158,7 @@ html[data-theme="light"] .menu-page {
   height: 58px;
   border-radius: 50%;
   background: #fff;
-  color: #4f46e5;
+  color: #057a97;
   font-size: 25px;
 }
 
@@ -211,13 +211,13 @@ html[data-theme="light"] .menu-page {
   margin-top: 12px;
   padding: 14px 10px 14px 14px;
   border-radius: 18px;
-  background: rgba(0, 212, 255, 0.08);
-  border: 1px solid rgba(0, 212, 255, 0.28);
+  background: rgba(18, 200, 234, 0.08);
+  border: 1px solid rgba(18, 200, 234, 0.28);
 }
 
 html[data-theme="light"] .menu-voice-help {
-  background: #ecfbff;
-  border-color: #a5e9fa;
+  background: #e9f9fd;
+  border-color: #9be6f6;
 }
 
 .menu-voice-help-icon {
@@ -227,7 +227,7 @@ html[data-theme="light"] .menu-voice-help {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(0, 212, 255, 0.18);
+  background: rgba(18, 200, 234, 0.18);
   color: var(--menu-accent);
   font-size: 17px;
 }
@@ -445,7 +445,7 @@ html[data-theme="light"] .menu-row {
   height: 44px;
   border-radius: 14px;
   font-size: 19px;
-  background: rgba(0, 212, 255, 0.14);
+  background: rgba(18, 200, 234, 0.14);
   color: var(--menu-accent);
 }
 

@@ -1358,7 +1358,7 @@ const Post = React.memo(
                         : "1px solid #ddd",
                     borderRadius: "8px",
                     cursor: "pointer",
-                    // backgroundColor: selectedAudience === 1 ? '#e7f3ff' : '#fff'
+                    // backgroundColor: selectedAudience === 1 ? '#e9f9fd' : '#fff'
                   }}
                 >
                   <div
@@ -1408,7 +1408,7 @@ const Post = React.memo(
                         : "1px solid #ddd",
                     borderRadius: "8px",
                     cursor: "pointer",
-                    // backgroundColor: selectedAudience === 2 ? "#e7f3ff" : "#fff",
+                    // backgroundColor: selectedAudience === 2 ? "#e9f9fd" : "#fff",
                   }}
                 >
                   <div
@@ -1458,7 +1458,7 @@ const Post = React.memo(
                         : "1px solid #ddd",
                     borderRadius: "8px",
                     cursor: "pointer",
-                    // backgroundColor: selectedAudience === 3 ? "#e7f3ff" : "#fff",
+                    // backgroundColor: selectedAudience === 3 ? "#e9f9fd" : "#fff",
                   }}
                 >
                   <div

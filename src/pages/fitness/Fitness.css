@@ -1,15 +1,15 @@
 /* Fitness — web port of the Expo fitness screens. Tokens mirror expo theme/colors.ts. */
 
 .fit-root {
-  --fit-bg: #0a0a0b;
-  --fit-surface: #1e1f20;
-  --fit-surface-2: #242526;
-  --fit-text: #e4e6ea;
-  --fit-text-2: #b0b3b8;
-  --fit-text-3: #8e8e93;
-  --fit-border: #2f3031;
-  --fit-border-2: #3a3b3c;
-  --fit-primary: #00d4ff;
+  --fit-bg: #080b0d;
+  --fit-surface: #192225;
+  --fit-surface-2: #1e282c;
+  --fit-text: #e0eaee;
+  --fit-text-2: #a8b9c0;
+  --fit-text-3: #83969e;
+  --fit-border: #26343a;
+  --fit-border-2: #2f4047;
+  --fit-primary: #12c8ea;
   --fit-on-primary: #001014;
   --fit-success: #00c851;
   --fit-warning: #ff8800;
@@ -37,12 +37,12 @@
 html[data-theme="light"] .fit-root {
   --fit-bg: #ffffff;
   --fit-surface: #ffffff;
-  --fit-surface-2: #f8f9fa;
-  --fit-text: #1a1a1a;
+  --fit-surface-2: #f7fafb;
+  --fit-text: #151c1f;
   --fit-text-2: #5f6368;
   --fit-text-3: #80868b;
-  --fit-border: #e8eaed;
-  --fit-border-2: #dadce0;
+  --fit-border: #e5edf0;
+  --fit-border-2: #d8dfe2;
   --fit-backdrop: rgba(0, 0, 0, 0.35);
   --fit-protein: #2a78d6;
   --fit-carbs: #eb6834;

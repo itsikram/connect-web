@@ -135,14 +135,14 @@ export function getNotificationLink(notification) {
 const TYPE_META = {
     postComment: { label: 'Comment', icon: 'fas fa-comment', color: '#45BD62' },
     storyComment: { label: 'Story comment', icon: 'fas fa-comment', color: '#45BD62' },
-    commentReact: { label: 'Reaction', icon: 'fas fa-thumbs-up', color: '#2078F4' },
+    commentReact: { label: 'Reaction', icon: 'fas fa-thumbs-up', color: '#0790B0' },
     postCommentReply: { label: 'Reply', icon: 'fas fa-reply', color: '#45BD62' },
     commentReply: { label: 'Reply', icon: 'fas fa-reply', color: '#45BD62' },
-    postReact: { label: 'Reaction', icon: 'fas fa-thumbs-up', color: '#2078F4' },
+    postReact: { label: 'Reaction', icon: 'fas fa-thumbs-up', color: '#0790B0' },
     storyReact: { label: 'Story reaction', icon: 'fas fa-heart', color: '#F33E58' },
-    connectReq: { label: 'Connect request', icon: 'fas fa-user-plus', color: '#2078F4' },
-    connectReqAccept: { label: 'Connect', icon: 'fas fa-user-check', color: '#2078F4' },
-    message: { label: 'Message', icon: 'fas fa-comment-alt', color: '#2078F4' },
+    connectReq: { label: 'Connect request', icon: 'fas fa-user-plus', color: '#0790B0' },
+    connectReqAccept: { label: 'Connect', icon: 'fas fa-user-check', color: '#0790B0' },
+    message: { label: 'Message', icon: 'fas fa-comment-alt', color: '#0790B0' },
     general: { label: 'Update', icon: 'fas fa-bell', color: '#F7B928' },
     test: { label: 'Update', icon: 'fas fa-bell', color: '#F7B928' },
     ludo_invite: { label: 'Ludo Invite', icon: 'fas fa-dice', color: '#8B5CF6' },
@@ -150,7 +150,7 @@ const TYPE_META = {
 };
 
 const REACT_ICONS = {
-    like: { icon: 'fas fa-thumbs-up', color: '#2078F4' },
+    like: { icon: 'fas fa-thumbs-up', color: '#0790B0' },
     love: { icon: 'fas fa-heart', color: '#F33E58' },
     haha: { icon: 'fas fa-laugh', color: '#F7B928' },
     wow: { icon: 'fas fa-surprise', color: '#F7B928' },

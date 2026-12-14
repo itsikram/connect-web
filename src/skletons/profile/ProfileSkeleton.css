@@ -5,7 +5,7 @@
 .profile-skeleton .ps-block {
   position: relative;
   overflow: hidden;
-  background-color: #3a3b3c;
+  background-color: #2f4047;
 }
 
 .profile-skeleton .ps-block::after {
@@ -29,7 +29,7 @@
 }
 
 .profile-skeleton-header {
-  background-color: #242526;
+  background-color: #1e282c;
   margin-bottom: 15px;
   padding-bottom: 10px;
 }
@@ -49,7 +49,7 @@
   align-items: center;
   gap: 20px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #3b3c3c;
+  border-bottom: 1px solid #304147;
 }
 
 .profile-skeleton .ps-avatar {
@@ -57,8 +57,8 @@
   width: 170px;
   height: 170px;
   border-radius: 50%;
-  border: 4px solid #242526;
-  background-color: #4a4b4c;
+  border: 4px solid #1e282c;
+  background-color: #3c525a;
 }
 
 .profile-skeleton .ps-details {
@@ -136,7 +136,7 @@
 }
 
 .profile-skeleton .ps-card {
-  background-color: #242526;
+  background-color: #1e282c;
   border-radius: 10px;
   padding: 16px;
   margin-bottom: 15px;

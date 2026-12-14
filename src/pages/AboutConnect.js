@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import BrandLogo from '../partials/header/BrandLogo';
 import '../components/LandingPage.css';
 
 // Public "About Connect" page. Title/description/canonical for /about come
@@ -65,7 +66,7 @@ const AboutConnect = () => {
       <div className="landing-inner">
         <nav className="landing-nav" aria-label="Main">
           <Link to="/" className="landing-brand">
-            <img src="/logo-72.webp" alt="" width="36" height="36" />
+            <BrandLogo idBase="about" />
             Connect BD
           </Link>
           <div className="landing-nav-links">

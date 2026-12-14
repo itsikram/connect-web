@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getServerAddress } from '../utils/offlineUtils';
 import config from '../config/config.json';
+import BrandLogo from '../partials/header/BrandLogo';
 import '../components/LandingPage.css';
 
 // Logged-out / search-engine view of /:username. Shows only the fields the
@@ -139,7 +140,7 @@ const PublicProfile = () => {
       <div className="landing-inner">
         <nav className="landing-nav" aria-label="Main">
           <Link to="/" className="landing-brand">
-            <img src="/logo-72.webp" alt="" width="36" height="36" />
+            <BrandLogo idBase="profile" />
             Connect BD
           </Link>
           <div className="landing-nav-links">

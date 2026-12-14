@@ -377,7 +377,7 @@ let SignUP = () => {
                             style={{
                                 width: '100%',
                                 height: '50px',
-                                border: '1px solid #29B1A9',
+                                border: '1px solid #06ACCE',
                                 borderRadius: '10px',
                                 backgroundColor: '#fff',
                                 color: '#333',

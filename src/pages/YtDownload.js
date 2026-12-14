@@ -1096,7 +1096,7 @@ const YtDownload = () => {
                     <label className="form-check-label" htmlFor="post-as-watch">
                       <i
                         className="fas fa-video"
-                        style={{ marginRight: "8px", color: "#3B82F6" }}
+                        style={{ marginRight: "8px", color: "#0790B0" }}
                       ></i>
                       Post as Watch
                     </label>

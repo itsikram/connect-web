@@ -737,9 +737,12 @@ const renderProfileHtml = (p) => {
   const avatar = p.profilePic
     ? cloudinarySized(p.profilePic, AVATAR_TRANSFORM)
     : DEFAULT_PROFILE_PIC;
+  const logo =
+    readBuildText(path.join(PRERENDER_DIR, "logo.html")) ||
+    '<img src="/logo-72.webp" alt="" width="36" height="36">';
   const body =
     `<div class="landing-page"><div class="landing-inner">` +
-    `<nav class="landing-nav" aria-label="Main"><a class="landing-brand" href="/"><img src="/logo-72.webp" alt="" width="36" height="36">Connect BD</a>` +
+    `<nav class="landing-nav" aria-label="Main"><a class="landing-brand" href="/">${logo}Connect BD</a>` +
     `<div class="landing-nav-links"><a href="/login">Log In</a><a class="landing-nav-cta" href="/signup">Sign Up</a></div></nav>` +
     `<main><article class="public-profile-card">` +
     `<div class="public-profile-cover"${

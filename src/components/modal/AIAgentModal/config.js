@@ -39,15 +39,15 @@ export const AIAgentConfig = {
   UI: {
     // Colors
     COLORS: {
-      PRIMARY_GRADIENT_START: "#00d4ff",
-      PRIMARY_GRADIENT_END: "#0099cc",
-      SECONDARY_GRADIENT_START: "#33e0ff",
-      SECONDARY_GRADIENT_END: "#00d4ff",
-      TEXT_PRIMARY: "#e4e6eb",
-      TEXT_SECONDARY: "#b0b3b8",
+      PRIMARY_GRADIENT_START: "#12c8ea",
+      PRIMARY_GRADIENT_END: "#0790b0",
+      SECONDARY_GRADIENT_START: "#58d8f0",
+      SECONDARY_GRADIENT_END: "#12c8ea",
+      TEXT_PRIMARY: "#e1eaee",
+      TEXT_SECONDARY: "#a8b9c0",
       BORDER: "rgba(255, 255, 255, 0.08)",
-      BACKGROUND: "#1c1e21",
-      BACKGROUND_SECONDARY: "#161718",
+      BACKGROUND: "#182125",
+      BACKGROUND_SECONDARY: "#12191c",
     },
 
     // Sizes
