@@ -1,66 +1,101 @@
-import React, { useMemo } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import './Settings.css';
 
 const SETTINGS_NAV = [
-    { to: '/settings', end: true, label: 'Profile', icon: 'fa-user' },
-    { to: '/settings/privacy', label: 'Privacy', icon: 'fa-shield-alt' },
-    { to: '/settings/notification', label: 'Notifications', icon: 'fa-bell' },
-    { to: '/settings/permissions', label: 'Permissions', icon: 'fa-key' },
-    { to: '/settings/expressions', label: 'Expression test', icon: 'fa-smile' },
-    { to: '/settings/account', label: 'Account', icon: 'fa-id-card' },
-    { to: '/settings/preference', label: 'Preferences', icon: 'fa-sliders-h' },
-    { to: '/settings/message', label: 'Messaging', icon: 'fa-comments' },
-    { to: '/settings/sound', label: 'Sounds', icon: 'fa-volume-up' },
-    { to: '/settings/storage', label: 'Storage', icon: 'fa-cloud' },
-    { to: '/settings/cache', label: 'Cache', icon: 'fa-database' },
+    { to: '/settings/profile', label: 'Profile', hint: 'Name, username, work', icon: 'fa-user' },
+    { to: '/settings/account', label: 'Account', hint: 'Email, password, locks', icon: 'fa-lock' },
+    { to: '/settings/privacy', label: 'Privacy', hint: 'Who sees what', icon: 'fa-shield-alt' },
+    { to: '/settings/notification', label: 'Notifications', hint: 'Alerts and emails', icon: 'fa-bell' },
+    { to: '/settings/message', label: 'Chats', hint: 'Typing, face mode, background', icon: 'fa-comments' },
+    { to: '/settings/preference', label: 'Display and sound', hint: 'Theme, language, ringtone', icon: 'fa-sliders-h' },
+    { to: '/settings/permissions', label: 'Permissions', hint: 'Microphone, camera, location', icon: 'fa-key' },
+    { to: '/settings/storage', label: 'Storage', hint: 'Google Drive, temporary files', icon: 'fa-hdd' },
 ];
 
-const Settings = () => {
-    const location = useLocation();
+// Pages opened from inside a section.
+const SUB_PAGES = [
+    { to: '/settings/expressions', label: 'Try face mode', parent: '/settings/message' },
+];
 
-    const activeLabel = useMemo(() => {
-        const match = SETTINGS_NAV.find((item) => {
-            if (item.end) return location.pathname === '/settings' || location.pathname === '/settings/';
-            return location.pathname.startsWith(item.to);
-        });
-        return match?.label || 'Settings';
-    }, [location.pathname]);
+// Same width as the phone layout in Settings.css.
+const PHONE_QUERY = '(max-width: 991px)';
+
+const useIsPhone = () => {
+    const [isPhone, setIsPhone] = useState(() => Boolean(window.matchMedia?.(PHONE_QUERY)?.matches));
+    useEffect(() => {
+        const query = window.matchMedia?.(PHONE_QUERY);
+        if (!query?.addEventListener) return undefined;
+        const onChange = (event) => setIsPhone(event.matches);
+        query.addEventListener('change', onChange);
+        return () => query.removeEventListener('change', onChange);
+    }, []);
+    return isPhone;
+};
+
+// Wide screens show the list and the open section side by side. Phones show
+// the list first, then one section at a time.
+const Settings = () => {
+    const { pathname } = useLocation();
+    const isPhone = useIsPhone();
+    const path = pathname.replace(/\/+$/, '');
+    const isHome = path === '/settings';
+    const subPage = SUB_PAGES.find((item) => item.to === path);
+    const activeTo = isHome ? SETTINGS_NAV[0].to : subPage?.parent || path;
+    const section = subPage || SETTINGS_NAV.find((item) => item.to === activeTo) || SETTINGS_NAV[0];
+
+    // A new section starts at its top, not where the last one was scrolled to.
+    useEffect(() => {
+        window.scrollTo?.(0, 0);
+    }, [path]);
+
+    const showList = !isPhone || isHome;
+    const showSection = !isPhone || !isHome;
 
     return (
         <div className="setting-page">
             <div className="settings-shell">
                 <header className="settings-header">
-                    <h1>Settings</h1>
-                    <p>Manage your profile, privacy, notifications, and app preferences.</p>
+                    <h1>{isPhone && !isHome ? section.label : 'Settings'}</h1>
+                    {/* The app header already has a back arrow. */}
+                    {isPhone && !isHome ? <Link className="settings-all" to="/settings">All settings</Link> : null}
                 </header>
 
                 <div className="settings-layout">
-                    <nav className="settings-nav-panel" aria-label="Settings sections">
-                        <ul className="setting-groups">
-                            {SETTINGS_NAV.map((item) => (
-                                <li key={item.to} className="setting-groups-item">
-                                    <NavLink
-                                        to={item.to}
-                                        end={Boolean(item.end)}
-                                        className={({ isActive }) => (isActive ? 'active' : undefined)}
-                                    >
-                                        <span className="setting-nav-icon" aria-hidden="true">
-                                            <i className={`fas ${item.icon}`}></i>
-                                        </span>
-                                        <span className="setting-nav-label">{item.label}</span>
-                                        <span className="setting-nav-chevron" aria-hidden="true">
-                                            <i className="fa fa-chevron-right"></i>
-                                        </span>
-                                    </NavLink>
-                                </li>
-                            ))}
-                        </ul>
-                    </nav>
+                    {showList ? (
+                        <nav className="settings-nav" aria-label="Settings sections">
+                            <ul>
+                                {SETTINGS_NAV.map((item) => {
+                                    const isActive = !isPhone && item.to === activeTo;
+                                    return (
+                                        <li key={item.to}>
+                                            <Link
+                                                to={item.to}
+                                                className={isActive ? 'active' : undefined}
+                                                aria-current={isActive ? 'page' : undefined}
+                                            >
+                                                <span className="settings-nav-icon" aria-hidden="true">
+                                                    <i className={`fas ${item.icon}`}></i>
+                                                </span>
+                                                <span className="settings-nav-text">
+                                                    {item.label}
+                                                    <small>{item.hint}</small>
+                                                </span>
+                                                <i className="fas fa-chevron-right settings-nav-chevron" aria-hidden="true"></i>
+                                            </Link>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </nav>
+                    ) : null}
 
-                    <main className="settings-content-panel" aria-label={activeLabel}>
-                        <Outlet />
-                    </main>
+                    {showSection ? (
+                        <main className="settings-content" aria-label={section.label}>
+                            {!isPhone ? <h2 className="settings-section-title">{section.label}</h2> : null}
+                            <Outlet />
+                        </main>
+                    ) : null}
                 </div>
             </div>
         </div>

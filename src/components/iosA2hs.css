@@ -66,7 +66,7 @@ html.ios-a2hs-scroll-locked {
   margin-left: auto;
   flex-shrink: 0;
   border: none;
-  background: #29b1a9;
+  background: #057a97;
   color: #fff;
   font-weight: 600;
   font-size: 13px;
@@ -153,7 +153,7 @@ html.ios-a2hs-scroll-locked {
 .ios-a2hs-share-icon {
   display: inline-block;
   vertical-align: -3px;
-  color: #007aff;
+  color: #0790b0;
 }
 
 .ios-a2hs-note {
@@ -167,7 +167,7 @@ html.ios-a2hs-scroll-locked {
   margin-top: 16px;
   width: 100%;
   border: none;
-  background: #29b1a9;
+  background: #057a97;
   color: #fff;
   padding: 12px 16px;
   border-radius: 12px;

@@ -89,7 +89,7 @@ const ExpressionTestSetting = () => {
         const offsetX = (width - frame.width * scale) / 2;
         const offsetY = (height - frame.height * scale) / 2;
         const reliable = frame.inspect?.reliable !== false;
-        ctx.fillStyle = reliable ? 'rgba(0, 212, 255, 0.9)' : 'rgba(248, 113, 113, 0.9)';
+        ctx.fillStyle = reliable ? 'rgba(18, 200, 234, 0.9)' : 'rgba(248, 113, 113, 0.9)';
         for (const index of OVERLAY_POINTS) {
             const point = points[index];
             if (!point) continue;
@@ -221,11 +221,10 @@ const ExpressionTestSetting = () => {
             : null;
 
     return (
-        <div className="profile-setting expression-test-setting">
-            <div className="setting-field-container">
-                <h3>Expression test</h3>
-                <p className="setting-section-desc">
-                    Check the real-time expression detection your friends see in chats. It runs on this device only; nothing is sent from this page.
+        <div className="expression-test-setting">
+            <div>
+                <p className="set-intro">
+                    See what a friend would see when face mode is on. Nothing leaves this device.
                 </p>
 
                 <div className="expr-layout">
@@ -246,9 +245,9 @@ const ExpressionTestSetting = () => {
 
                         <div className="expr-actions">
                             {phase === 'running' || phase === 'starting' ? (
-                                <button type="button" className="btn btn-secondary" onClick={stop}>Stop test</button>
+                                <button type="button" className="set-btn" onClick={stop}>Stop test</button>
                             ) : (
-                                <button type="button" className="btn btn-primary" onClick={start} disabled={callBusy}>
+                                <button type="button" className="set-btn primary" onClick={start} disabled={callBusy}>
                                     Start test
                                 </button>
                             )}
@@ -259,14 +258,6 @@ const ExpressionTestSetting = () => {
                                 <strong>{problem.title}.</strong> {problem.message}
                             </div>
                         ) : null}
-
-                        <dl className="expr-stats">
-                            <div><dt>Frames / s</dt><dd>{phase === 'running' ? stats.fps.toFixed(1) : '—'}</dd></div>
-                            <div><dt>Time / frame</dt><dd>{phase === 'running' ? `${Math.round(stats.ms)} ms` : '—'}</dd></div>
-                            <div><dt>Runs on</dt><dd>{phase === 'running' && stats.delegate ? stats.delegate : '—'}</dd></div>
-                            <div><dt>Camera</dt><dd>{phase === 'running' && stats.size ? stats.size : '—'}</dd></div>
-                            <div><dt>Model ready in</dt><dd>{stats.loadMs ? `${(stats.loadMs / 1000).toFixed(1)} s` : '—'}</dd></div>
-                        </dl>
                     </div>
 
                     <div className="expr-readout">
@@ -287,6 +278,15 @@ const ExpressionTestSetting = () => {
                             </div>
                         </div>
 
+                        <details className="expr-details">
+                            <summary>Details</summary>
+                        <dl className="expr-stats">
+                            <div><dt>Frames / s</dt><dd>{phase === 'running' ? stats.fps.toFixed(1) : '—'}</dd></div>
+                            <div><dt>Time / frame</dt><dd>{phase === 'running' ? `${Math.round(stats.ms)} ms` : '—'}</dd></div>
+                            <div><dt>Runs on</dt><dd>{phase === 'running' && stats.delegate ? stats.delegate : '—'}</dd></div>
+                            <div><dt>Camera</dt><dd>{phase === 'running' && stats.size ? stats.size : '—'}</dd></div>
+                            <div><dt>Model ready in</dt><dd>{stats.loadMs ? `${(stats.loadMs / 1000).toFixed(1)} s` : '—'}</dd></div>
+                        </dl>
                         <section className="expr-section">
                             <h4>Emotion scores <small>marker = needed to show</small></h4>
                             {EMOTIONS.map((name) => (
@@ -341,6 +341,7 @@ const ExpressionTestSetting = () => {
                                 <p className="expr-note">Make a face: smile, raise your brows, talk. Each change appears here.</p>
                             )}
                         </section>
+                        </details>
                     </div>
                 </div>
             </div>

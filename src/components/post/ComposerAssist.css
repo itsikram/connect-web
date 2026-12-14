@@ -20,8 +20,8 @@
 }
 
 .cpm-assist-chip:hover:not(:disabled) {
-  background: rgba(0, 212, 255, 0.12);
-  border-color: rgba(0, 212, 255, 0.35);
+  background: rgba(18, 200, 234, 0.12);
+  border-color: rgba(18, 200, 234, 0.35);
 }
 
 .cpm-assist-chip:disabled {
@@ -61,7 +61,7 @@
   border: 1px solid rgba(148, 163, 184, 0.4);
   border-radius: 12px;
   background: rgba(15, 23, 42, 0.22);
-  color: #f8fafc;
+  color: #f9fbfb;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -71,12 +71,12 @@
 
 .cpm-tag-button i,
 .cpm-inline-audience .cpm-audience-button i:first-child {
-  color: #29b1a9;
+  color: #06acce;
 }
 
 .cpm-tag-button.has-tags {
-  border-color: #29b1a9;
-  background: rgba(41, 177, 169, 0.14);
+  border-color: #06acce;
+  background: rgba(6, 172, 206, 0.14);
 }
 
 .cpm-tag-button:hover,
@@ -89,8 +89,8 @@
 .cpm-tag-button:focus-visible,
 .cpm-inline-audience .cpm-audience-button:hover,
 .cpm-inline-audience .cpm-audience-button:focus-visible {
-  border-color: #29b1a9;
-  box-shadow: 0 0 0 3px rgba(41, 177, 169, 0.14);
+  border-color: #06acce;
+  box-shadow: 0 0 0 3px rgba(6, 172, 206, 0.14);
 }
 
 .cpm-inline-audience .cpm-audience-button {
@@ -125,14 +125,14 @@
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #f8fafc;
+  color: #f9fbfb;
   text-align: left;
   cursor: pointer;
 }
 
 .cpm-tag-option:hover,
 .cpm-tag-option:focus-visible {
-  background: rgba(41, 177, 169, 0.14);
+  background: rgba(6, 172, 206, 0.14);
   outline: none;
 }
 
@@ -181,7 +181,7 @@
   border: 1px solid rgba(148, 163, 184, 0.4);
   border-radius: 16px;
   background: rgba(15, 23, 42, 0.22);
-  color: #f8fafc;
+  color: #f9fbfb;
   font-size: 15px;
   line-height: 1.5;
   resize: vertical;
@@ -190,8 +190,8 @@
 }
 
 .cpm-form-text .mention-input-wrap > textarea:focus {
-  border-color: rgba(41, 177, 169, 0.8);
-  box-shadow: 0 0 0 3px rgba(41, 177, 169, 0.18);
+  border-color: rgba(6, 172, 206, 0.8);
+  box-shadow: 0 0 0 3px rgba(6, 172, 206, 0.18);
   outline: none;
   background: rgba(15, 23, 42, 0.28);
 }
@@ -208,7 +208,7 @@
   border: 1px solid rgba(148, 163, 184, 0.35);
   border-radius: 12px;
   background: rgba(15, 23, 42, 0.97);
-  color: #f8fafc;
+  color: #f9fbfb;
   box-shadow: 0 16px 30px rgba(15, 23, 42, 0.36);
 }
 
@@ -229,7 +229,7 @@
 
 .cpm-form-text .mention-suggestion:hover,
 .cpm-form-text .mention-suggestion:focus-visible {
-  background: rgba(41, 177, 169, 0.14);
+  background: rgba(6, 172, 206, 0.14);
   outline: none;
 }
 
@@ -281,7 +281,7 @@
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #f8fafc;
+  color: #f9fbfb;
   font-size: 13px;
   font-weight: 600;
   text-align: left;
@@ -290,13 +290,13 @@
 
 .cpm-write-option i {
   width: 16px;
-  color: #29b1a9;
+  color: #06acce;
   text-align: center;
 }
 
 .cpm-write-option:hover:not(:disabled),
 .cpm-write-option:focus-visible {
-  background: rgba(41, 177, 169, 0.14);
+  background: rgba(6, 172, 206, 0.14);
   outline: none;
 }
 

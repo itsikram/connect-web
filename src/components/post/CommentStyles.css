@@ -1,20 +1,20 @@
 /* ===== FACEBOOK-STYLE COMMENT SYSTEM ===== */
 
 :root {
-  --fb-primary: #1877f2;
-  --fb-primary-hover: #166fe5;
-  --fb-bg: #2a2a2a;
-  --fb-bg-dark: #242526;
-  --fb-comment-bg: #2a2a2a;
-  --fb-comment-bg-dark: #3a3b3c;
+  --fb-primary: #0790b0;
+  --fb-primary-hover: #057a97;
+  --fb-bg: #222e32;
+  --fb-bg-dark: #1e282c;
+  --fb-comment-bg: #222e32;
+  --fb-comment-bg-dark: #2f4047;
   --fb-text: #ffffff;
-  --fb-text-dark: #e4e6eb;
+  --fb-text-dark: #e1eaee;
   --fb-secondary-text: #a1a1aa;
-  --fb-secondary-text-dark: #b0b3b8;
-  --fb-hover: #3a3b3c;
-  --fb-hover-dark: #3a3b3c;
-  --fb-border: #404040;
-  --fb-border-dark: #3e4042;
+  --fb-secondary-text-dark: #a8b9c0;
+  --fb-hover: #2f4047;
+  --fb-hover-dark: #2f4047;
+  --fb-border: #33464d;
+  --fb-border-dark: #33464d;
 
   --fb-spacing-xs: 4px;
   --fb-spacing-sm: 8px;
@@ -44,17 +44,17 @@ html[data-theme="light"] .comments,
 html[data-theme="light"] .nf-post .comments,
 [data-theme="light"] .nf-post .comments {
   --fb-bg: #ffffff;
-  --fb-bg-dark: #f8f9fa;
-  --fb-comment-bg: #f1f3f4;
-  --fb-comment-bg-dark: #e8eaed;
-  --fb-text: #1a1a1a;
-  --fb-text-dark: #1a1a1a;
+  --fb-bg-dark: #f7fafb;
+  --fb-comment-bg: #eff4f6;
+  --fb-comment-bg-dark: #e5edf0;
+  --fb-text: #151c1f;
+  --fb-text-dark: #151c1f;
   --fb-secondary-text: #5f6368;
   --fb-secondary-text-dark: #5f6368;
-  --fb-hover: #e8eaed;
-  --fb-hover-dark: #e8eaed;
-  --fb-border: #e8eaed;
-  --fb-border-dark: #dadce0;
+  --fb-hover: #e5edf0;
+  --fb-hover-dark: #e5edf0;
+  --fb-border: #e5edf0;
+  --fb-border-dark: #d8dfe2;
 }
 
 /* ===== COMMENTS CONTAINER ===== */
@@ -191,10 +191,10 @@ html[data-theme="light"] .nf-post .comments,
   margin-top: 6px;
   padding: 4px 10px;
   border: 1px solid
-    color-mix(in srgb, var(--post-accent, #00d4ff) 38%, transparent);
+    color-mix(in srgb, var(--post-accent, #12c8ea) 38%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--post-accent, #00d4ff) 10%, transparent);
-  color: var(--post-accent, #00d4ff);
+  background: color-mix(in srgb, var(--post-accent, #12c8ea) 10%, transparent);
+  color: var(--post-accent, #12c8ea);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -206,8 +206,8 @@ html[data-theme="light"] .nf-post .comments,
 }
 
 .expandable-text-button:hover {
-  border-color: var(--post-accent, #00d4ff);
-  background: color-mix(in srgb, var(--post-accent, #00d4ff) 18%, transparent);
+  border-color: var(--post-accent, #12c8ea);
+  background: color-mix(in srgb, var(--post-accent, #12c8ea) 18%, transparent);
   transform: translateY(-1px);
 }
 
@@ -319,7 +319,7 @@ html[data-theme="light"] .nf-post .comments,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 16, 18, 0.72);
+  background: rgba(13, 18, 20, 0.72);
   color: #fff;
   font-size: 11px;
   opacity: 0;
@@ -345,7 +345,7 @@ html[data-theme="light"] .nf-post .comments,
   position: fixed;
   inset: 0;
   z-index: 12000;
-  background: rgba(8, 9, 11, 0.88);
+  background: rgba(8, 10, 11, 0.88);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -529,7 +529,7 @@ html[data-theme="light"] .nf-post .comments,
 .comment-container .comment-editor textarea:focus {
   outline: none;
   border-color: var(--fb-primary);
-  box-shadow: 0 0 0 2px rgba(24, 119, 242, 0.1);
+  box-shadow: 0 0 0 2px rgba(7, 144, 176, 0.1);
 }
 
 .comment-container .comment-editor .btn {
@@ -834,7 +834,7 @@ html[data-theme="light"] .nf-post .comments,
 }
 
 .comment-mention {
-  color: #4dabf7;
+  color: #06acce;
   font-weight: 600;
 }
 
@@ -974,7 +974,7 @@ html[data-theme="light"] .nf-post .comments,
 .new-comment .comment-field:focus-within,
 .new-reply .comment-field:focus-within {
   background-color: var(--fb-hover);
-  box-shadow: 0 0 0 2px rgba(24, 119, 242, 0.2);
+  box-shadow: 0 0 0 2px rgba(7, 144, 176, 0.2);
 }
 
 .footer .new-comment .field-comment-text,
@@ -1101,10 +1101,10 @@ html[data-theme="light"] .nf-post .comments,
 .more-comment-button button {
   padding: 5px 11px;
   border: 1px solid
-    color-mix(in srgb, var(--post-accent, #00d4ff) 38%, transparent);
+    color-mix(in srgb, var(--post-accent, #12c8ea) 38%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--post-accent, #00d4ff) 10%, transparent);
-  color: var(--post-accent, #00d4ff);
+  background: color-mix(in srgb, var(--post-accent, #12c8ea) 10%, transparent);
+  color: var(--post-accent, #12c8ea);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -1115,8 +1115,8 @@ html[data-theme="light"] .nf-post .comments,
 }
 
 .more-comment-button button:hover {
-  border-color: var(--post-accent, #00d4ff);
-  background: color-mix(in srgb, var(--post-accent, #00d4ff) 18%, transparent);
+  border-color: var(--post-accent, #12c8ea);
+  background: color-mix(in srgb, var(--post-accent, #12c8ea) 18%, transparent);
   transform: translateY(-1px);
 }
 
@@ -1169,7 +1169,7 @@ html[data-theme="light"] .nf-post .comments,
   height: 24px;
   border-radius: 50%;
   border: none;
-  background: #3a3b3c;
+  background: #2f4047;
   color: #fff;
   cursor: pointer;
   display: inline-flex;
@@ -1189,7 +1189,7 @@ html[data-theme="light"] .nf-post .comments,
   bottom: 8px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(15, 16, 18, 0.72);
+  background: rgba(13, 18, 20, 0.72);
   color: #fff;
   font-size: 11px;
   font-weight: 600;
@@ -1346,7 +1346,7 @@ html[data-theme="light"] .nf-post .comments,
 .footer .comments .comment-container .comment-editor textarea:focus,
 .nf-post .footer .comments .comment-container .comment-editor textarea:focus {
   border-color: var(--fb-primary) !important;
-  box-shadow: 0 0 0 2px rgba(24, 119, 242, 0.1) !important;
+  box-shadow: 0 0 0 2px rgba(7, 144, 176, 0.1) !important;
 }
 
 /* Dark theme for options menu */
@@ -1553,7 +1553,7 @@ html[data-theme="light"] .nf-post .comments,
 
 .sp-comments-container .options-container,
 .comments .options-container {
-  background: #2a2a2a !important;
+  background: #222e32 !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
 }
@@ -1597,14 +1597,14 @@ html[data-theme="light"] .nf-post .comments,
 }
 
 .smart-reply-chip:hover:not(:disabled) {
-  background: rgba(0, 212, 255, 0.12);
-  border-color: rgba(0, 212, 255, 0.35);
+  background: rgba(18, 200, 234, 0.12);
+  border-color: rgba(18, 200, 234, 0.35);
 }
 
 html[data-theme="light"] .smart-reply-chip {
   border-color: rgba(15, 23, 42, 0.14);
   background: rgba(15, 23, 42, 0.04);
-  color: #1c1e21;
+  color: #182125;
 }
 
 html[data-theme="light"] .smart-reply-hint {

@@ -128,7 +128,7 @@ const Tasks = () => {
     const pageStyle = {
         minHeight: '100vh',
         background: 'linear-gradient(180deg, #0B1220 0%, #0F172A 100%)',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         padding: 'clamp(12px, 3vw, 24px)',
         maxWidth: '800px',
         margin: '0 auto'
@@ -155,7 +155,7 @@ const Tasks = () => {
         background: 'rgba(255,255,255,0.05)',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '8px',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         textDecoration: 'none',
         fontSize: 'clamp(12px, 3vw, 14px)',
         fontWeight: 500,
@@ -198,7 +198,7 @@ const Tasks = () => {
         background: 'rgba(255,255,255,0.05)',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '12px',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         fontSize: 'clamp(14px, 3.5vw, 16px)',
         outline: 'none',
         transition: 'all 0.2s',
@@ -248,7 +248,7 @@ const Tasks = () => {
         background: 'rgba(255,255,255,0.05)',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '8px',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         fontSize: 'clamp(12px, 3vw, 14px)',
         fontWeight: 500,
         cursor: 'pointer',
@@ -308,7 +308,7 @@ const Tasks = () => {
     const taskTextStyle = {
         flex: 1,
         fontSize: 'clamp(14px, 3.5vw, 16px)',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         margin: 0
     };
 

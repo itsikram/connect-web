@@ -18,8 +18,8 @@ const StoreButton = ({
     gap: "12px",
     width: "100%",
     background: primary
-      ? "linear-gradient(135deg, #29b1a9 0%, #1a8f88 100%)"
-      : "linear-gradient(135deg, #111, #1b1b1b)",
+      ? "linear-gradient(135deg, #06acce 0%, #057a97 100%)"
+      : "linear-gradient(135deg, #111, #161d20)",
     color: "#fff",
     padding: "14px 16px",
     borderRadius: "12px",
@@ -28,7 +28,7 @@ const StoreButton = ({
       : "1px solid rgba(255,255,255,0.08)",
     textDecoration: "none",
     boxShadow: primary
-      ? "0 8px 24px rgba(41,177,169,0.35)"
+      ? "0 8px 24px rgba(6,172,206,0.35)"
       : "0 8px 24px rgba(0,0,0,0.35)",
     boxSizing: "border-box",
     cursor: "pointer",
@@ -131,8 +131,8 @@ const DownloadAppModal = ({ isOpen, onClose }) => {
     >
       <div
         style={{
-          background: "linear-gradient(180deg, #141518 0%, #0f1114 100%)",
-          color: "#eaecef",
+          background: "linear-gradient(180deg, #12181a 0%, #0e1315 100%)",
+          color: "#e7eff2",
           borderRadius: "16px",
           overflow: "hidden",
         }}
@@ -152,7 +152,7 @@ const DownloadAppModal = ({ isOpen, onClose }) => {
                 width: 36,
                 height: 36,
                 borderRadius: 10,
-                background: "linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%)",
+                background: "linear-gradient(135deg, #0790b0 0%, #06acce 100%)",
                 display: "grid",
                 placeItems: "center",
               }}
@@ -207,7 +207,7 @@ const DownloadAppModal = ({ isOpen, onClose }) => {
           {hasApk && !isIos ? (
             <a
               href="/download-app#android-versions"
-              style={{ textAlign: "center", fontSize: 13, color: "#7dd3fc" }}
+              style={{ textAlign: "center", fontSize: 13, color: "#58d8f0" }}
             >
               Choose another Android version
             </a>
@@ -254,14 +254,14 @@ const DownloadAppModal = ({ isOpen, onClose }) => {
             <button
               onClick={onClose}
               style={{
-                background: "#2563eb",
+                background: "#057a97",
                 border: "none",
                 color: "#fff",
                 padding: "10px 14px",
                 borderRadius: 10,
                 fontWeight: 600,
                 cursor: "pointer",
-                boxShadow: "0 6px 18px rgba(37,99,235,0.35)",
+                boxShadow: "0 6px 18px rgba(5,122,151,0.35)",
               }}
             >
               Got it

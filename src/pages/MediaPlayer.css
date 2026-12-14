@@ -12,12 +12,12 @@ body:has(.video-player-page) #main-container {
     --vp-hover: rgba(255, 255, 255, 0.05);
     --vp-border: rgba(148, 163, 184, 0.14);
     --vp-border-strong: rgba(148, 163, 184, 0.26);
-    --vp-text: #f1f5f9;
+    --vp-text: #f2f6f8;
     --vp-muted: #94a3b8;
     --vp-faint: #64748b;
-    --vp-accent: #3b82f6;
-    --vp-accent-strong: #2563eb;
-    --vp-accent-soft: rgba(59, 130, 246, 0.14);
+    --vp-accent: #0790b0;
+    --vp-accent-strong: #057a97;
+    --vp-accent-soft: rgba(7, 144, 176, 0.14);
     --vp-danger: #f87171;
     --vp-success: #34d399;
     --vp-youtube: #ff3b3b;
@@ -132,7 +132,7 @@ body:has(.video-player-page) #main-container {
 .vp-search-bar:focus-within,
 .vp-search-bar.open {
     border-color: var(--vp-accent);
-    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.14);
+    box-shadow: 0 0 0 4px rgba(7, 144, 176, 0.14);
 }
 
 .vp-search-bar > .fa-search {
@@ -528,12 +528,12 @@ body:has(.video-player-page) #main-container {
 }
 
 .vp-btn-primary {
-    background: var(--vp-accent);
+    background: var(--vp-accent-strong);
     color: #fff !important;
 }
 
 .vp-btn-primary:hover:not(:disabled) {
-    background: var(--vp-accent-strong);
+    background: #075f78;
 }
 
 .vp-btn-ghost {
@@ -547,7 +547,7 @@ body:has(.video-player-page) #main-container {
 
 .vp-btn-soft {
     background: var(--vp-accent-soft);
-    color: var(--vp-accent) !important;
+    color: #12c8ea !important;
     margin-top: 6px;
 }
 
@@ -581,7 +581,7 @@ body:has(.video-player-page) #main-container {
 
 .vp-chip-btn.accent {
     color: var(--vp-accent) !important;
-    border-color: rgba(59, 130, 246, 0.35);
+    border-color: rgba(7, 144, 176, 0.35);
 }
 
 .vp-input,
@@ -973,7 +973,7 @@ body:has(.video-player-page) #main-container {
     cursor: pointer;
     font-size: 20px;
     margin: 0 4px;
-    box-shadow: 0 8px 22px rgba(59, 130, 246, 0.35);
+    box-shadow: 0 8px 22px rgba(7, 144, 176, 0.35);
     transition: transform 0.12s ease, background 0.15s ease;
 }
 
@@ -1241,7 +1241,7 @@ body:has(.video-player-page) #main-container {
 }
 
 .playlist-item.active .playlist-item-title {
-    color: #93c5fd;
+    color: #58d8f0;
 }
 
 .playlist-item.dragging {
@@ -1780,7 +1780,7 @@ body:has(.video-player-page) #main-container {
     margin-bottom: 8px;
     font-size: 7px 10px;
     font-weight: 500;
-    color: #E5E7EB;
+    color: #E2EBEE;
 }
 
 .form-input {
@@ -1798,7 +1798,7 @@ body:has(.video-player-page) #main-container {
 
 .form-input:focus {
     outline: none;
-    border-color: #3B82F6;
+    border-color: #0790B0;
     background: rgba(255, 255, 255, 0.08);
 }
 
@@ -1838,14 +1838,14 @@ body:has(.video-player-page) #main-container {
 }
 
 .btn-primary {
-    background: linear-gradient(135deg, #3B82F6, #2563EB);
+    background: linear-gradient(135deg, #057A97, #075F78);
     color: #FFFFFF;
 }
 
 .btn-primary:hover {
-    background: linear-gradient(135deg, #2563EB, #1D4ED8);
+    background: linear-gradient(135deg, #057A97, #075F78);
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    box-shadow: 0 4px 12px rgba(7, 144, 176, 0.4);
 }
 
 .btn-secondary {

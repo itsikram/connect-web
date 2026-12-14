@@ -52,7 +52,7 @@
   font-size: 1rem;
   font-weight: 650;
   line-height: 1.25;
-  color: #e8eaed;
+  color: #e5edf0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -80,7 +80,7 @@
   border-radius: 14px !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   background: rgba(255, 255, 255, 0.05) !important;
-  color: #e8eaed !important;
+  color: #e5edf0 !important;
   padding: 12px 14px !important;
   font-size: 0.95rem !important;
   line-height: 1.4;
@@ -92,9 +92,9 @@
 }
 
 .share-post-body textarea.form-control:focus {
-  border-color: rgba(41, 177, 169, 0.55) !important;
+  border-color: rgba(6, 172, 206, 0.55) !important;
   background: rgba(255, 255, 255, 0.07) !important;
-  box-shadow: 0 0 0 3px rgba(41, 177, 169, 0.15) !important;
+  box-shadow: 0 0 0 3px rgba(6, 172, 206, 0.15) !important;
 }
 
 .share-post-button {

@@ -11,19 +11,19 @@
   padding: max(32px, env(safe-area-inset-top, 0px)) 16px
     max(32px, env(safe-area-inset-bottom, 0px));
   background:
-    radial-gradient(900px 500px at 50% -10%, rgba(0, 212, 255, 0.14), transparent 60%),
-    linear-gradient(180deg, #0b0c0e 0%, #111214 100%);
+    radial-gradient(900px 500px at 50% -10%, rgba(18, 200, 234, 0.14), transparent 60%),
+    linear-gradient(180deg, #0a0e0f 0%, #0f1416 100%);
 }
 
 #login .login-container .logo-container {
   margin-bottom: 20px;
 }
 
-#login .login-container .logo-container img {
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  box-shadow: 0 10px 30px rgba(0, 212, 255, 0.25);
+#login .login-container .logo-container .brand-logo {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto;
+  box-shadow: 0 10px 30px rgba(18, 200, 234, 0.25);
 }
 
 #login .login-container #login-form,
@@ -32,11 +32,11 @@
   max-width: 420px;
   margin: 0 auto;
   padding: 28px 24px 24px !important;
-  background: rgba(24, 25, 28, 0.92);
+  background: rgba(21, 28, 31, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  color: #e4e6ea;
+  color: #e0eaee;
 }
 
 .signup-container #signup-form {
@@ -46,7 +46,7 @@
 #login .login-heading,
 .signup-container .login-heading {
   margin: 0 0 6px;
-  color: #f5f6f7;
+  color: #f3f7f9;
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -79,8 +79,8 @@
   line-height: 1.4 !important;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  background: #101114;
-  color: #e4e6ea;
+  background: #0e1416;
+  color: #e0eaee;
   font-size: 16px;
   outline: 0;
   box-shadow: none;
@@ -95,8 +95,8 @@
 #login .login-container #login-form .forms-container input:focus,
 .signup-container #signup-form .forms-container input.field:focus,
 .signup-container #signup-form .forms-container select.field:focus {
-  border-color: #00d4ff;
-  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.2);
+  border-color: #12c8ea;
+  box-shadow: 0 0 0 3px rgba(18, 200, 234, 0.2);
 }
 
 .signup-container #signup-form .forms-container input.field.is-invalid {
@@ -112,11 +112,11 @@
   padding: 12px 14px !important;
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+  background: linear-gradient(135deg, #12c8ea 0%, #0790b0 100%);
   color: #041018;
   font-size: 16px;
   font-weight: 700;
-  box-shadow: 0 8px 20px rgba(0, 212, 255, 0.25);
+  box-shadow: 0 8px 20px rgba(18, 200, 234, 0.25);
 }
 
 #login .login-container #login-form .forms-container input.submit-button:hover:not(:disabled),
@@ -127,7 +127,7 @@
 #login .login-container #login-form .forgot-password {
   display: inline-block;
   margin-top: 12px;
-  color: #33e0ff;
+  color: #58d8f0;
   font-size: 14px;
   font-weight: 500;
 }
@@ -176,7 +176,7 @@
   min-height: 44px;
   border-radius: 12px;
   border-color: rgba(255, 255, 255, 0.14);
-  color: #d0d3d8;
+  color: #cdd7db;
   font-weight: 600;
 }
 
@@ -194,9 +194,9 @@
   margin: 20px auto 0;
   padding: 11px 20px;
   border-radius: 12px;
-  background: #2ecc71;
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-  color: #fff;
+  background: rgba(18, 200, 234, 0.08);
+  border: 1px solid rgba(18, 200, 234, 0.45);
+  color: #9be6f6;
   font-size: 16px;
   font-weight: 700;
   text-align: center;
@@ -206,12 +206,12 @@
 .signup-container #signup-form .login-button {
   max-width: none;
   background: transparent;
-  color: #b0b3b8;
+  color: #a8b9c0;
   font-weight: 500;
 }
 
 .signup-container #signup-form .login-button strong {
-  color: #33e0ff;
+  color: #58d8f0;
 }
 
 .auth-portfolio-link {
@@ -229,7 +229,7 @@
 }
 
 .auth-portfolio-link:hover {
-  color: #e4e6ea;
+  color: #e0eaee;
   background: rgba(255, 255, 255, 0.05);
 }
 
@@ -250,7 +250,7 @@
 .auth-field-label {
   display: block;
   margin: 2px 0 6px;
-  color: #b0b3b8;
+  color: #a8b9c0;
   font-size: 13px;
   font-weight: 600;
   text-align: left;
@@ -274,12 +274,12 @@
   margin: 2px 0 14px;
   padding: 0;
   border: 0;
-  color: #b0b3b8;
+  color: #a8b9c0;
 }
 
 .signup-container #signup-form .forms-container .gender-container .field-title {
   width: 100%;
-  color: #b0b3b8;
+  color: #a8b9c0;
   font-size: 13px;
   font-weight: 600;
   text-align: left;
@@ -302,20 +302,20 @@
   padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  background: #101114;
-  color: #e4e6ea;
+  background: #0e1416;
+  color: #e0eaee;
   cursor: pointer;
 }
 
 .signup-container #signup-form .forms-container .gender-option input {
   order: 2;
-  accent-color: #00d4ff;
+  accent-color: #12c8ea;
   margin: 0;
 }
 
 .signup-container #signup-form .forms-container .gender-option:has(input:checked) {
-  border-color: #00d4ff;
-  background: rgba(0, 212, 255, 0.08);
+  border-color: #12c8ea;
+  background: rgba(18, 200, 234, 0.08);
 }
 
 .signup-container #signup-form .forms-container .google-signin-btn {
@@ -329,8 +329,8 @@
 html[data-theme="light"] #login,
 html[data-theme="light"] .signup-container {
   background:
-    radial-gradient(900px 500px at 50% -10%, rgba(0, 153, 204, 0.12), transparent 60%),
-    #f3f5f8;
+    radial-gradient(900px 500px at 50% -10%, rgba(7, 144, 176, 0.12), transparent 60%),
+    #f3f7f8;
 }
 
 html[data-theme="light"] #login .login-container #login-form,
@@ -338,21 +338,37 @@ html[data-theme="light"] .signup-container #signup-form {
   background: #fff;
   border-color: rgba(0, 0, 0, 0.06);
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.1);
-  color: #1c1e21;
+  color: #182125;
+}
+
+html[data-theme="light"] #login .login-container #login-form .forgot-password,
+html[data-theme="light"] .signup-container #signup-form .login-button strong,
+html[data-theme="light"] #login .login-container #login-form .create-account-button {
+  color: #057a97;
+}
+
+html[data-theme="light"] #login .login-container #login-form .btn-outline-secondary {
+  border-color: rgba(0, 0, 0, 0.14);
+  color: #3c5560;
+}
+
+html[data-theme="light"] #login .login-container #login-form .create-account-button {
+  background: rgba(5, 122, 151, 0.06);
+  border-color: rgba(5, 122, 151, 0.4);
 }
 
 html[data-theme="light"] #login .login-heading,
 html[data-theme="light"] .signup-container .login-heading {
-  color: #1c1e21;
+  color: #182125;
 }
 
 html[data-theme="light"] #login .login-container #login-form .forms-container input:not([type="radio"]):not([type="checkbox"]):not([type="submit"]),
 html[data-theme="light"] .signup-container #signup-form .forms-container input.field:not([type="radio"]):not([type="submit"]),
 html[data-theme="light"] .signup-container #signup-form .forms-container select.field,
 html[data-theme="light"] .signup-container #signup-form .forms-container .gender-option {
-  background: #f5f6f8;
+  background: #f4f8f9;
   border-color: #dde1e6;
-  color: #1c1e21;
+  color: #182125;
 }
 
 @media (max-width: 480px) {

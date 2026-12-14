@@ -31,7 +31,7 @@
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.03);
-  color: #e8eaed;
+  color: #e5edf0;
   cursor: pointer;
   font-size: 0.92rem;
 }
@@ -41,12 +41,12 @@
 }
 
 .report-reason-option.selected {
-  border-color: var(--post-accent, #29b1a9);
-  background: rgba(41, 177, 169, 0.12);
+  border-color: var(--post-accent, #06acce);
+  background: rgba(6, 172, 206, 0.12);
 }
 
 .report-reason-option i {
-  color: var(--post-accent, #29b1a9);
+  color: var(--post-accent, #06acce);
 }
 
 .report-details-label {
@@ -62,7 +62,7 @@
   resize: vertical;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
-  color: #e8eaed;
+  color: #e5edf0;
   border: 1px solid rgba(255, 255, 255, 0.1);
   padding: 10px 12px;
   font-size: 16px;
@@ -98,12 +98,12 @@
 
 .report-btn-ghost {
   background: rgba(255, 255, 255, 0.08);
-  color: #e8eaed;
+  color: #e5edf0;
 }
 
 .report-btn-primary {
-  background: var(--post-accent, #29b1a9);
-  color: #04191a;
+  background: var(--post-accent, #06acce);
+  color: var(--post-cta-text, #04191a);
 }
 
 #profile .profile-info-tab-navigator .options-menu-wrap {
@@ -117,7 +117,7 @@
 }
 
 #profile .profile-info-tab-navigator .options-menu {
-  background-color: #3b3c3c;
+  background-color: #304147;
   border: 0;
   border-radius: 5px;
   cursor: pointer;
@@ -137,7 +137,7 @@
   top: calc(100% + 6px);
   right: 0;
   min-width: 200px;
-  background: #1a1d22;
+  background: #182124;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -154,7 +154,7 @@
 #profile .profile-info-tab-navigator .post-option-menu li {
   padding: 10px 14px;
   cursor: pointer;
-  color: #e8eaed;
+  color: #e5edf0;
   font-size: 0.92rem;
 }
 

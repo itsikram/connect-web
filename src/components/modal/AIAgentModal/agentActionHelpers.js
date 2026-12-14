@@ -243,18 +243,12 @@ const PUSH_NOTIFICATION_KEYS = [
   "connectRequestReceived",
   "connectRequestAccepted",
   "newMessageReceived",
-  "newConnectPost",
-  "newConnectStory",
-  "newConnectWatch",
 ];
 
 const NOTIFICATION_TYPE_PATTERNS = [
   { keys: ["connectRequestAccepted"], re: /\bfriend request(?:s)?\s+accepted\b/i },
   { keys: ["connectRequestReceived"], re: /\bfriend request/i },
   { keys: ["newMessageReceived"], re: /\bmessages?\b/i },
-  { keys: ["newConnectStory"], re: /\bstor(?:y|ies)\b/i },
-  { keys: ["newConnectWatch"], re: /\bwatch\b/i },
-  { keys: ["newConnectPost"], re: /\bposts?\b/i },
 ];
 
 const RINGTONE_ALIASES = [
@@ -363,33 +357,21 @@ export const parseSettingsPatch = (text = "") => {
     /\b(who can send (?:me )?(?:a )?connect request|connect request visibility)\b/.test(
       source,
     );
-  const mentionsTimeline =
-    /\b(who can post on my timeline|timeline(?:\s+post)? visibility)\b/.test(
-      source,
-    );
 
   if (
     visibility &&
     (mentionsPosts ||
       mentionsConnectRequests ||
-      mentionsTimeline ||
       /\b(privacy|visibility|only me|connects?\s+only|private|public)\b/.test(
         source,
       ))
   ) {
     const label = VISIBILITY_LABELS[visibility] || visibility;
-    if (mentionsConnectRequests && !mentionsPosts && !mentionsTimeline) {
+    if (mentionsConnectRequests && !mentionsPosts) {
       patch.connectRequestVisibility = visibility;
       notes.push(`connect requests visible to ${label}`);
-    } else if (mentionsTimeline && !mentionsPosts && !mentionsConnectRequests) {
-      patch.timelinePostVisibility = visibility;
-      notes.push(`timeline posts visible to ${label}`);
-    } else if (mentionsPosts && !mentionsConnectRequests && !mentionsTimeline) {
-      patch.postVisibility = visibility;
-      notes.push(`posts visible to ${label}`);
     } else {
       patch.postVisibility = visibility;
-      patch.timelinePostVisibility = visibility;
       if (mentionsConnectRequests) patch.connectRequestVisibility = visibility;
       notes.push(`posts visible to ${label}`);
     }

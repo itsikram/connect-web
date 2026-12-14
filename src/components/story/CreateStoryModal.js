@@ -31,7 +31,7 @@ const getAudienceIcon = (audience) => {
 };
 
 const extractStoryGradient = (imageUrl) => new Promise((resolve) => {
-    const fallback = 'linear-gradient(135deg, #29B1A9 0%, #6366F1 100%)';
+    const fallback = 'linear-gradient(135deg, #06ACCE 0%, #075F78 100%)';
     const img = new Image();
     img.crossOrigin = 'Anonymous';
     img.onload = () => {

@@ -19,7 +19,7 @@
     padding: 0 max(4px, env(safe-area-inset-right, 0px))
       env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px));
     /* Liquid Glass tab bar: content scrolls underneath it. */
-    background: var(--lg-surface, rgba(22, 23, 24, 0.96));
+    background: var(--lg-surface, rgba(18, 25, 28, 0.96));
     border-top: 1px solid var(--lg-border, rgba(255, 255, 255, 0.09));
     box-shadow: var(--lg-highlight, 0 0 0 transparent), 0 -6px 20px rgba(0, 0, 0, 0.25);
     backdrop-filter: var(--lg-blur, saturate(160%) blur(16px));
@@ -41,11 +41,11 @@
 
   .mobile-bottom-nav-item:hover,
   .mobile-bottom-nav-item:focus-visible {
-    color: #eef0f2;
+    color: #ecf2f4;
   }
 
   .mobile-bottom-nav-item.is-active {
-    color: #00d4ff;
+    color: #12c8ea;
   }
 
   .mobile-bottom-nav-icon {
@@ -64,7 +64,7 @@
   }
 
   .mobile-bottom-nav-item.is-active .mobile-bottom-nav-icon {
-    background: rgba(0, 212, 255, 0.16);
+    background: rgba(18, 200, 234, 0.16);
   }
 
   .mobile-bottom-nav-label {
@@ -92,7 +92,7 @@
     font-weight: 800;
     line-height: 20px;
     text-align: center;
-    box-shadow: 0 0 0 2px rgba(22, 23, 24, 0.96);
+    box-shadow: 0 0 0 2px rgba(18, 25, 28, 0.96);
   }
 
   html[data-theme="light"] .mobile-bottom-nav {
@@ -111,11 +111,11 @@
   }
 
   html[data-theme="light"] .mobile-bottom-nav-item.is-active {
-    color: #0086b3;
+    color: #0790b0;
   }
 
   html[data-theme="light"] .mobile-bottom-nav-item.is-active .mobile-bottom-nav-icon {
-    background: rgba(0, 153, 204, 0.13);
+    background: rgba(7, 144, 176, 0.13);
   }
 
   html[data-theme="light"] .mobile-bottom-nav-badge {

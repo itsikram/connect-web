@@ -3,13 +3,13 @@
 :root {
   /* Liquid Glass: posts are repeated list items, so they get the no-blur
      "lite" glass tint (see liquid-glass.css). */
-  --post-bg: var(--lg-surface-lite, rgba(22, 24, 28, 0.96));
-  --post-bg-elevated: rgba(28, 31, 36, 0.98);
+  --post-bg: var(--lg-surface-lite, rgba(20, 27, 30, 0.96));
+  --post-bg-elevated: rgba(26, 35, 38, 0.98);
   --post-border: var(--lg-border, rgba(255, 255, 255, 0.08));
-  --post-text: #f2f4f7;
+  --post-text: #f2f6f7;
   --post-text-muted: #a8b0bb;
-  --post-accent: #00d4ff;
-  --post-accent-soft: rgba(0, 212, 255, 0.14);
+  --post-accent: #12c8ea;
+  --post-accent-soft: rgba(18, 200, 234, 0.14);
   --post-divider: rgba(255, 255, 255, 0.07);
   --post-hover: rgba(255, 255, 255, 0.06);
   --post-input-bg: rgba(255, 255, 255, 0.05);
@@ -22,17 +22,17 @@
 html[data-theme="light"],
 [data-theme="light"] {
   --post-bg: var(--lg-surface-lite, #ffffff);
-  --post-bg-elevated: #f8f9fa;
-  --post-border: var(--lg-border, #e8eaed);
-  --post-text: #1a1a1a;
+  --post-bg-elevated: #f7fafb;
+  --post-border: var(--lg-border, #e5edf0);
+  --post-text: #151c1f;
   --post-text-muted: #5f6368;
-  --post-accent: #00d4ff;
-  --post-accent-soft: rgba(0, 212, 255, 0.14);
+  --post-accent: #057a97;
+  --post-accent-soft: rgba(5, 122, 151, 0.12);
   --post-divider: rgba(0, 0, 0, 0.08);
   --post-hover: rgba(0, 0, 0, 0.04);
-  --post-input-bg: #f1f3f4;
+  --post-input-bg: #eff4f6;
   --post-shadow: 0.08;
-  --post-cta-text: #04222a;
+  --post-cta-text: #ffffff;
 }
 
 #nf-post-container .nf-post,
@@ -241,7 +241,7 @@ html[data-theme="light"],
 }
 
 .nf-post .header .post-option-menu {
-  background: var(--post-bg-elevated, #1a1d22) !important;
+  background: var(--post-bg-elevated, #182124) !important;
   border: 1px solid var(--post-border);
   border-radius: 12px !important;
   box-shadow: 0 12px 32px rgba(0, 0, 0, calc(var(--post-shadow, 0.22) + 0.23));

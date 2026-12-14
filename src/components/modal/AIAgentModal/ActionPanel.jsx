@@ -7,7 +7,7 @@ const ACTIONS = [
     category: "social",
     icon: "fa-users",
     label: "Social Actions",
-    color: "#00d4ff",
+    color: "#12c8ea",
     items: [
       {
         id: "ac_video_call",
@@ -184,7 +184,7 @@ const ACTIONS = [
     category: "settings",
     icon: "fa-cog",
     label: "Settings",
-    color: "#b0b3b8",
+    color: "#a8b9c0",
     items: [
       {
         id: "st_main",
@@ -242,7 +242,7 @@ const ACTIONS = [
     category: "connects",
     icon: "fa-user-connects",
     label: "Connect Management",
-    color: "#33e0ff",
+    color: "#58d8f0",
     items: [
       {
         id: "ac_add_connect",
@@ -282,7 +282,7 @@ const ACTIONS = [
     category: "games",
     icon: "fa-gamepad",
     label: "Games",
-    color: "#29b1a9",
+    color: "#06acce",
     items: [
       {
         id: "ac_create_ludo",
@@ -393,7 +393,7 @@ const ActionPanel = ({ onActionClick }) => {
     <div className="ai-agent-action-panel">
       <div className="action-panel-header">
         <h3>Quick Actions</h3>
-        <p style={{ fontSize: 11, color: "#b0b3b8", margin: "2px 0 0" }}>
+        <p style={{ fontSize: 11, color: "#a8b9c0", margin: "2px 0 0" }}>
           Click to fill the chat or start a task
         </p>
       </div>
@@ -487,7 +487,7 @@ const ActionPanel = ({ onActionClick }) => {
         <p className="footer-hint">
           <i
             className="fas fa-keyboard"
-            style={{ marginRight: 4, color: "#00d4ff" }}
+            style={{ marginRight: 4, color: "#12c8ea" }}
           />
           Or just type naturally — I understand plain language!
         </p>

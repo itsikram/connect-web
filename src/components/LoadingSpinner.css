@@ -7,14 +7,14 @@
 }
 
 .spinner {
-    border: 3px solid #f3f3f3;
-    border-top: 3px solid #007bff;
+    border: 3px solid #f0f4f6;
+    border-top: 3px solid #0790b0;
     border-radius: 50%;
     animation: spin 1s linear infinite;
 }
 
 .spinner-primary {
-    border-top-color: #007bff;
+    border-top-color: #0790b0;
 }
 
 .spinner-secondary {
@@ -34,7 +34,7 @@
 }
 
 .spinner-info {
-    border-top-color: #17a2b8;
+    border-top-color: #06acce;
 }
 
 .spinner-small {

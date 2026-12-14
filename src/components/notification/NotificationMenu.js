@@ -437,7 +437,7 @@ const NotificationMenu = ({
             />
             <span
               className="notif-type-badge"
-              style={{ backgroundColor: parts.typeMeta?.color || "#2078F4" }}
+              style={{ backgroundColor: parts.typeMeta?.color || "#0790B0" }}
               title={parts.typeMeta?.label || ""}
             >
               <i className={parts.typeMeta?.icon || "fas fa-bell"} />

@@ -1,410 +1,206 @@
-import React, { useState, useEffect, useCallback } from "react";
-import api from "../../api/api";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import api from "../../api/api";
 import { getProfileSuccess } from "../../services/actions/profileActions";
-import { showProfileUpdateToast, showErrorToast } from "../../utils/toastUtils";
+import { showSuccessToast, showErrorToast } from "../../utils/toastUtils";
 import BanglaNameField from "./BanglaNameField";
+import { SettingCard, TextRow } from "./settingUi";
+
+const EMPTY_SCHOOL = { name: "", degree: "" };
+const EMPTY_WORK = { name: "", designation: "" };
+
+const formFromProfile = (profile) => ({
+  firstName: profile?.user?.firstName || "",
+  surname: profile?.user?.surname || "",
+  username: profile?.username || "",
+  nickname: profile?.nickname || "",
+  displayName: profile?.displayName || "",
+  banglaName: profile?.banglaName || "",
+  presentAddress: profile?.presentAddress || "",
+  permanentAddress: profile?.permanentAddress || "",
+  schools: (profile?.schools || []).map(({ name = "", degree = "" }) => ({ name, degree })),
+  workPlaces: (profile?.workPlaces || []).map(({ name = "", designation = "" }) => ({ name, designation })),
+});
+
+// Empty lines in the school and work lists are not changes and are not saved.
+const cleanForm = (form) => ({
+  ...Object.fromEntries(
+    Object.entries(form).map(([key, value]) => [key, typeof value === "string" ? value.trim() : value]),
+  ),
+  schools: form.schools.filter((item) => item.name?.trim() || item.degree?.trim()),
+  workPlaces: form.workPlaces.filter((item) => item.name?.trim() || item.designation?.trim()),
+});
+
+// Schools and workplaces: two short boxes per line, with add and remove.
+const ListEditor = ({ idBase, items, empty, fields, addLabel, removeLabel, onChange }) => (
+  <>
+    {items.map((item, index) => (
+      <div className="set-list-item" key={index}>
+        {fields.map((field) => (
+          <label key={field.key} className="set-list-field">
+            <span>{field.label}</span>
+            <input
+              type="text"
+              id={`${idBase}-${field.key}-${index}`}
+              className="set-input"
+              value={item[field.key] || ""}
+              placeholder={field.placeholder}
+              onChange={(event) =>
+                onChange(items.map((other, i) => (i === index ? { ...other, [field.key]: event.target.value } : other)))
+              }
+            />
+          </label>
+        ))}
+        <button
+          type="button"
+          className="set-icon-btn remove"
+          aria-label={`${removeLabel} ${index + 1}`}
+          onClick={() => onChange(items.filter((_, i) => i !== index))}
+        >
+          <i className="fas fa-times" aria-hidden="true"></i>
+        </button>
+      </div>
+    ))}
+    <button type="button" className="set-add-btn" onClick={() => onChange([...items, { ...empty }])}>
+      <i className="fas fa-plus" aria-hidden="true"></i>
+      {addLabel}
+    </button>
+  </>
+);
 
 const ProfileSetting = () => {
-  let myProfile = useSelector((state) => state.profile);
-  let dispatch = useDispatch();
-
-  let [settings, setSetings] = useState({
-    firstName: "",
-    surname: "",
-    nickname: "",
-    username: "",
-    workPlaces: [{}],
-    schools: [{}],
-    displayName: "",
-    banglaName: "",
-    presentAddress: "",
-    permanentAddress: "",
-  });
-  let [isSaving, setIsSaving] = useState(false);
-  const [workPlaces, setWorkPlaces] = useState([{}]);
-  const [schools, setSchools] = useState([{}]);
+  const myProfile = useSelector((state) => state.profile);
+  const dispatch = useDispatch();
+  const [saved, setSaved] = useState(() => formFromProfile(myProfile));
+  const [form, setForm] = useState(saved);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Fill the form when the profile first loads (or the account changes), not on
   // every background profile refresh, which would wipe what the user is typing.
   useEffect(() => {
     if (!myProfile?.user) return;
-    setSetings({
-      firstName: myProfile.user.firstName || "",
-      surname: myProfile.user.surname || "",
-      nickname: myProfile.nickname || "",
-      username: myProfile.username || "",
-      displayName: myProfile.displayName || "",
-      banglaName: myProfile.banglaName || "",
-      presentAddress: myProfile.presentAddress || "",
-      permanentAddress: myProfile.permanentAddress || "",
-    });
-    setWorkPlaces(myProfile.workPlaces?.length ? myProfile.workPlaces : [{}]);
-    setSchools(myProfile.schools?.length ? myProfile.schools : [{}]);
+    const next = formFromProfile(myProfile);
+    setSaved(next);
+    setForm(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myProfile?._id, Boolean(myProfile?.user)]);
 
-  let handleInputChange = useCallback((e) => {
-    setSetings((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
-  }, []);
+  const set = useCallback((key, value) => setForm((prev) => ({ ...prev, [key]: value })), []);
+  const onInput = (event) => set(event.target.name, event.target.value);
+  const onBangla = useCallback((banglaName) => set("banglaName", banglaName), [set]);
 
-  let handleSubmitSettings = useCallback(
-    async (e) => {
-      e.preventDefault();
-      setIsSaving(true);
-      try {
-        const payload = {
-          ...settings,
-          schools: schools.filter((school) => school?.name || school?.degree),
-          workPlaces: workPlaces.filter(
-            (workplace) => workplace?.name || workplace?.designation,
-          ),
-        };
-        let res = await api.post("/profile/update", payload);
-        if (res.status === 200) {
-          dispatch(getProfileSuccess(res.data));
-          showProfileUpdateToast(
-            "Your Profile Updated Successfully",
-            myProfile.fullName,
-            myProfile.profilePic,
-            "",
-          );
-        }
-      } catch (error) {
-        console.error("Error updating profile:", error);
-        showErrorToast(
-          error?.response?.data?.message || "Failed to update your profile",
-        );
-      } finally {
-        setIsSaving(false);
-      }
-    },
-    [settings, schools, workPlaces, dispatch, myProfile],
+  const isChanged = useMemo(
+    () => JSON.stringify(cleanForm(form)) !== JSON.stringify(cleanForm(saved)),
+    [form, saved],
   );
 
-  // handle schools
-
-  const handleDynamicSclDegChange = (index, event) => {
-    let newSchools = [...schools];
-    let currentIndex = event.currentTarget.dataset.index;
-
-    newSchools[currentIndex] = {
-      degree: event.target.value,
-      name: schools[currentIndex].name,
-    };
-    setSchools(newSchools);
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const payload = cleanForm(form);
+    if (!payload.firstName) {
+      showErrorToast("Please enter your first name");
+      document.getElementById("firstName")?.focus();
+      return;
+    }
+    if (!payload.username) {
+      showErrorToast("Please enter a username");
+      document.getElementById("username")?.focus();
+      return;
+    }
+    setIsSaving(true);
+    try {
+      const res = await api.post("/profile/update", payload);
+      if (res.status !== 200) throw new Error("Unexpected response");
+      dispatch(getProfileSuccess(res.data));
+      setSaved(payload);
+      setForm(payload);
+      showSuccessToast("Profile saved");
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      showErrorToast(error?.response?.data?.message || "Your profile didn't save. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const handleDynamicSclNameChange = (index, event) => {
-    let newSchools = [...schools];
-    let currentIndex = event.currentTarget.dataset.index;
-
-    newSchools[currentIndex] = {
-      degree: schools[currentIndex].degree,
-      name: event.target.value,
-    };
-
-    setSchools(newSchools);
-  };
-
-  const handleAddDynamicSchool = (e) => {
-    e.preventDefault();
-    setSchools([
-      ...schools,
-      {
-        name: "",
-        degree: "",
-      },
-    ]);
-  };
-
-  // handle workspaces
-
-  const handleDynamicWpDesChange = (index, event) => {
-    const newWorkPlaces = [...workPlaces];
-    let currentIndex = event.currentTarget.dataset.index;
-
-    newWorkPlaces[currentIndex] = {
-      designation: event.target.value,
-      name: workPlaces[currentIndex].name,
-    };
-    setWorkPlaces(newWorkPlaces);
-  };
-
-  const handleDynamicWpNameChange = (index, event) => {
-    const newWorkPlaces = [...workPlaces];
-    let currentIndex = event.currentTarget.dataset.index;
-
-    newWorkPlaces[currentIndex] = {
-      name: event.target.value,
-      designation: workPlaces[currentIndex].designation,
-    };
-    setWorkPlaces(newWorkPlaces);
-  };
-
-  const handleAddDynamicWorkplace = (e) => {
-    e.preventDefault();
-    setWorkPlaces([
-      ...workPlaces,
-      {
-        name: "",
-        designation: "",
-      },
-    ]);
-  };
+  const text = (name, label, props = {}) => (
+    <TextRow id={name} name={name} label={label} value={form[name]} onChange={onInput} {...props} />
+  );
 
   return (
-    <>
-      <div className="profile-setting">
-        <div className="setting-field-container">
-          <h3>Profile Settings</h3>
-          <p className="setting-section-desc">
-            Update how your name and details appear on Connect.
-          </p>
-          <form onSubmit={handleSubmitSettings}>
-            <div className="form-group mb-2">
-              <label htmlFor="firstName">First Name</label>
-              <input
-                type="text"
-                onChange={handleInputChange.bind(this)}
-                className="form-control"
-                id="firstName"
-                value={settings.firstName || ""}
-                name="firstName"
-                placeholder="Enter first name"
-              />
-            </div>
-            <div className="form-group mb-2">
-              <label htmlFor="surname">Surname</label>
-              <input
-                type="text"
-                onChange={handleInputChange.bind(this)}
-                className="form-control"
-                value={settings.surname || ""}
-                id="surname"
-                name="surname"
-                placeholder="Enter Last Name"
-              />
-            </div>
-            <div className="form-group mb-2">
-              <label htmlFor="username">Username</label>
+    <form onSubmit={handleSubmit}>
+      <SettingCard title="Name" className="grid">
+        {text("firstName", "First name", { autoComplete: "given-name" })}
+        {text("surname", "Surname", { autoComplete: "family-name" })}
+        {text("username", "Username", {
+          prefix: "@",
+          autoComplete: "username",
+          autoCapitalize: "none",
+          spellCheck: false,
+          maxLength: 64,
+          "data-voice-input": "false",
+          tip: "The address of your profile: connect-bd.online/username. Nobody else can have the same one, and old links stop working if you change it.",
+        })}
+        {text("nickname", "Nickname", {
+          tip: "Shown in brackets after your name on your profile. People can also find you by it.",
+        })}
+        {text("displayName", "Display name", {
+          tip: "The name on your comments and in your own menu. Everywhere else your first name and surname are shown.",
+        })}
+        <BanglaNameField value={form.banglaName} onChange={onBangla} />
+      </SettingCard>
 
-              <div className="input-group">
-                <span className="input-group-text">@</span>
-                <input
-                  type="text"
-                  className="form-control"
-                  value={settings.username || ""}
-                  name="username"
-                  onChange={handleInputChange.bind(this)}
-                  id="username"
-                  aria-describedby="emailHelp"
-                  placeholder="Enter Username"
-                />
-              </div>
-            </div>
-            <div className="form-group mb-2">
-              <label htmlFor="nickname">Nickname</label>
+      <SettingCard title="Address" className="grid">
+        {text("presentAddress", "Where you live now", {
+          tip: "Shown on your profile, and in chat info when your location is off.",
+        })}
+        {text("permanentAddress", "Home address", {
+          tip: "Your permanent address, for example your family home. Shown on your profile. Leave it empty to keep it private.",
+        })}
+      </SettingCard>
 
-              <input
-                type="text"
-                onChange={handleInputChange.bind(this)}
-                value={settings.nickname || ""}
-                className="form-control"
-                id="nickname"
-                name="nickname"
-                placeholder="Enter Nickname"
-              />
-            </div>
-            <div className="form-group mb-2">
-              <label htmlFor="displayName">Display Name</label>
+      <SettingCard title="Education">
+        <ListEditor
+          idBase="school"
+          items={form.schools}
+          empty={EMPTY_SCHOOL}
+          fields={[
+            { key: "name", label: "School", placeholder: "School or university" },
+            { key: "degree", label: "Degree", placeholder: "For example BSc" },
+          ]}
+          addLabel="Add school"
+          removeLabel="Remove school"
+          onChange={(schools) => set("schools", schools)}
+        />
+      </SettingCard>
 
-              <input
-                type="text"
-                onChange={handleInputChange.bind(this)}
-                value={settings.displayName || ""}
-                className="form-control"
-                id="displayName"
-                name="displayName"
-                placeholder="Enter Display Name"
-              />
-            </div>
-            <BanglaNameField
-              value={settings.banglaName}
-              onChange={(banglaName) =>
-                setSetings((prev) => ({ ...prev, banglaName }))
-              }
-            />
+      <SettingCard title="Work">
+        <ListEditor
+          idBase="work"
+          items={form.workPlaces}
+          empty={EMPTY_WORK}
+          fields={[
+            { key: "name", label: "Company", placeholder: "Company name" },
+            { key: "designation", label: "Job", placeholder: "For example Teacher" },
+          ]}
+          addLabel="Add workplace"
+          removeLabel="Remove workplace"
+          onChange={(workPlaces) => set("workPlaces", workPlaces)}
+        />
+      </SettingCard>
 
-            <div className="form-group mb-2">
-              <label htmlFor="presentAddress">Present Address</label>
-
-              <div className="input-group">
-                <span className="input-group-text">
-                  <i className="fas fa-home"></i>
-                </span>
-                <input
-                  type="text"
-                  value={settings.presentAddress || ""}
-                  onChange={handleInputChange.bind(this)}
-                  className="form-control"
-                  id="presentAddress"
-                  name="presentAddress"
-                  placeholder="Enter Present Address"
-                />
-              </div>
-            </div>
-            <div className="form-group mb-2">
-              <label htmlFor="permanentAddress">Permanent Address</label>
-
-              <div className="input-group">
-                <span className="input-group-text">
-                  {" "}
-                  <i className="fa fa-globe"></i>
-                </span>
-                <input
-                  value={settings.permanentAddress || ""}
-                  type="text"
-                  onChange={handleInputChange.bind(this)}
-                  className="form-control"
-                  id="permanentAddress"
-                  name="permanentAddress"
-                  placeholder="Enter Permanent Address"
-                />
-              </div>
-            </div>
-
-            <hr />
-
-            <div className="multiple-input-container schools-container my-3 p-3">
-              <h4 className="text-center">Your Schools</h4>
-              {schools.map((school, index) => (
-                <div
-                  key={index}
-                  className="row border border-secondary border-round my-2"
-                >
-                  <div className="col">
-                    <div key={index} className="form-group mb-2">
-                      <label className="form-label">Degree</label>
-                      <div className="input-group">
-                        <span className="input-group-text">
-                          <i className="fas fa-graduation-cap"></i>
-                        </span>
-                        <input
-                          type="text"
-                          value={school.degree || ""}
-                          onChange={(e) => handleDynamicSclDegChange(index, e)}
-                          placeholder={`Your Degree`}
-                          className="form-control"
-                          name="degree"
-                          data-index={index}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="col">
-                    <div key={index} className="form-group mb-2">
-                      <label className="form-label">School Name</label>
-                      <div className="input-group">
-                        <span className="input-group-text">
-                          <i className="fas fa-graduation-cap"></i>
-                        </span>
-                        <input
-                          type="text"
-                          value={school.name || ""}
-                          onChange={(e) => handleDynamicSclNameChange(index, e)}
-                          placeholder={`School Name`}
-                          className="form-control"
-                          name="name"
-                          data-index={index}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={handleAddDynamicSchool}
-              >{`${schools.length > 0 ? "Add Another School" : "Add School"}`}</button>
-            </div>
-            <hr />
-
-            <div className="multiple-input-container workplaces-container my-3 p-3">
-              <h4 className="text-center">Your Workplaces</h4>
-              {workPlaces.map((workplace, index) => (
-                <div
-                  key={index}
-                  className="row border border-secondary border-round my-2"
-                >
-                  <div className="col">
-                    <div key={index} className="form-group mb-2">
-                      <label className="form-label">Designation</label>
-                      <div className="input-group">
-                        <span className="input-group-text">
-                          <i className="fas fa-briefcase"></i>
-                        </span>
-                        <input
-                          type="text"
-                          value={workplace.designation || ""}
-                          onChange={(e) => handleDynamicWpDesChange(index, e)}
-                          placeholder={`Your Designation`}
-                          className="form-control"
-                          name="designation"
-                          data-index={index}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="col">
-                    <div key={index} className="form-group mb-2">
-                      <label className="form-label">Company Name</label>
-                      <div className="input-group">
-                        <span className="input-group-text">
-                          <i className="fas fa-briefcase"></i>
-                        </span>
-                        <input
-                          type="text"
-                          value={workplace.name || ""}
-                          onChange={(e) => handleDynamicWpNameChange(index, e)}
-                          placeholder={`Workplace Name`}
-                          className="form-control"
-                          name="name"
-                          data-index={index}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={handleAddDynamicWorkplace}
-              >{`${workPlaces.length > 0 ? "Add Another Workplace" : "Add Workplace"}`}</button>
-            </div>
-
-            <button
-              type="submit"
-              className={`btn btn-primary ${isSaving ? "disabled" : ""}`}
-              disabled={isSaving}
-              style={{
-                opacity: isSaving ? 0.6 : 1,
-                cursor: isSaving ? "not-allowed" : "pointer",
-              }}
-            >
-              {isSaving ? "Saving..." : "Save Settings"}
-            </button>
-          </form>
+      {isChanged || isSaving ? (
+        <div className="set-savebar">
+          <span>Changes not saved</span>
+          <button type="button" className="set-btn" onClick={() => setForm(saved)} disabled={isSaving}>
+            Undo
+          </button>
+          <button type="submit" className="set-btn primary" disabled={isSaving}>
+            {isSaving ? "Saving…" : "Save"}
+          </button>
         </div>
-      </div>
-    </>
+      ) : null}
+    </form>
   );
 };
 

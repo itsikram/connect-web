@@ -25,7 +25,7 @@
 .yt-download-title {
     font-size: clamp(1.8rem, 5vw, 2.5rem);
     font-weight: 700;
-    color: #f8fafc;
+    color: #f9fbfb;
     margin-bottom: clamp(8px, 2vw, 10px);
     display: flex;
     align-items: center;
@@ -61,7 +61,7 @@
     padding: clamp(10px, 2.5vw, 12px) clamp(12px, 3vw, 16px);
     border: 2px solid #334155;
     border-radius: 8px;
-    color: #f8fafc;
+    color: #f9fbfb;
     font-size: clamp(0.9rem, 2.5vw, 1rem);
     transition: all 0.3s ease;
     background-color: #0f172a;
@@ -73,7 +73,7 @@
 
 .yt-quality-select option {
     background-color: #0f172a;
-    color: #f8fafc;
+    color: #f9fbfb;
 }
 
 .yt-url-textarea {
@@ -141,7 +141,7 @@
 .yt-search-results-header h3 {
     margin: 0;
     font-size: clamp(1rem, 3vw, 1.15rem);
-    color: #f8fafc;
+    color: #f9fbfb;
     font-weight: 600;
 }
 
@@ -205,7 +205,7 @@
 }
 
 .yt-search-result-title {
-    color: #f8fafc;
+    color: #f9fbfb;
     font-weight: 600;
     font-size: 0.95rem;
     line-height: 1.35;
@@ -232,7 +232,7 @@
 }
 
 .yt-search-result-actions .btn-link {
-    color: #93c5fd !important;
+    color: #58d8f0 !important;
     text-decoration: none !important;
     padding: 0;
     font-size: 0.82rem;
@@ -285,7 +285,7 @@
 .yt-active-downloads-header h3 {
     margin: 0;
     font-size: clamp(1rem, 3vw, 1.15rem);
-    color: #f8fafc;
+    color: #f9fbfb;
     font-weight: 600;
 }
 
@@ -316,8 +316,8 @@
 .yt-url-input:focus,
 .yt-quality-select:focus {
     outline: none;
-    border-color: #3498db;
-    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    border-color: #06acce;
+    box-shadow: 0 0 0 3px rgba(6, 172, 206, 0.1);
 }
 
 .yt-url-input:disabled,
@@ -345,12 +345,12 @@
 
 .progress-stage {
     font-weight: 600;
-    color: #3498db;
+    color: #06acce;
 }
 
 .progress-percentage {
     font-weight: 700;
-    color: #f8fafc;
+    color: #f9fbfb;
 }
 
 .progress-bar-wrapper {
@@ -364,7 +364,7 @@
 
 .progress-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, #3498db 0%, #2980b9 100%);
+    background: linear-gradient(90deg, #06acce 0%, #0790b0 100%);
     border-radius: 6px;
     transition: width 0.3s ease;
     position: relative;
@@ -432,13 +432,13 @@
 }
 
 .yt-download-btn {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #0790b0 0%, #075f78 100%);
     color: #ffffff;
 }
 
 .yt-download-btn:hover:not(:disabled) {
     /* transform: translateY(-2px); */
-    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 8px 20px rgba(7, 144, 176, 0.4);
 }
 
 .yt-download-btn:disabled {
@@ -466,7 +466,7 @@
 .history-title {
     font-size: clamp(1.2rem, 4vw, 1.5rem);
     font-weight: 600;
-    color: #f8fafc;
+    color: #f9fbfb;
     margin-bottom: clamp(12px, 3vw, 20px);
 }
 
@@ -508,7 +508,7 @@
 }
 
 .history-download-link {
-    color: #3498db;
+    color: #06acce;
     text-decoration: none;
     padding: clamp(6px, 1.5vw, 8px) clamp(8px, 2vw, 12px);
     border-radius: 6px;
@@ -522,7 +522,7 @@
 }
 
 .history-download-link:hover {
-    background: #3498db;
+    background: #057a97;
     color: #ffffff;
     text-decoration: none;
 }

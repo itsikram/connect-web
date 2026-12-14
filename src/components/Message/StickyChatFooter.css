@@ -1,7 +1,7 @@
 /* Sticky Chat Footer Styles */
 .sticky-chat-footer-container {
     /* Composer bar sits inside the blurred chat box: tint only. */
-    background: rgba(10, 12, 18, 0.55);
+    background: rgba(11, 15, 17, 0.55);
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     padding: 10px 12px 12px;
     display: flex;
@@ -17,7 +17,7 @@
     border-radius: 8px;
     overflow: hidden;
     background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(47, 48, 49, 0.8);
+    border: 1px solid rgba(38, 52, 58, 0.8);
 }
 
 .sticky-chat-preview-img {
@@ -91,7 +91,7 @@
 }
 
 .sticky-chat-recording-time {
-    color: #E4E6EA;
+    color: #E0EAEE;
     font-size: 13px;
     font-weight: 500;
     min-width: 45px;
@@ -185,9 +185,9 @@
     width: 36px;
     height: 36px;
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(47, 48, 49, 0.8);
+    border: 1px solid rgba(38, 52, 58, 0.8);
     border-radius: 50%;
-    color: #B0B3B8;
+    color: #A8B9C0;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -199,8 +199,8 @@
 
 .sticky-chat-attachment-btn:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.12);
-    color: #E4E6EA;
-    border-color: rgba(0, 212, 255, 0.5);
+    color: #E0EAEE;
+    border-color: rgba(18, 200, 234, 0.5);
     transform: scale(1.05);
 }
 
@@ -250,10 +250,10 @@
 .sticky-chat-input {
     width: 100%;
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(47, 48, 49, 0.8);
+    border: 1px solid rgba(38, 52, 58, 0.8);
     border-radius: 20px;
     padding: 8px 14px;
-    color: #E4E6EA;
+    color: #E0EAEE;
     font-size: 16px;
     font-family: inherit;
     outline: none;
@@ -307,7 +307,7 @@
 }
 
 .sticky-chat-input::placeholder {
-    color: #65676B;
+    color: #5C6D74;
     /* Placeholder stays on one line, even when the box is narrow */
     white-space: nowrap;
     overflow: hidden;
@@ -317,8 +317,8 @@
 .sticky-chat-input:focus,
 .sticky-chat-input.focused {
     background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(0, 212, 255, 0.6);
-    box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.2);
+    border-color: rgba(18, 200, 234, 0.6);
+    box-shadow: 0 0 0 2px rgba(18, 200, 234, 0.2);
 }
 
 .sticky-chat-input:disabled {
@@ -345,7 +345,7 @@
 
 .sticky-chat-input.is-secure,
 .sticky-chat-input.is-secure:focus {
-    border-color: rgba(0, 212, 255, 0.55);
+    border-color: rgba(18, 200, 234, 0.55);
 }
 
 .sticky-chat-footer-container .composer-secure-banner {
@@ -378,15 +378,15 @@
 }
 
 .sticky-chat-action-btn.send {
-    background: linear-gradient(135deg, #00D4FF, #0099CC);
+    background: linear-gradient(135deg, #12C8EA, #0790B0);
     color: white;
-    box-shadow: 0 2px 8px rgba(0, 212, 255, 0.3);
+    box-shadow: 0 2px 8px rgba(18, 200, 234, 0.3);
 }
 
 .sticky-chat-action-btn.send:hover:not(:disabled) {
-    background: linear-gradient(135deg, #33E0FF, #00D4FF);
+    background: linear-gradient(135deg, #58D8F0, #12C8EA);
     transform: scale(1.1);
-    box-shadow: 0 4px 12px rgba(0, 212, 255, 0.4);
+    box-shadow: 0 4px 12px rgba(18, 200, 234, 0.4);
 }
 
 .sticky-chat-action-btn.send:active:not(:disabled) {
@@ -401,7 +401,7 @@
 
 .sticky-chat-action-btn.emoji {
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(47, 48, 49, 0.8);
+    border: 1px solid rgba(38, 52, 58, 0.8);
     color: #F4D52F;
 }
 
@@ -413,8 +413,8 @@
 
 .sticky-chat-action-btn.like {
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(47, 48, 49, 0.8);
-    color: #E4E6EA;
+    border: 1px solid rgba(38, 52, 58, 0.8);
+    color: #E0EAEE;
     font-size: 18px;
 }
 
@@ -427,9 +427,9 @@
 .sticky-chat-emoji-picker {
     position: fixed;
     z-index: 99999;
-    background: #242526;
+    background: #1e282c;
     backdrop-filter: blur(30px);
-    border: 1px solid rgba(47, 48, 49, 1);
+    border: 1px solid rgba(38, 52, 58, 1);
     border-radius: 12px;
     overflow: hidden;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1);
@@ -475,7 +475,7 @@
 .sticky-chat-attachment-btn:focus,
 .sticky-chat-action-btn:focus,
 .sticky-chat-input:focus {
-    outline: 2px solid #00D4FF;
+    outline: 2px solid #12C8EA;
     outline-offset: 2px;
 }
 

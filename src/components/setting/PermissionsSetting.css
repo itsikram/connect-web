@@ -4,17 +4,19 @@
 .setting-page .permissions-setting .perm-list {
     list-style: none;
     margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    padding: 4px 16px;
+    background: var(--set-panel);
+    border: 1px solid var(--set-border);
+    border-radius: var(--set-radius);
+    box-shadow: var(--lg-highlight, 0 0 0 transparent), var(--lg-shadow-lite, 0 2px 12px rgba(0, 0, 0, 0.18));
 }
 
 .setting-page .permissions-setting .perm-item {
-    border: 1px solid var(--set-border);
-    border-radius: 14px;
-    padding: 14px;
-    background: var(--set-hover);
+    padding: 12px 0;
+}
+
+.setting-page .permissions-setting .perm-item + .perm-item {
+    border-top: 1px solid var(--set-border);
 }
 
 .setting-page .permissions-setting .perm-row {
@@ -24,14 +26,8 @@
 }
 
 .setting-page .permissions-setting .perm-icon {
-    flex: 0 0 40px;
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--set-accent-soft);
+    flex: 0 0 24px;
+    text-align: center;
     color: var(--set-accent);
     font-size: 1rem;
 }
@@ -42,15 +38,14 @@
 }
 
 .setting-page .permissions-setting .perm-title {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    font-weight: 650;
+    gap: 2px;
+    font-weight: 550;
     color: var(--set-text);
 }
 
-.setting-page .permissions-setting .perm-purpose,
 .setting-page .permissions-setting .perm-note,
 .setting-page .permissions-setting .perm-test-hint {
     color: var(--set-muted);
@@ -58,37 +53,25 @@
     margin: 2px 0 0;
 }
 
-.setting-page .permissions-setting .perm-pill {
-    font-size: 0.72rem;
-    font-weight: 650;
-    padding: 2px 9px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-}
-
-.setting-page .permissions-setting .perm-pill.ok {
-    color: #22c55e;
-    background: rgba(34, 197, 94, 0.12);
-    border-color: rgba(34, 197, 94, 0.35);
-}
-
-.setting-page .permissions-setting .perm-pill.bad {
-    color: #f87171;
-    background: rgba(248, 113, 113, 0.12);
-    border-color: rgba(248, 113, 113, 0.35);
-}
-
-.setting-page .permissions-setting .perm-pill.idle,
-.setting-page .permissions-setting .perm-pill.off {
+.setting-page .permissions-setting .perm-state {
     color: var(--set-muted);
-    background: var(--set-hover);
-    border-color: var(--set-border);
+    font-size: 0.85rem;
+}
+
+.setting-page .permissions-setting .perm-state.ok {
+    color: #22c55e;
+}
+
+.setting-page .permissions-setting .perm-state.bad {
+    color: var(--set-danger);
+}
+
+[data-theme="light"] .setting-page .permissions-setting .perm-state.ok {
+    color: #15803d;
 }
 
 .setting-page .permissions-setting .perm-action {
     flex: 0 0 auto;
-    min-height: 38px;
-    padding: 6px 16px;
 }
 
 .setting-page .permissions-setting .perm-banner {
@@ -117,7 +100,7 @@
     padding-left: 20px;
 }
 
-.setting-page .permissions-setting .perm-banner .btn {
+.setting-page .permissions-setting .perm-banner .set-btn {
     margin-top: 4px;
 }
 
@@ -129,7 +112,7 @@
     gap: 10px;
 }
 
-.setting-page .permissions-setting .perm-test .form-select {
+.setting-page .permissions-setting .perm-test .set-select {
     flex: 1 1 220px;
     min-width: 0;
 }
@@ -145,7 +128,7 @@
 .setting-page .permissions-setting .perm-meter span {
     display: block;
     height: 100%;
-    background: linear-gradient(90deg, #22c55e, #00d4ff);
+    background: linear-gradient(90deg, #22c55e, #12c8ea);
     transition: width 80ms linear;
 }
 
@@ -163,14 +146,4 @@
     border-radius: 12px;
     background: #000;
     transform: scaleX(-1);
-}
-
-@media (max-width: 480px) {
-    .setting-page .permissions-setting .perm-row {
-        flex-wrap: wrap;
-    }
-
-    .setting-page .permissions-setting .perm-action {
-        flex: 1 1 100%;
-    }
 }

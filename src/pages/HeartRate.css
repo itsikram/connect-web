@@ -1,5 +1,5 @@
 .hr-page {
-  --hr-text: #e8eaed;
+  --hr-text: #e5edf0;
   --hr-muted: #a8adb4;
   --hr-card: rgba(255, 255, 255, 0.045);
   --hr-border: rgba(255, 255, 255, 0.08);
@@ -14,10 +14,10 @@ html[data-theme="light"] .hr-page {
   --hr-text: #111827;
   --hr-muted: #5b616b;
   --hr-card: #ffffff;
-  --hr-border: #e5e7eb;
+  --hr-border: #e2ebee;
   --hr-accent: #e11d48;
-  --hr-track: #e5e7eb;
-  background: #f0f2f5;
+  --hr-track: #e2ebee;
+  background: #eff4f6;
   min-height: calc(100dvh - var(--site-header-height, 64px));
 }
 

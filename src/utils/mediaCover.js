@@ -99,7 +99,7 @@ const draw = async (blob) => {
     const canvas = newCanvas(SIZE);
     const context = canvas.getContext("2d");
     context.imageSmoothingQuality = "high";
-    context.fillStyle = "#14161c"; // behind see-through pictures
+    context.fillStyle = "#131a1d"; // behind see-through pictures
     context.fillRect(0, 0, SIZE, SIZE);
     context.drawImage(
       picture,

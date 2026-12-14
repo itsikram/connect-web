@@ -54,6 +54,15 @@ const minifyCss = (css) =>
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "home.html"), render("/", "components/LandingPage.jsx"));
 fs.writeFileSync(path.join(OUT, "about.html"), render("/about", "pages/AboutConnect.js"));
+// The animated logo alone, for the profile pages server.js writes itself.
+fs.writeFileSync(
+  path.join(OUT, "logo.html"),
+  renderToString(
+    React.createElement(require(path.join(SRC, "partials", "header", "BrandLogo.js")).default, {
+      idBase: "profile",
+    })
+  )
+);
 {
   const { ABOUT_JSON_LD, JSON_LD_ID } = require(path.join(SRC, "pages", "AboutConnect.js"));
   fs.writeFileSync(
@@ -77,6 +86,10 @@ fs.writeFileSync(path.join(OUT, "download.html"), render("/download-app", "pages
 }
 fs.writeFileSync(
   path.join(OUT, "public.css"),
-  minifyCss(fs.readFileSync(path.join(SRC, "components", "LandingPage.css"), "utf8"))
+  minifyCss(
+    [path.join("partials", "header", "BrandLogo.css"), path.join("components", "LandingPage.css")]
+      .map((f) => fs.readFileSync(path.join(SRC, f), "utf8"))
+      .join("\n")
+  )
 );
 console.log("Pre-rendered /, /about and /download-app into build/prerender/");

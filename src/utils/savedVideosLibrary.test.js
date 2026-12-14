@@ -48,13 +48,14 @@ describe('saved videos in the video player', () => {
   });
 });
 
-describe('Clear Browser Cache', () => {
-  it('keeps the saved videos database', async () => {
+describe('Clear temporary files', () => {
+  it('keeps saved videos and videos added from this device', async () => {
     const deleted = [];
     const originalIndexedDB = window.indexedDB;
     window.indexedDB = {
       databases: jest.fn().mockResolvedValue([
         { name: 'savedVideoDb' },
+        { name: 'connectLocalVideos' },
         { name: 'someCacheDb' },
       ]),
       deleteDatabase: jest.fn((name) => {
@@ -66,7 +67,7 @@ describe('Clear Browser Cache', () => {
     };
     jest.useFakeTimers();
     const { getByText } = render(<CacheSetting />);
-    fireEvent.click(getByText('Clear Browser Cache'));
+    fireEvent.click(getByText('Clear'));
     await waitFor(() => expect(deleted).toEqual(['someCacheDb']));
     jest.useRealTimers();
     window.indexedDB = originalIndexedDB;

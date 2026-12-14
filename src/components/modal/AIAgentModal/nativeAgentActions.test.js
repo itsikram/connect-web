@@ -72,6 +72,9 @@ describe("Connect app agent actions on web", () => {
   test("resolves settings and relationships like the app", () => {
     expect(resolveAgentSetting("dark mode", "on").updates).toEqual({ themeMode: "dark" });
     expect(resolveAgentSetting("read receipts", "off").updates).toEqual({ readReceipts: false });
+    // The values the Settings page and the server use.
+    expect(resolveAgentSetting("post privacy", "private")).toMatchObject({ value: "om", display: "only me" });
+    expect(resolveAgentSetting("post privacy", "friends").value).toBe("fof");
     expect(normalizeRelationshipTypes(["brother", "best friend"])).toEqual([
       "Sibling",
       "Best Friend",

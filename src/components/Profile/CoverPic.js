@@ -315,8 +315,8 @@ const CoverPic = ({ profileData }) => {
                         </form>
                         {isCpUploading && (
                             <div style={{ marginTop: '12px' }}>
-                                <div style={{ width: '100%', height: '6px', background: '#e5e7eb', borderRadius: '4px', overflow: 'hidden' }}>
-                                    <div style={{ width: `${uploadProgress}%`, height: '100%', background: '#3B82F6', transition: 'width 0.2s ease' }} />
+                                <div style={{ width: '100%', height: '6px', background: '#e2ebee', borderRadius: '4px', overflow: 'hidden' }}>
+                                    <div style={{ width: `${uploadProgress}%`, height: '100%', background: '#0790B0', transition: 'width 0.2s ease' }} />
                                 </div>
                                 <div style={{ marginTop: '6px', fontSize: '12px', color: '#374151' }}>{uploadProgress}%</div>
                             </div>

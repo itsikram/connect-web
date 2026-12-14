@@ -281,22 +281,22 @@ export const CHAT_THEMES = [
     description: "The original Connect look",
     isDark: true,
     wallpaperCss:
-      "radial-gradient(1200px 620px at 12% -10%, rgba(0, 212, 255, 0.16), transparent 58%), radial-gradient(900px 480px at 108% 110%, rgba(0, 153, 204, 0.14), transparent 52%), linear-gradient(165deg, #071018 0%, #0c1820 48%, #08141c 100%)",
+      "radial-gradient(1200px 620px at 12% -10%, rgba(18, 200, 234, 0.16), transparent 58%), radial-gradient(900px 480px at 108% 110%, rgba(7, 144, 176, 0.14), transparent 52%), linear-gradient(165deg, #071018 0%, #0c1820 48%, #08141c 100%)",
     preview: {
-      sent: "#00d4ff",
+      sent: "#12c8ea",
       recv: "#3a4148",
       wallpaper: "#0b1a21",
     },
     vars: {
-      "--chat-accent": "#00d4ff",
-      "--chat-accent-strong": "#33e0ff",
+      "--chat-accent": "#12c8ea",
+      "--chat-accent-strong": "#58d8f0",
       "--chat-sent-bg":
-        "linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(0, 153, 204, 0.18) 100%)",
-      "--chat-sent-border": "rgba(0, 212, 255, 0.28)",
+        "linear-gradient(135deg, rgba(18, 200, 234, 0.2) 0%, rgba(7, 144, 176, 0.18) 100%)",
+      "--chat-sent-border": "rgba(18, 200, 234, 0.28)",
       "--chat-sent-text": "#ffffff",
-      "--chat-sent-shadow": "0 8px 24px rgba(0, 212, 255, 0.14)",
+      "--chat-sent-shadow": "0 8px 24px rgba(18, 200, 234, 0.14)",
       "--chat-sent-hover":
-        "linear-gradient(135deg, rgba(30, 220, 255, 0.42) 0%, rgba(0, 184, 255, 0.38) 100%)",
+        "linear-gradient(135deg, rgba(18, 200, 234, 0.42) 0%, rgba(18, 200, 234, 0.38) 100%)",
       "--chat-recv-bg": "rgba(255, 255, 255, 0.08)",
       "--chat-recv-border": "rgba(255, 255, 255, 0.12)",
       "--chat-recv-text": "#ffffff",

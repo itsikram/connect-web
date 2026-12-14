@@ -11,7 +11,7 @@
   padding: 8px 14px;
   border-radius: 999px;
   background: rgba(17, 24, 39, 0.94);
-  color: #f9fafb;
+  color: #f9fbfb;
   font-size: 13px;
   line-height: 1.2;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
@@ -32,7 +32,7 @@
   flex-shrink: 0;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #2563eb;
+  background: #057a97;
   color: #fff;
   font-weight: 600;
   text-decoration: none;
@@ -41,7 +41,7 @@
 .offline-banner-link:hover,
 .offline-banner-link:focus-visible {
   color: #fff;
-  background: #1d4ed8;
+  background: #075f78;
 }
 
 @media (max-width: 768px) {

@@ -62,6 +62,7 @@ import ResetPassword from "./ResetPassword.js";
 import MinimizedCallBar from "../components/MinimizedCallBar/MinimizedCallBar.js";
 import StickyChatBoxContainer from "../components/Message/StickyChatBoxContainer.js";
 import config from "../config/config.json";
+import BrandLogo from "../partials/header/BrandLogo";
 import audioPreloader from "../utils/audioPreloader";
 import { resolveMessageSoundSrc } from "../utils/connectSounds";
 import { playBumpSound, resumeAudioFromGesture } from "../utils/audioUnlock";
@@ -185,8 +186,6 @@ const NotificationSetting = lazy(() => import("../components/setting/Notificatio
 const StorageSetting = lazy(() => import("../components/setting/StorageSetting"));
 const MessageSetting = lazy(() => import("../components/setting/MessageSetting.js"));
 const PreferenceSetting = lazy(() => import("../components/setting/PreferenceSetting.js"));
-const SoundSetting = lazy(() => import("../components/setting/SoundSetting.js"));
-const CacheSetting = lazy(() => import("../components/setting/CacheSetting.js"));
 const PermissionsSetting = lazy(() => import("../components/setting/PermissionsSetting.js"));
 const ExpressionTestSetting = lazy(() => import("../components/setting/ExpressionTestSetting.js"));
 const Youtebe = lazy(() => import("./Youtebe.js"));
@@ -229,7 +228,7 @@ const RouteFallback = () => {
   return (
     <div id="site-loader" className="route-fallback">
       <div className="loader-logo-container">
-        <img src={config?.logo} alt="connect" />
+        <BrandLogo busy />
       </div>
     </div>
   );
@@ -2641,7 +2640,7 @@ const Main = () => {
       {isLoading && (
         <div id="site-loader">
           <div className="loader-logo-container">
-            <img src={config?.logo} alt="connect" />
+            <BrandLogo busy />
           </div>
         </div>
       )}
@@ -2993,15 +2992,17 @@ const Main = () => {
                 </ProtectedRoute>
               }
             >
+              {/* Phones show the list of sections here, wide screens the profile. */}
               <Route index element={<ProfileSetting />} />
+              <Route path="profile" element={<ProfileSetting />} />
               <Route path="account" element={<AccountSetting />} />
               <Route path="privacy" element={<PrivacySetting />} />
               <Route path="notification" element={<NotificationSetting />} />
               <Route path="message" element={<MessageSetting />} />
               <Route path="preference" element={<PreferenceSetting />} />
-              <Route path="sound" element={<SoundSetting />} />
+              <Route path="sound" element={<Navigate to="/settings/preference" replace />} />
               <Route path="storage" element={<StorageSetting />} />
-              <Route path="cache" element={<CacheSetting />} />
+              <Route path="cache" element={<Navigate to="/settings/storage" replace />} />
               <Route path="permissions" element={<PermissionsSetting />} />
               <Route path="expressions" element={<ExpressionTestSetting />} />
             </Route>

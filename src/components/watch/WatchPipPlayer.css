@@ -201,7 +201,7 @@
 .watch-pip-btn-primary {
   width: 34px;
   height: 34px;
-  background: rgba(59, 130, 246, 0.45);
+  background: rgba(7, 144, 176, 0.45);
 }
 
 .watch-pip-mini .watch-pip-btn-primary {
@@ -211,7 +211,7 @@
 }
 
 .watch-pip-btn.is-active {
-  background: rgba(59, 130, 246, 0.7);
+  background: rgba(7, 144, 176, 0.7);
 }
 
 .watch-pip-close {
@@ -305,7 +305,7 @@ html.standalone-pwa .watch-pip-player {
   min-width: 0;
   height: 20px;
   margin: 0;
-  accent-color: #3b82f6;
+  accent-color: #0790b0;
   cursor: pointer;
   touch-action: none;
 }

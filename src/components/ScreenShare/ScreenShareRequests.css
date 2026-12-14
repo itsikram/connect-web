@@ -18,7 +18,7 @@
   pointer-events: auto;
   width: 100%;
   box-sizing: border-box;
-  color: #e9edef;
+  color: #e7eef1;
   background: #1f2c34;
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
@@ -61,7 +61,7 @@
 }
 .ssr-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .ssr-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.ssr-decline { background: rgba(255, 255, 255, 0.1); color: #e9edef; }
+.ssr-decline { background: rgba(255, 255, 255, 0.1); color: #e7eef1; }
 .ssr-decline:hover { background: rgba(255, 255, 255, 0.18); }
 .ssr-accept { background: #00a884; color: #fff; }
 .ssr-accept:hover:not(:disabled) { background: #06cf9c; }
@@ -78,7 +78,7 @@
 .ssr-link {
   border: none;
   background: transparent;
-  color: #53bdeb;
+  color: #12c8ea;
   font-weight: 600;
   cursor: pointer;
   padding: 4px 6px;

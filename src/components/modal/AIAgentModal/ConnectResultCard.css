@@ -15,8 +15,8 @@
 
 .connect-result-card:hover,
 .connect-result-card:active {
-    background: rgba(0, 212, 255, 0.08);
-    border-color: rgba(0, 212, 255, 0.22);
+    background: rgba(18, 200, 234, 0.08);
+    border-color: rgba(18, 200, 234, 0.22);
 }
 .connect-result-card.compact {
     padding: 7px 9px;
@@ -64,7 +64,7 @@
 .frc-name {
     font-size: 13px;
     font-weight: 600;
-    color: #e4e6eb;
+    color: #e1eaee;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -72,7 +72,7 @@
 
 .frc-nickname {
     font-size: 11px;
-    color: #b0b3b8;
+    color: #a8b9c0;
     margin-top: 1px;
 }
 
@@ -84,7 +84,7 @@
     padding: 7px 12px;
     border: none;
     border-radius: 8px;
-    background: var(--btn-color, #00d4ff);
+    background: var(--btn-color, #12c8ea);
     color: #fff;
     font-size: 12px;
     font-weight: 600;

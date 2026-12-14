@@ -1,7 +1,7 @@
 /*
  * Liquid Glass design layer.
  *
- * Loaded last (after shell-polish.css, see App.js). The tokens and utility
+ * Loaded last (see App.js). The tokens and utility
  * classes below are the source of truth; component stylesheets reference the
  * --lg-* variables directly where they own the surface. The grouped override
  * sections further down are only for surfaces whose owning CSS is a third
@@ -19,19 +19,19 @@
 
 :root,
 html[data-theme="dark"] {
-  --lg-surface: rgba(30, 31, 32, 0.55);
-  --lg-surface-strong: rgba(30, 31, 32, 0.75);
-  --lg-surface-lite: rgba(30, 31, 32, 0.72);
+  --lg-surface: rgba(25, 34, 37, 0.55);
+  --lg-surface-strong: rgba(25, 34, 37, 0.75);
+  --lg-surface-lite: rgba(25, 34, 37, 0.72);
   /* Menus that open inside another blurred surface (the header): a nested
      backdrop-filter only sees its parent, not the page, so these stay
      near-opaque to keep text readable. */
-  --lg-surface-menu: rgba(30, 31, 32, 0.97);
+  --lg-surface-menu: rgba(25, 34, 37, 0.97);
   --lg-surface-hover: rgba(255, 255, 255, 0.06);
   --lg-fill: rgba(255, 255, 255, 0.08);
   --lg-fill-strong: rgba(255, 255, 255, 0.14);
   --lg-fill-hover: rgba(255, 255, 255, 0.2);
-  --lg-accent-fill-blue: rgba(45, 136, 255, 0.2);
-  --lg-accent-fill-blue-hover: rgba(45, 136, 255, 0.28);
+  --lg-accent-fill-blue: rgba(7, 144, 176, 0.2);
+  --lg-accent-fill-blue-hover: rgba(7, 144, 176, 0.28);
   --lg-border: rgba(255, 255, 255, 0.12);
   --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
   --lg-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
@@ -39,23 +39,23 @@ html[data-theme="dark"] {
   --lg-blur: blur(24px) saturate(180%);
   --lg-blur-soft: blur(16px) saturate(160%);
 
-  --lg-text: #e8eaed;
-  --lg-text-muted: #b0b3b8;
-  --lg-accent: var(--ui-accent, #00d4ff);
-  --lg-accent-text: #00d4ff;
-  --lg-accent-fill: rgba(0, 212, 255, 0.16);
-  --lg-focus-ring: 0 0 0 3px rgba(0, 212, 255, 0.4);
+  --lg-text: #e5edf0;
+  --lg-text-muted: #a8b9c0;
+  --lg-accent: var(--ui-accent, #12c8ea);
+  --lg-accent-text: #12c8ea;
+  --lg-accent-fill: rgba(18, 200, 234, 0.16);
+  --lg-focus-ring: 0 0 0 3px rgba(18, 200, 234, 0.4);
 
   /* Solid colours used when blur is unavailable or transparency is reduced. */
-  --lg-solid: #1e1f20;
-  --lg-solid-strong: #242526;
+  --lg-solid: #192225;
+  --lg-solid-strong: #1e282c;
 
-  --lg-page-base: #0b0c0e;
+  --lg-page-base: #0a0e0f;
   --lg-page-bg:
-    radial-gradient(1200px 700px at 8% -10%, rgba(0, 212, 255, 0.16), transparent 60%),
-    radial-gradient(900px 600px at 100% 10%, rgba(124, 92, 255, 0.14), transparent 60%),
-    radial-gradient(1000px 800px at 50% 110%, rgba(0, 153, 204, 0.12), transparent 60%),
-    linear-gradient(180deg, #0d0e11 0%, #0a0a0c 100%);
+    radial-gradient(1200px 700px at 8% -10%, rgba(18, 200, 234, 0.16), transparent 60%),
+    radial-gradient(900px 600px at 100% 10%, rgba(7, 95, 120, 0.22), transparent 60%),
+    radial-gradient(1000px 800px at 50% 110%, rgba(7, 144, 176, 0.12), transparent 60%),
+    linear-gradient(180deg, #0c1012 0%, #090c0d 100%);
 
   --lg-radius-pill: 999px;
   --lg-radius-btn: 14px;
@@ -75,29 +75,29 @@ html[data-theme="light"] {
   --lg-fill: rgba(0, 0, 0, 0.05);
   --lg-fill-strong: rgba(0, 0, 0, 0.07);
   --lg-fill-hover: rgba(0, 0, 0, 0.11);
-  --lg-accent-fill-blue: rgba(45, 136, 255, 0.12);
-  --lg-accent-fill-blue-hover: rgba(45, 136, 255, 0.18);
+  --lg-accent-fill-blue: rgba(7, 144, 176, 0.12);
+  --lg-accent-fill-blue-hover: rgba(7, 144, 176, 0.18);
   --lg-border: rgba(0, 0, 0, 0.08);
   --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
   --lg-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
   --lg-shadow-lite: 0 2px 12px rgba(15, 23, 42, 0.06);
 
-  --lg-text: #1c1e21;
+  --lg-text: #182125;
   --lg-text-muted: #4b5563;
   /* Darker cyan keeps AA contrast on white glass. */
-  --lg-accent-text: #007ea8;
-  --lg-accent-fill: rgba(0, 153, 204, 0.13);
-  --lg-focus-ring: 0 0 0 3px rgba(0, 153, 204, 0.4);
+  --lg-accent-text: #066b86;
+  --lg-accent-fill: rgba(7, 144, 176, 0.13);
+  --lg-focus-ring: 0 0 0 3px rgba(7, 144, 176, 0.4);
 
   --lg-solid: #ffffff;
   --lg-solid-strong: #ffffff;
 
   --lg-page-base: #eef2f7;
   --lg-page-bg:
-    radial-gradient(1200px 700px at 8% -10%, rgba(0, 212, 255, 0.18), transparent 60%),
-    radial-gradient(900px 600px at 100% 10%, rgba(150, 120, 255, 0.14), transparent 60%),
-    radial-gradient(1000px 800px at 50% 110%, rgba(0, 170, 220, 0.12), transparent 60%),
-    linear-gradient(180deg, #f4f7fb 0%, #e9eef5 100%);
+    radial-gradient(1200px 700px at 8% -10%, rgba(18, 200, 234, 0.18), transparent 60%),
+    radial-gradient(900px 600px at 100% 10%, rgba(6, 172, 206, 0.10), transparent 60%),
+    radial-gradient(1000px 800px at 50% 110%, rgba(6, 172, 206, 0.12), transparent 60%),
+    linear-gradient(180deg, #f5f8fa 0%, #e9eef5 100%);
 }
 
 /* No blur support: glass falls back to solid themed colours. */
@@ -321,7 +321,7 @@ html:not([data-theme="light"]) .modal-content .btn-close {
 }
 
 .tooltip {
-  --bs-tooltip-bg: rgba(20, 21, 23, 0.9);
+  --bs-tooltip-bg: rgba(17, 23, 26, 0.9);
   --bs-tooltip-border-radius: var(--lg-radius-pill);
 }
 

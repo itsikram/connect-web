@@ -1,577 +1,748 @@
-/* ===== Settings Page ===== */
+/* ===== Settings =====
+   Building blocks: components/setting/settingUi.js. Colours come from the
+   Liquid Glass tokens (liquid-glass.css), so light and dark both follow. */
 
 .setting-page {
-    /* Liquid Glass: the page shows the app's themed gradient (body::before)
-       and the panels use the --lg-* glass tokens from liquid-glass.css. */
-    --set-panel: var(--lg-surface-lite, rgba(22, 24, 28, 0.96));
+    --set-panel: var(--lg-surface-lite, rgba(20, 27, 30, 0.96));
     --set-border: var(--lg-border, rgba(255, 255, 255, 0.08));
-    --set-text: var(--lg-text, #f2f4f7);
+    --set-text: var(--lg-text, #f2f6f7);
     --set-muted: var(--lg-text-muted, #a8b0bb);
-    --set-accent: #00d4ff;
-    --set-accent-soft: var(--lg-accent-fill, rgba(0, 212, 255, 0.12));
+    --set-accent: var(--lg-accent-text, #12c8ea);
+    --set-accent-soft: var(--lg-accent-fill, rgba(18, 200, 234, 0.12));
     --set-hover: var(--lg-surface-hover, rgba(255, 255, 255, 0.05));
+    --set-fill: var(--lg-fill, rgba(255, 255, 255, 0.08));
+    --set-fill-strong: var(--lg-fill-strong, rgba(255, 255, 255, 0.14));
     --set-radius: var(--lg-radius-card, 16px);
+    --set-danger: #f87171;
     min-height: calc(100dvh - 70px);
-    padding: 16px 0 40px;
+    padding: 20px 0 48px;
     background: transparent;
     color: var(--set-text);
 }
 
+[data-theme="light"] .setting-page {
+    --set-danger: #c02626;
+}
+
 .setting-page .settings-shell {
-    max-width: 1100px;
+    max-width: 940px;
     margin: 0 auto;
-    padding: 0 14px;
+    padding: 0 16px;
 }
 
 .setting-page .settings-header {
-    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    margin-bottom: 8px;
 }
 
 .setting-page .settings-header h1 {
-    margin: 0 0 4px;
-    font-size: 1.55rem;
-    font-weight: 750;
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--set-text);
 }
 
-.setting-page .settings-header p {
-    margin: 0;
-    color: var(--set-muted);
-    font-size: 0.92rem;
+.setting-page .settings-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--set-accent);
+    font-size: 0.94rem;
+    font-weight: 600;
+    text-decoration: none;
 }
 
 .setting-page .settings-layout {
     display: grid;
-    grid-template-columns: 260px minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: 264px minmax(0, 1fr);
+    gap: 24px;
     align-items: start;
 }
 
-.setting-page .settings-nav-panel,
-.setting-page .settings-content-panel {
-    background: var(--set-panel);
-    border: 1px solid var(--set-border);
-    border-radius: var(--set-radius);
-    box-shadow: var(--lg-highlight, 0 0 0 transparent), var(--lg-shadow, 0 8px 28px rgba(0, 0, 0, 0.24));
-}
+/* ---- List of sections ---- */
 
-/* The nav panel is chrome (sticky), so it gets the real blur. */
-.setting-page .settings-nav-panel {
-    background: var(--lg-surface, var(--set-panel));
-    -webkit-backdrop-filter: var(--lg-blur, none);
-    backdrop-filter: var(--lg-blur, none);
-}
-
-.setting-page .settings-nav-panel {
+.setting-page .settings-nav {
     position: sticky;
     top: 72px;
-    padding: 10px;
-    overflow: hidden;
 }
 
-.setting-page .setting-groups {
+.setting-page .settings-nav ul {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
 }
 
-.setting-page .setting-groups-item {
-    margin: 0;
-}
-
-.setting-page .setting-groups-item a {
+.setting-page .settings-nav a {
     display: flex;
     align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    color: var(--set-muted);
-    font-size: 0.95rem;
+    gap: 12px;
+    min-height: 46px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    color: var(--set-text);
     font-weight: 550;
-    padding: 10px 12px;
-    border-radius: 12px;
-    transition:
-        background 0.15s ease,
-        color 0.15s ease;
-    min-height: 44px;
+    text-decoration: none;
+    transition: background 0.15s ease;
 }
 
-.setting-page .setting-groups-item a:hover {
+.setting-page .settings-nav a:hover {
     background: var(--set-hover);
-    color: var(--set-text);
 }
 
-.setting-page .setting-groups-item a.active,
-.setting-page .setting-groups-item.active a {
+.setting-page .settings-nav a.active {
     background: var(--set-accent-soft);
-    color: var(--set-text);
-    font-weight: 650;
-}
-
-.setting-page .setting-nav-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 255, 255, 0.05);
     color: var(--set-accent);
-    flex-shrink: 0;
-    font-size: 0.85rem;
 }
 
-.setting-page .setting-groups-item a.active .setting-nav-icon,
-.setting-page .setting-groups-item.active a .setting-nav-icon {
-    background: rgba(0, 212, 255, 0.18);
+.setting-page .settings-nav-icon {
+    flex: 0 0 22px;
+    text-align: center;
+    color: var(--set-accent);
+    font-size: 0.95rem;
 }
 
-.setting-page .setting-nav-label {
+.setting-page .settings-nav-text {
     flex: 1;
     min-width: 0;
-    line-height: 1.2;
+    line-height: 1.25;
 }
 
-.setting-page .setting-nav-chevron {
-    font-size: 0.75rem;
-    opacity: 0.55;
-}
-
-.setting-page .settings-content-panel {
-    padding: 18px 18px 22px;
-    min-height: 420px;
-}
-
-.setting-page .settings-content-panel > * {
-    max-width: 640px;
-}
-
-/* Shared form polish */
-.setting-page .setting-field-container h3,
-.setting-page .profile-setting h3,
-.setting-page .message-setting h3,
-.setting-page h3.text-center {
-    text-align: left !important;
-    font-size: 1.2rem !important;
-    font-weight: 700 !important;
-    margin: 0 0 6px !important;
-    color: var(--set-text) !important;
-}
-
-.setting-page .setting-field-container > p,
-.setting-page .setting-section-desc {
-    color: var(--set-muted);
-    font-size: 0.88rem;
-    margin-bottom: 16px;
-}
-
-.setting-page .form-group,
-.setting-page .form-check {
-    margin-bottom: 14px !important;
-}
-
-.setting-page label,
-.setting-page .form-label,
-.setting-page .form-check-label {
-    color: var(--set-text) !important;
-    font-weight: 600;
-    font-size: 0.9rem;
-    margin-bottom: 6px;
-}
-
-.setting-page .form-text,
-.setting-page .form-text.text-muted,
-.setting-page small.form-text {
-    color: var(--set-muted) !important;
-    font-size: 0.8rem !important;
-}
-
-.setting-page .form-control,
-.setting-page .form-select {
-    background: rgba(255, 255, 255, 0.04) !important;
-    border: 1px solid var(--set-border) !important;
-    color: var(--set-text) !important;
-    border-radius: 12px !important;
-    min-height: 44px;
-    padding: 10px 12px !important;
-    font-size: 0.95rem !important;
-    box-shadow: none !important;
-}
-
-.setting-page .form-control:focus,
-.setting-page .form-select:focus {
-    border-color: rgba(0, 212, 255, 0.45) !important;
-    box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.12) !important;
-    background: rgba(255, 255, 255, 0.06) !important;
-}
-
-.setting-page .form-control::placeholder {
-    color: #7f8794 !important;
-}
-
-.setting-page .input-group {
-    flex-wrap: nowrap;
-}
-
-.setting-page .input-group-text {
-    background: rgba(255, 255, 255, 0.06) !important;
-    border: 1px solid var(--set-border) !important;
-    border-right: 0 !important;
-    color: var(--set-muted) !important;
-    border-radius: 12px 0 0 12px !important;
-}
-
-.setting-page .input-group > .input-group-text + .form-control {
-    border-top-left-radius: 0 !important;
-    border-bottom-left-radius: 0 !important;
-}
-
-.setting-page .email-input-group .form-control,
-.setting-page .bengali-name-input-group .form-control {
-    border-top-right-radius: 0 !important;
-    border-bottom-right-radius: 0 !important;
-}
-
-/* The Bengali name's mic button, in the brand colour like every input mic. */
-.setting-page .bengali-name-input-group .bengali-voice-btn {
-    border-radius: 0 12px 12px 0 !important;
-}
-
-.setting-page .bengali-name-input-group .bengali-voice-btn.is-idle {
-    background: transparent;
-    border: 1px solid var(--ui-accent, #00d4ff);
-    color: var(--ui-accent, #00d4ff);
-}
-
-.setting-page .bengali-name-input-group .bengali-voice-btn.is-idle:hover:not(:disabled),
-.setting-page .bengali-name-input-group .bengali-voice-btn.is-idle:focus-visible {
-    background: rgba(0, 212, 255, 0.14);
-    color: var(--ui-accent, #00d4ff);
-}
-
-[data-theme="light"] .setting-page .bengali-name-input-group .bengali-voice-btn.is-idle {
-    border-color: var(--ui-accent-strong, #0099cc);
-    color: var(--ui-accent-strong, #0099cc);
-}
-
-.setting-page .email-input-group .email-edit-btn {
-    flex: 0 0 auto;
-    width: 48px;
-    min-width: 48px;
-    min-height: 44px;
-    border-top-left-radius: 0 !important;
-    border-bottom-left-radius: 0 !important;
-    border-top-right-radius: 12px !important;
-    border-bottom-right-radius: 12px !important;
-}
-
-.setting-page .form-control[readonly] {
-    opacity: 0.92;
-    cursor: default;
-}
-
-.setting-page .form-check.form-switch {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 12px 12px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid transparent;
-    margin-bottom: 10px !important;
-    min-height: auto;
-    overflow: visible;
-}
-
-.setting-page .form-check.form-switch:hover {
-    border-color: var(--set-border);
-    background: rgba(255, 255, 255, 0.045);
-}
-
-.setting-page .form-check-input {
-    width: 2.4em;
-    height: 1.25em;
-    margin-top: 0;
-    margin-right: 0;
-    cursor: pointer;
-    background-color: rgba(255, 255, 255, 0.18);
-    border-color: transparent;
-    flex-shrink: 0;
-}
-
-.setting-page .form-check-input:checked {
-    background-color: var(--set-accent);
-    border-color: var(--set-accent);
-}
-
-.setting-page .form-check-label {
-    flex: 1;
-    margin-bottom: 0;
-    cursor: pointer;
-    min-width: 0;
-    word-break: break-word;
-}
-
-[data-theme="dark"] .text-muted {
-    color: #f6f6f6 !important;
-}
-
-.react-confirm-alert-body h1 {
-    color: #000 !important;
-}
-.setting-page .form-check small,
-.setting-page .form-check .form-text {
-    flex: 0 1 100%;
-    margin-left: 0 !important;
-    margin-top: 4px !important;
-    padding-left: 0;
+.setting-page .settings-nav-text small {
     display: none;
-}
-
-.setting-page .form-check.form-switch small,
-.setting-page .form-check.form-switch .form-text {
-    display: block;
-}
-
-.setting-page .btn-primary {
-    background: linear-gradient(135deg, #00d4ff, #0099cc) !important;
-    border: none !important;
-    border-radius: 12px !important;
-    font-weight: 650;
-    min-height: 44px;
-    padding: 10px 18px;
-}
-
-.setting-page .btn-secondary {
-    background: rgba(255, 255, 255, 0.08) !important;
-    border: 1px solid var(--set-border) !important;
-    color: var(--set-text) !important;
-    border-radius: 12px !important;
-    min-height: 42px;
-}
-
-.setting-page .btn-danger {
-    border-radius: 12px !important;
-    min-height: 44px;
-    font-weight: 600;
-}
-
-.setting-page hr {
-    border-color: var(--set-border);
-    opacity: 1;
-    margin: 20px 0;
-}
-
-.setting-page .multiple-input-container {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--set-border);
-    border-radius: 14px;
-    padding: 14px !important;
-}
-
-.setting-page .multiple-input-container h4 {
-    text-align: left !important;
-    font-size: 1rem;
-    font-weight: 700;
-    margin-bottom: 12px;
-}
-
-.setting-page .multiple-input-container .row {
-    margin: 0 0 10px !important;
-    padding: 10px !important;
-    border-radius: 12px !important;
-    border-color: var(--set-border) !important;
-    background: rgba(0, 0, 0, 0.15);
-}
-
-/* Form check label group - prevents overflow */
-.setting-page .form-check-label-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-    flex: 1;
-}
-
-.setting-page .form-check-label-group .form-check-label {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.setting-page .form-check-label-group .form-text {
-    display: block;
-    font-size: 0.8rem;
-    color: var(--set-muted);
-    margin: 0;
-}
-
-.setting-page .notification-section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-/* Form switch improvements for settings */
-.setting-page .form-check.form-switch .form-check-input {
-    order: 1;
-    flex-shrink: 0;
     margin-top: 2px;
-    margin-left: 0px;
+    color: var(--set-muted);
+    font-size: 0.82rem;
+    font-weight: 400;
 }
 
-.setting-page .form-check.form-switch .form-check-label-group {
-    order: 2;
+.setting-page .settings-nav-chevron {
+    display: none;
+    color: var(--set-muted);
+    font-size: 0.75rem;
+}
+
+/* ---- One section ---- */
+
+.setting-page .settings-content {
+    min-width: 0;
+    max-width: 620px;
+}
+
+.setting-page .settings-section-title {
+    margin: 8px 0 14px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--set-text);
+}
+
+.setting-page .set-card {
+    margin-bottom: 18px;
+    padding: 4px 16px;
+    background: var(--set-panel);
+    border: 1px solid var(--set-border);
+    border-radius: var(--set-radius);
+    box-shadow: var(--lg-highlight, 0 0 0 transparent), var(--lg-shadow-lite, 0 2px 12px rgba(0, 0, 0, 0.18));
+}
+
+.setting-page .set-card-title {
+    margin: 12px 0 2px;
+    font-size: 0.82rem;
+    font-weight: 650;
+    color: var(--set-muted);
+}
+
+.setting-page .set-card.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    padding-bottom: 12px;
+}
+
+.setting-page .set-card.grid > .set-card-title,
+.setting-page .set-card.grid > .set-message {
+    grid-column: 1 / -1;
+}
+
+/* ---- One setting ---- */
+
+.setting-page .set-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    padding: 10px 0;
+}
+
+.setting-page .set-row + .set-row,
+.setting-page .set-row + .set-form,
+.setting-page .set-form + .set-row,
+.setting-page .set-link,
+.setting-page .set-face + .set-row {
+    border-top: 1px solid var(--set-border);
+}
+
+.setting-page .set-row.stacked {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 0;
+}
+
+.setting-page .set-card.grid .set-row {
+    border-top: 0;
+    padding: 8px 0;
+}
+
+.setting-page .set-form .set-row {
+    border-top: 0;
+    min-height: 0;
+    padding: 6px 0;
+}
+
+/* The help bubble hangs from this line. */
+.setting-page .set-row-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2px;
     flex: 1 1 auto;
     min-width: 0;
 }
 
-/* Mobile */
+.setting-page .set-label {
+    margin: 0;
+    font-size: 0.97rem;
+    font-weight: 550;
+    line-height: 1.3;
+    color: var(--set-text);
+    overflow-wrap: anywhere;
+}
+
+.setting-page .set-card.grid .set-label,
+.setting-page .set-form .set-row.stacked .set-label {
+    font-size: 0.88rem;
+}
+
+.setting-page .set-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    max-width: 100%;
+}
+
+.setting-page .set-row.stacked .set-control {
+    width: 100%;
+    flex-wrap: wrap;
+}
+
+.setting-page .set-value {
+    min-width: 0;
+    max-width: 230px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--set-muted);
+    font-size: 0.92rem;
+}
+
+.setting-page .set-muted {
+    color: var(--set-muted);
+    font-size: 0.92rem;
+}
+
+.setting-page .set-message,
+.setting-page .set-intro {
+    margin: 0;
+    padding: 4px 0 12px;
+    color: var(--set-muted);
+    font-size: 0.88rem;
+    line-height: 1.45;
+}
+
+/* "Saving…" / "Saved" next to the name; keeps its place on the line. */
+.setting-page .set-note {
+    margin-left: auto;
+    padding-left: 8px;
+    white-space: nowrap;
+    color: var(--set-muted);
+    font-size: 0.8rem;
+}
+
+.setting-page .set-note.saved {
+    color: var(--set-accent);
+}
+
+/* ---- Help ---- */
+
+.setting-page .set-tip {
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+
+/* Small circle, full-size touch area. */
+.setting-page .set-tip-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin: -8px 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--set-muted);
+    cursor: pointer;
+}
+
+.setting-page .set-tip-btn > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.setting-page .set-tip-btn:hover,
+.setting-page .set-tip-btn[aria-expanded="true"] {
+    color: var(--set-accent);
+}
+
+.setting-page .set-tip-bubble {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    left: 0;
+    width: max-content;
+    max-width: min(340px, 100%);
+    padding: 10px 14px;
+    border: 1px solid var(--set-border);
+    border-radius: 12px;
+    background: var(--lg-solid-strong, #1e282c);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    color: var(--set-text);
+    font-size: 0.88rem;
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+}
+
+.setting-page .set-tip-bubble[hidden] {
+    display: none;
+}
+
+/* ---- Controls ---- */
+
+.setting-page .set-switch {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex: 0 0 auto;
+    width: 48px;
+    height: 28px;
+    margin: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--set-switch-off, rgba(140, 155, 162, 0.45));
+    cursor: pointer;
+    transition: background 0.18s ease;
+}
+
+.setting-page .set-switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transition: transform 0.18s ease;
+}
+
+.setting-page .set-switch:checked {
+    background: #0790b0;
+}
+
+.setting-page .set-switch:checked::after {
+    transform: translateX(20px);
+}
+
+.setting-page .set-switch:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.setting-page .set-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    position: relative;
+}
+
+.setting-page .set-input {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 12px;
+    border: 1px solid var(--set-border);
+    border-radius: 12px;
+    background: var(--set-fill);
+    color: var(--set-text);
+    font-size: 0.97rem;
+    outline: none;
+}
+
+.setting-page .set-input::placeholder {
+    color: var(--set-muted);
+    opacity: 0.75;
+}
+
+.setting-page .set-prefix {
+    position: absolute;
+    left: 12px;
+    color: var(--set-muted);
+    pointer-events: none;
+}
+
+.setting-page .has-prefix .set-input {
+    padding-left: 32px;
+}
+
+.setting-page .set-select {
+    appearance: none;
+    -webkit-appearance: none;
+    width: auto;
+    flex: 1 1 0;
+    padding-right: 36px;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+        linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 20px) 55%, calc(100% - 15px) 55%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+}
+
+.setting-page .set-select option {
+    background: var(--lg-solid, #192225);
+    color: var(--set-text);
+}
+
+.setting-page .set-choices {
+    display: flex;
+    width: 100%;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--set-fill);
+}
+
+.setting-page .set-choice {
+    position: relative;
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    margin: 0;
+    padding: 6px 8px;
+    border-radius: 10px;
+    color: var(--set-muted);
+    font-size: 0.92rem;
+    font-weight: 550;
+    cursor: pointer;
+}
+
+.setting-page .set-choice input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.setting-page .set-choice.active {
+    background: var(--lg-solid, #192225);
+    color: var(--set-accent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.setting-page .set-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--set-fill-strong);
+    color: var(--set-text);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: filter 0.15s ease, background 0.15s ease;
+}
+
+.setting-page .set-btn:hover:not(:disabled) {
+    background: var(--lg-fill-hover, rgba(255, 255, 255, 0.2));
+}
+
+.setting-page .set-btn.primary {
+    background: #057a97;
+    color: #fff;
+}
+
+.setting-page .set-btn.primary:hover:not(:disabled) {
+    background: #075f78;
+}
+
+.setting-page .set-btn.danger {
+    background: rgba(248, 113, 113, 0.14);
+    color: var(--set-danger);
+}
+
+.setting-page .set-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.setting-page .set-btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.setting-page .set-icon-btn {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--set-accent-soft);
+    color: var(--set-accent);
+    cursor: pointer;
+}
+
+.setting-page .set-icon-btn.remove {
+    background: none;
+    color: var(--set-muted);
+}
+
+.setting-page .set-icon-btn.listening {
+    background: #057a97;
+    color: #fff;
+    opacity: 1;
+}
+
+.setting-page :is(.set-btn, .set-icon-btn, .set-tip-btn, .set-add-btn, .set-link, .set-switch, .settings-all, .settings-nav a):focus-visible,
+.setting-page .set-input:focus,
+.setting-page .set-choice:focus-within:has(input:focus-visible) {
+    outline: none;
+    box-shadow: var(--lg-focus-ring, 0 0 0 3px rgba(18, 200, 234, 0.4));
+}
+
+.setting-page .set-add-btn,
+.setting-page .set-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--set-accent);
+    font-size: 0.94rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.setting-page .set-link {
+    justify-content: space-between;
+}
+
+.setting-page .set-link i {
+    font-size: 0.75rem;
+}
+
+.setting-page .set-list-item {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 8px 0;
+}
+
+.setting-page .set-list-field {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+}
+
+.setting-page .set-list-field > span {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.88rem;
+    font-weight: 550;
+}
+
+.setting-page .set-form {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 0 14px;
+}
+
+.setting-page .set-form > .set-btn-group {
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.setting-page .set-face {
+    padding: 0 0 16px;
+}
+
+.setting-page .set-bg-preview {
+    width: 72px;
+    height: 72px;
+    border-radius: 12px;
+    border: 1px solid var(--set-border);
+    object-fit: cover;
+}
+
+.setting-page .set-file {
+    display: none;
+}
+
+.setting-page .set-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding: 12px 16px;
+    border-radius: var(--set-radius);
+    background: var(--set-accent-soft);
+}
+
+.setting-page .set-banner p {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.4;
+}
+
+/* Only there while something is not saved yet. */
+.setting-page .set-savebar {
+    position: sticky;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 10px 10px 16px;
+    border: 1px solid var(--set-border);
+    border-radius: 16px;
+    background: var(--lg-solid-strong, #1e282c);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.setting-page .set-savebar > span {
+    margin-right: auto;
+    color: var(--set-muted);
+    font-size: 0.9rem;
+}
+
+/* The "Stay updated" banner sits in the same place; saving comes first. */
+body:has(.set-savebar) .enable-push-banner {
+    display: none;
+}
+
+/* ---- Phones: the list first, then one section at a time ---- */
+
 @media (max-width: 991px) {
     .setting-page {
-        padding: 10px 0 28px;
+        padding: 12px 0 40px;
     }
 
     .setting-page .settings-shell {
-        padding: 0 10px;
-    }
-
-    .setting-page .settings-header h1 {
-        font-size: 1.3rem;
+        padding: 0 12px;
     }
 
     .setting-page .settings-layout {
-        grid-template-columns: 1fr;
-        gap: 12px;
+        display: block;
     }
 
-    .setting-page .settings-nav-panel {
-        position: relative;
-        top: auto;
-        padding: 8px;
-        overflow-x: auto;
-        overflow-y: hidden;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
+    .setting-page .settings-content {
+        max-width: none;
     }
 
-    .setting-page .settings-nav-panel::-webkit-scrollbar {
-        display: none;
+    .setting-page .settings-nav {
+        position: static;
+        padding: 4px 0;
+        background: var(--set-panel);
+        border: 1px solid var(--set-border);
+        border-radius: var(--set-radius);
+        overflow: hidden;
     }
 
-    .setting-page .setting-groups {
-        flex-direction: row;
-        gap: 6px;
-        width: max-content;
-        min-width: 100%;
-        padding-bottom: 2px;
+    .setting-page .settings-nav ul {
+        gap: 0;
     }
 
-    .setting-page .setting-groups-item a {
-        flex-direction: column;
-        justify-content: center;
-        gap: 6px;
-        min-width: 86px;
-        padding: 10px 8px;
-        text-align: center;
-        font-size: 0.78rem;
+    .setting-page .settings-nav a {
+        min-height: 62px;
+        padding: 8px 16px;
+        border-radius: 0;
     }
 
-    .setting-page .setting-nav-label {
-        white-space: nowrap;
-    }
-
-    .setting-page .setting-nav-chevron {
-        display: none;
-    }
-
-    .setting-page .settings-content-panel {
-        padding: 14px 12px 18px;
-        min-height: 0;
-    }
-
-    .setting-page .form-control,
-    .setting-page .form-select,
-    .setting-page .form-control:focus {
-        font-size: 16px !important; /* prevent iOS zoom */
-    }
-
-    /* Keep the Voice (mic) button on the field's right, like every other
-       input's mic, instead of wrapping it onto its own row. */
-    .setting-page .bengali-name-input-group {
-        flex-wrap: nowrap;
-    }
-
-    .setting-page .bengali-name-input-group .form-control {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
-
-    .setting-page .bengali-name-input-group .bengali-voice-btn {
-        flex: 0 0 auto;
-        padding-left: 12px;
-        padding-right: 12px;
-    }
-
-    .setting-page .form-check small,
-    .setting-page .form-check .form-text {
-        padding-left: 0;
-    }
-
-    .setting-page .form-check.form-switch {
-        flex-wrap: wrap;
-        min-height: auto;
-        gap: 8px;
-        padding: 10px 10px;
-    }
-
-    .setting-page .form-check.form-switch .form-check-input {
-        order: 1;
-        flex-shrink: 0;
-    }
-
-    .setting-page .form-check.form-switch .form-check-label-group {
-        order: 2;
-        flex: 1 1 100%;
-        min-width: 0;
-    }
-
-    .setting-page .form-check-label-group .form-check-label {
-        white-space: normal;
-    }
-
-    .setting-page .multiple-input-container .row > .col {
-        flex: 0 0 100%;
-        max-width: 100%;
-    }
-
-    .setting-page .form-check-label-group .form-text {
-        margin-top: 6px !important;
-    }
-
-    .setting-page .btn-primary,
-    .setting-page .btn-danger {
-        width: 100%;
-    }
-
-    .setting-page .email-input-group .email-edit-btn,
-    .setting-page .input-group > .btn {
-        width: auto;
+    .setting-page .settings-nav-text small,
+    .setting-page .settings-nav-chevron {
+        display: block;
     }
 }
 
-@media (max-width: 480px) {
-    .setting-page .setting-groups-item a {
-        min-width: 78px;
+@media (max-width: 560px) {
+    .setting-page .set-card.grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    .setting-page .setting-nav-icon {
-        width: 30px;
-        height: 30px;
+    .setting-page .set-value {
+        max-width: 42vw;
     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .setting-page .set-switch,
+    .setting-page .set-switch::after {
+        transition: none;
+    }
+}
+
+/* Used outside Settings too. */
+[data-theme="dark"] .text-muted {
+    color: #f3f7f9 !important;
+}
+
+.react-confirm-alert-body h1 {
+    color: #000 !important;
 }

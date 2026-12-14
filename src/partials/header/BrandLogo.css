@@ -1,29 +1,25 @@
-/* Animated Connect logo in the header. See BrandLogo.js. */
+/* Animated Connect logo. See BrandLogo.js. */
 
 .brand-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  line-height: 1;
-  vertical-align: middle;
-}
-
-.brand-logo-mark {
   display: block;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
-  box-shadow: 0 4px 14px -4px rgba(10, 110, 255, 0.6);
+  box-shadow: 0 3px 12px -3px rgba(5, 122, 151, 0.5);
   transition:
     transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow 0.35s ease;
 }
 
+.brand-logo-name {
+  fill: #0a465a;
+  animation: brand-fade 0.5s 0.5s ease-out backwards;
+}
+
 .brand-logo-links path {
   fill: none;
-  stroke: #fff;
-  stroke-width: 7.5;
+  stroke-width: 4.6;
   stroke-linecap: round;
   stroke-dasharray: 1;
   animation: brand-draw 0.55s 0.3s cubic-bezier(0.65, 0, 0.35, 1) backwards;
@@ -37,60 +33,72 @@
 }
 
 .brand-logo-node {
-  fill: #fff;
-  animation: brand-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation:
+    brand-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards,
+    brand-beat 4.4s 1.6s ease-in-out infinite;
 }
 
 .brand-logo-node-far {
-  animation-delay: 0.7s;
+  animation-name: brand-pop, brand-answer;
+  animation-delay: 0.7s, 1.6s;
 }
 
-/* One quiet 6 s loop: signal travels, the far node answers, light passes. */
+/* One 4.4 s loop: a dot beats and sends a signal, the far dot answers, then a
+   light runs round the ring. */
 .brand-logo-signal {
-  fill: #0a6cff;
+  fill: #c2f4fd;
   opacity: 0;
-  animation: brand-signal 6s 1.6s ease-in-out infinite;
+  animation: brand-signal 4.4s 1.6s ease-in-out infinite;
 }
 
 .brand-logo-ripple {
   fill: none;
-  stroke: #fff;
-  stroke-width: 2.5;
+  stroke: #0bb6dc;
+  stroke-width: 1.8;
   opacity: 0;
-  animation: brand-ripple 6s 1.6s ease-out infinite;
+  animation: brand-ripple 4.4s 1.6s ease-out infinite;
 }
 
-.brand-logo-shine {
-  animation: brand-shine 6s 1.6s ease-in-out infinite;
+.brand-logo-glint {
+  fill: none;
+  stroke: #d4f7fe;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-dasharray: 14 86;
+  opacity: 0;
+  transform-origin: 50px 50px;
+  animation: brand-glint 4.4s 1.6s ease-in-out infinite;
 }
 
-.brand-logo-word {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.2;
-  white-space: nowrap;
-  color: #4db5ff;
-  background: linear-gradient(100deg, #35ccff, #4a94ff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: brand-word-in 0.5s 0.55s ease-out backwards;
+/* Loading screens: the same movement, faster. */
+.brand-logo--busy .brand-logo-node {
+  animation-duration: 0.5s, 2.4s;
+  animation-delay: 0s, 1.2s;
 }
 
-html[data-theme="light"] .brand-logo-word {
-  color: #0a66e8;
-  background-image: linear-gradient(100deg, #0a84ff, #1238e0);
+.brand-logo--busy .brand-logo-node-far {
+  animation-delay: 0.7s, 1.2s;
+}
+
+.brand-logo--busy .brand-logo-signal,
+.brand-logo--busy .brand-logo-ripple,
+.brand-logo--busy .brand-logo-glint {
+  animation-duration: 2.4s;
+  animation-delay: 1.2s;
+}
+
+#header .header-logo-container {
+  flex-shrink: 0;
 }
 
 @media (hover: hover) {
-  a:hover > .brand-logo .brand-logo-mark {
+  a:hover > .brand-logo {
     transform: scale(1.06);
-    box-shadow: 0 6px 20px -4px rgba(10, 110, 255, 0.85);
+    box-shadow: 0 5px 18px -3px rgba(5, 122, 151, 0.75);
   }
 }
 
-a:active > .brand-logo .brand-logo-mark {
+a:active > .brand-logo {
   transform: scale(0.94);
 }
 
@@ -110,63 +118,94 @@ a:active > .brand-logo .brand-logo-mark {
   }
 }
 
+@keyframes brand-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes brand-beat {
+  0%,
+  16%,
+  100% {
+    transform: scale(1);
+  }
+  6% {
+    transform: scale(1.16);
+  }
+}
+
+@keyframes brand-answer {
+  0%,
+  25%,
+  46%,
+  100% {
+    transform: scale(1);
+  }
+  32% {
+    transform: scale(1.2);
+  }
+}
+
 @keyframes brand-signal {
-  0% {
+  0%,
+  5% {
     opacity: 0;
     transform: translate(0, 0) scale(0.4);
   }
-  5% {
+  9% {
     opacity: 1;
     transform: translate(0, 0) scale(1);
   }
-  20% {
+  26% {
     opacity: 1;
-    transform: translate(33px, -26px) scale(1);
+    transform: translate(24.5px, -19.2px) scale(1);
   }
-  25%,
+  31%,
   100% {
     opacity: 0;
-    transform: translate(33px, -26px) scale(0.4);
+    transform: translate(24.5px, -19.2px) scale(0.4);
   }
 }
 
 @keyframes brand-ripple {
   0%,
-  19% {
+  26% {
     opacity: 0;
     transform: scale(1);
   }
-  21% {
+  29% {
     opacity: 0.85;
   }
-  36%,
+  50%,
   100% {
     opacity: 0;
-    transform: scale(1.75);
+    transform: scale(1.7);
   }
 }
 
-@keyframes brand-shine {
+@keyframes brand-glint {
   0%,
-  45% {
-    transform: translateX(0);
-  }
-  65%,
-  100% {
-    transform: translateX(155px);
-  }
-}
-
-@keyframes brand-word-in {
-  from {
+  46% {
     opacity: 0;
-    transform: translateX(-8px);
+    transform: rotate(-60deg);
+  }
+  52% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: rotate(300deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brand-logo *,
-  .brand-logo-mark {
+  .brand-logo,
+  .brand-logo * {
     animation: none !important;
     transition: none !important;
   }

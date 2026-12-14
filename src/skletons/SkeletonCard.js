@@ -5,8 +5,8 @@ import 'react-loading-skeleton/dist/skeleton.css';
 const SkeletonCard = ({ count = 1 }) => {
   return (
     <SkeletonTheme
-      baseColor="#656565"
-      highlightColor="rgba(224, 224, 224,0.3)"
+      baseColor="#596a71"
+      highlightColor="rgba(219, 226, 229,0.3)"
       duration={1.8}  // slower shimmer like Facebook
     >
       {Array(count).fill(0).map((_, index) => (

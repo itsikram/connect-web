@@ -290,14 +290,14 @@ class WebNotificationService {
       return this.registration.showNotification(title, {
         body,
         icon: '/apple-touch-icon.png',
-        badge: '/apple-touch-icon.png',
+        badge: '/notification-badge.png',
         tag: 'test-notification',
       });
     }
     return new Notification(title, {
       body,
       icon: '/apple-touch-icon.png',
-      badge: '/apple-touch-icon.png',
+      badge: '/notification-badge.png',
       tag: 'test-notification',
     });
   }

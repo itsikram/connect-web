@@ -283,7 +283,7 @@ const DownloadApp = () => {
 
           {links.ipaUrl ? (
             <DownloadCard
-              accent="#E5E7EB"
+              accent="#E2EBEE"
               icon="fab fa-apple"
               name="iOS"
               badge={recommended("ios")}
@@ -292,7 +292,7 @@ const DownloadApp = () => {
             />
           ) : (
             <DownloadCard
-              accent="#E5E7EB"
+              accent="#E2EBEE"
               icon="fab fa-apple"
               name="iOS"
               badge={recommended("ios")}
@@ -307,7 +307,7 @@ const DownloadApp = () => {
           )}
 
           <DownloadCard
-            accent="#00D4FF"
+            accent="#12C8EA"
             icon="fas fa-mobile-alt"
             name="Expo Go"
             desc="Run the latest development build in the Expo Go app."

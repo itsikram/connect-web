@@ -288,7 +288,7 @@ const PlacesNearYou = () => {
                         class="js-map-view-profile"
                         data-profile-id="${escapeHtml(person._id)}"
                         data-profile-username="${escapeHtml(person.username || "")}"
-                        style="display:inline-block;margin-top:8px;color:#0284c7;font-size:12px;text-decoration:none;background:none;border:0;padding:0;cursor:pointer"
+                        style="display:inline-block;margin-top:8px;color:#0790b0;font-size:12px;text-decoration:none;background:none;border:0;padding:0;cursor:pointer"
                     >
                         View profile
                     </button>
@@ -343,8 +343,8 @@ const PlacesNearYou = () => {
         userMarkerRef.current = L.marker([location.lat, location.lng], {
           icon: buildDivIcon({
             size: 42,
-            borderColor: "#2563eb",
-            background: "#2563eb",
+            borderColor: "#057a97",
+            background: "#057a97",
             label: "You",
           }),
           title: "Your location",

@@ -1549,7 +1549,7 @@ const Chat = () => {
           }
           style={{
             ...wallpaperStyle,
-            backgroundColor: "#0a0a0b",
+            backgroundColor: "#080b0d",
             backgroundSize: "cover",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",

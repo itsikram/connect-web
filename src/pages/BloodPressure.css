@@ -1,5 +1,5 @@
 .bp-page {
-  --bp-text: #e8eaed;
+  --bp-text: #e5edf0;
   --bp-muted: #a8adb4;
   --bp-card: rgba(255, 255, 255, 0.045);
   --bp-border: rgba(255, 255, 255, 0.08);
@@ -14,11 +14,11 @@ html[data-theme="light"] .bp-page {
   --bp-text: #111827;
   --bp-muted: #5b616b;
   --bp-card: #ffffff;
-  --bp-border: #e5e7eb;
+  --bp-border: #e2ebee;
   --bp-accent: #7c3aed;
-  --bp-track: #e5e7eb;
-  --bp-input: #f9fafb;
-  background: #f0f2f5;
+  --bp-track: #e2ebee;
+  --bp-input: #f9fbfb;
+  background: #eff4f6;
   min-height: calc(100dvh - var(--site-header-height, 64px));
 }
 

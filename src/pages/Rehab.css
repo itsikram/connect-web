@@ -58,7 +58,7 @@
     margin: 0 0 8px;
     font-size: clamp(1.5rem, 6vw, 2.5rem);
     font-weight: 700;
-    background: linear-gradient(135deg, #f0f9ff 0%, #ec4899 100%);
+    background: linear-gradient(135deg, #e9f9fd 0%, #ec4899 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -228,7 +228,7 @@
     margin: 0 0 16px;
     font-size: clamp(1.1rem, 4vw, 1.5rem);
     font-weight: 700;
-    color: #f1f5f9;
+    color: #f2f6f8;
 }
 
 .rehab-panel h3 {
@@ -510,7 +510,7 @@
 
 .rehab-trigger strong,
 .rehab-notes strong {
-    color: #f1f5f9;
+    color: #f2f6f8;
 }
 
 /* Strategies */
@@ -835,7 +835,7 @@
 .rehab-resource-card h3 {
     margin: 0 0 6px;
     font-size: 0.95rem;
-    color: #f1f5f9;
+    color: #f2f6f8;
 }
 
 .rehab-resource-desc {
@@ -1100,7 +1100,7 @@
 .rehab-modal h2 {
     margin: 0 0 20px;
     font-size: clamp(1.1rem, 4vw, 1.3rem);
-    color: #f1f5f9;
+    color: #f2f6f8;
 }
 
 /* Bottom Actions */

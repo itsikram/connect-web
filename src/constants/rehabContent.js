@@ -10,7 +10,7 @@ export const ADDICTION_TYPES = [
     { id: 'cannabis', label: 'Cannabis', icon: 'fa-leaf', color: '#22c55e' },
     { id: 'opioids', label: 'Opioids', icon: 'fa-pill', color: '#8b5cf6' },
     { id: 'stimulants', label: 'Stimulants (Cocaine, Meth)', icon: 'fa-zap', color: '#ec4899' },
-    { id: 'other', label: 'Other Substances', icon: 'fa-flask', color: '#06b6d4' },
+    { id: 'other', label: 'Other Substances', icon: 'fa-flask', color: '#06acce' },
 ];
 
 export const COPING_STRATEGIES = [

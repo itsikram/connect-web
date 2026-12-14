@@ -131,16 +131,16 @@ const Video = () => {
             outline: none;
         }
         .watch-view-button[role="tab"]:focus {
-            box-shadow: 0 6px 20px rgba(59,130,246,0.18);
+            box-shadow: 0 6px 20px rgba(7,144,176,0.18);
         }
         .watch-view-button.active {
 
             transform: translateY(-2px);
 
-            color: #00D4FF !important;
-              background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(0, 212, 255, 0.12));
-              box-shadow: 0 2px 8px rgba(0, 212, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-              border: 1px solid rgba(0, 212, 255, 0.2);
+            color: var(--lg-accent-text, #12c8ea) !important;
+              background: linear-gradient(135deg, rgba(18, 200, 234, 0.2), rgba(18, 200, 234, 0.12));
+              box-shadow: 0 2px 8px rgba(18, 200, 234, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+              border: 1px solid rgba(18, 200, 234, 0.2);
         }
 
         /* Album grid - polished card layout */
@@ -168,7 +168,7 @@ const Video = () => {
         .watch-album-card:focus, .watch-album-card:hover {
             transform: translateY(-6px);
             box-shadow: 0 26px 48px rgba(2,6,23,0.16);
-            border-color: rgba(96, 165, 250, 0.18);
+            border-color: rgba(6, 172, 206, 0.18);
             text-decoration: none;
         }
         .watch-album-thumb {
@@ -205,9 +205,9 @@ const Video = () => {
             justify-content: center;
             opacity: 0.98;
             color: #fff !important;
-            background: linear-gradient(135deg, rgba(0, 212, 255, 0.5), rgba(0, 212, 255, 0.5));
-            box-shadow: 0 2px 8px rgba(0, 212, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-            border: 1px solid rgba(0, 212, 255, 0.2);
+            background: linear-gradient(135deg, rgba(18, 200, 234, 0.5), rgba(18, 200, 234, 0.5));
+            box-shadow: 0 2px 8px rgba(18, 200, 234, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(18, 200, 234, 0.2);
         }
         .watch-album-play i { font-size: 18px; }
         .watch-album-thumb::after {
@@ -228,7 +228,7 @@ const Video = () => {
             background: rgba(0,0,0,0.35);
             border-radius: 999px;
             padding: 6px 10px;
-            color: #f8fafc;
+            color: #f9fbfb;
             font-size: 0.78rem;
             font-weight: 600;
             backdrop-filter: blur(6px);
@@ -272,9 +272,9 @@ const Video = () => {
             color: #ffffff;
             transform: translateY(-2px);
             color: #fff !important;
-            background: linear-gradient(135deg, rgba(0, 212, 255, 0.5), rgba(0, 212, 255, 0.5));
-            box-shadow: 0 2px 8px rgba(0, 212, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-            border: 1px solid rgba(0, 212, 255, 0.2);
+            background: linear-gradient(135deg, rgba(18, 200, 234, 0.5), rgba(18, 200, 234, 0.5));
+            box-shadow: 0 2px 8px rgba(18, 200, 234, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(18, 200, 234, 0.2);
             margin-right: 10px;
         }
         .watch-album-author-name {
@@ -295,7 +295,7 @@ const Video = () => {
         [data-theme="light"] .watch-feed-skeleton {
             --watch-skel: rgba(0, 0, 0, 0.08);
             --watch-skel-mid: rgba(0, 0, 0, 0.05);
-            --watch-skel-media: linear-gradient(120deg, #f1f3f4, #e8eaed, #f1f3f4);
+            --watch-skel-media: linear-gradient(120deg, #eff4f6, #e5edf0, #eff4f6);
         }
         .watch-feed-skeleton .watch-feed-skeleton-avatar {
             width: 48px;
@@ -369,7 +369,7 @@ const Video = () => {
         html[data-theme="light"] .watch-album-card-skeleton,
         [data-theme="light"] .watch-album-card-skeleton {
             --watch-skel: rgba(0, 0, 0, 0.08);
-            --watch-skel-thumb: linear-gradient(120deg, #f1f3f4, #e8eaed, #f1f3f4);
+            --watch-skel-thumb: linear-gradient(120deg, #eff4f6, #e5edf0, #eff4f6);
             --watch-skel-play: rgba(255, 255, 255, 0.92);
         }
         .watch-album-card-skeleton .watch-album-thumb {

@@ -1,6 +1,6 @@
 .logout-confirm-backdrop {
-  --logout-dialog-bg: var(--lg-surface-strong, #1e1f20);
-  --logout-dialog-text: #e8eaed;
+  --logout-dialog-bg: var(--lg-surface-strong, #192225);
+  --logout-dialog-text: #e5edf0;
   --logout-dialog-muted: #a8adb4;
   --logout-dialog-no: var(--lg-fill-strong, rgba(255, 255, 255, 0.09));
   position: fixed;
@@ -21,7 +21,7 @@ html[data-theme="light"] .logout-confirm-backdrop {
   --logout-dialog-bg: var(--lg-surface-strong, #ffffff);
   --logout-dialog-text: #111827;
   --logout-dialog-muted: #5b616b;
-  --logout-dialog-no: var(--lg-fill-strong, #eef0f3);
+  --logout-dialog-no: var(--lg-fill-strong, #ecf2f5);
 }
 
 .logout-confirm {

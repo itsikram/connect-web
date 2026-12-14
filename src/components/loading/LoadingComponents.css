@@ -2,19 +2,19 @@
 
 /* CSS Custom Properties for Loading Components */
 :root {
-  --loading-primary: #6366f1;
-  --loading-secondary: #8b5cf6;
+  --loading-primary: #06acce;
+  --loading-secondary: #075f78;
   --loading-success: #10b981;
   --loading-warning: #f59e0b;
   --loading-error: #ef4444;
 
-  --loading-bg: #f8fafc;
+  --loading-bg: #f9fbfb;
   --loading-border: #e2e8f0;
   --loading-text: #64748b;
   --loading-text-dark: #334155;
 
   --loading-skeleton-base: #e2e8f0;
-  --loading-skeleton-highlight: #f1f5f9;
+  --loading-skeleton-highlight: #f2f6f8;
   --loading-skeleton-dark: #cbd5e1;
 
   --loading-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -27,7 +27,7 @@
   --loading-bg: #1e293b;
   --loading-border: #334155;
   --loading-text: #94a3b8;
-  --loading-text-dark: #f1f5f9;
+  --loading-text-dark: #f2f6f8;
 
   --loading-skeleton-base: #334155;
   --loading-skeleton-highlight: #475569;
@@ -636,7 +636,7 @@
 
 [data-theme="dark"] .comment-loading-overlay,
 [data-theme="dark"] .reply-loading-overlay {
-  background: rgba(58, 59, 60, 0.95);
+  background: rgba(47, 64, 71, 0.95);
 }
 
 .loading-more-comments {
@@ -695,7 +695,7 @@
 .comment-field.loading-input {
   position: relative;
   border: 1px solid var(--loading-primary);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
+  box-shadow: 0 0 0 2px rgba(6, 172, 206, 0.1);
   transition: all var(--loading-transition-fast);
 }
 

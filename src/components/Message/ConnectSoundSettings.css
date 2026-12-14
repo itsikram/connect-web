@@ -61,7 +61,7 @@
 }
 
 .connect-sound-option:focus-visible {
-    outline: 2px solid #29b1a9;
+    outline: 2px solid #06acce;
     outline-offset: 2px;
 }
 
@@ -73,14 +73,14 @@
 }
 
 .connect-sound-option.is-selected {
-    border-color: rgba(41, 177, 169, 0.75);
-    background: rgba(41, 177, 169, 0.16);
+    border-color: rgba(6, 172, 206, 0.75);
+    background: rgba(6, 172, 206, 0.16);
     color: #fff;
 }
 
 .connect-sound-option.is-selected i,
 .connect-sound-option.is-playing i {
-    color: #29b1a9;
+    color: #06acce;
     opacity: 1;
 }
 

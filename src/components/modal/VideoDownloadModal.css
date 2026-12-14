@@ -1,6 +1,6 @@
 .video-download-modal {
     padding: 8px 4px 4px;
-    color: #e8eaed;
+    color: #e5edf0;
 }
 
 .video-download-modal-header {
@@ -10,7 +10,7 @@
 
 .video-download-icon {
     font-size: 48px;
-    color: #29b1a9;
+    color: #06acce;
     margin-bottom: 12px;
 }
 
@@ -23,7 +23,7 @@
 
 .video-download-modal-subtitle {
     font-size: 0.95rem;
-    color: #b0b3b8;
+    color: #a8b9c0;
     margin: 0;
     word-break: break-word;
 }
@@ -32,9 +32,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(59, 130, 246, 0.15);
-    border: 1px solid rgba(59, 130, 246, 0.35);
-    color: #93c5fd;
+    background: rgba(7, 144, 176, 0.15);
+    border: 1px solid rgba(7, 144, 176, 0.35);
+    color: #58d8f0;
     padding: 10px 14px;
     border-radius: 8px;
     margin-bottom: 20px;
@@ -67,7 +67,7 @@
 }
 
 .video-download-btn-primary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #0790b0 0%, #075f78 100%);
     color: #fff;
 }
 
@@ -96,7 +96,7 @@
     align-items: center;
     gap: 12px;
     font-size: 0.85rem;
-    color: #c4c7cc;
+    color: #bfccd1;
     margin-bottom: 8px;
     font-weight: 600;
 }
@@ -112,12 +112,12 @@
 .video-download-progress-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #667eea 0%, #29b1a9 100%);
+    background: linear-gradient(90deg, #0790b0 0%, #06acce 100%);
     transition: width 0.2s ease;
 }
 
 .video-download-progress-fill.complete {
-    background: #29b1a9;
+    background: #057a97;
 }
 
 .video-download-progress-fill.error {
@@ -132,16 +132,16 @@
 }
 
 .video-download-icon.downloading {
-    color: #667eea;
+    color: #0790b0;
 }
 
 .video-download-icon.done {
-    color: #29b1a9;
+    color: #06acce;
 }
 
 .video-download-btn-secondary {
     background: rgba(255, 255, 255, 0.08);
-    color: #e8eaed;
+    color: #e5edf0;
     border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -156,7 +156,7 @@
 .video-download-link-label {
     display: block;
     font-size: 0.8rem;
-    color: #b0b3b8;
+    color: #a8b9c0;
     margin-bottom: 6px;
     font-weight: 500;
 }
@@ -167,7 +167,7 @@
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.12);
     background: rgba(0, 0, 0, 0.25);
-    color: #e8eaed;
+    color: #e5edf0;
     font-size: 0.85rem;
     box-sizing: border-box;
 }
@@ -177,13 +177,13 @@
     padding: 10px;
     background: transparent;
     border: none;
-    color: #b0b3b8;
+    color: #a8b9c0;
     font-size: 0.9rem;
     cursor: pointer;
 }
 
 .video-download-close-btn:hover {
-    color: #e8eaed;
+    color: #e5edf0;
 }
 
 @media (max-width: 768px) {

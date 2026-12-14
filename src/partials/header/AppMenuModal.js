@@ -189,11 +189,11 @@ const AppMenuModal = ({ isOpen, onRequestClose, onAIAgentOpen }) => {
             >
               <span
                 className="app-menu-icon-wrap"
-                style={{ boxShadow: "inset 0 0 0 1px #00D4FF22" }}
+                style={{ boxShadow: "inset 0 0 0 1px #12C8EA22" }}
               >
                 <i
                   className="fas fa-robot"
-                  style={{ color: "#00D4FF" }}
+                  style={{ color: "#12C8EA" }}
                   aria-hidden="true"
                 />
               </span>
@@ -201,12 +201,12 @@ const AppMenuModal = ({ isOpen, onRequestClose, onAIAgentOpen }) => {
             </button>
 
             {sortedItems.map((item) => {
-              const iconStyle = { color: item.accent || "#29B1A9" };
+              const iconStyle = { color: item.accent || "var(--lg-accent-text, #12c8ea)" };
               const content = (
                 <Fragment>
                   <span
                     className="app-menu-icon-wrap"
-                    style={{ boxShadow: `inset 0 0 0 1px ${item.accent}22` }}
+                    style={{ boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${iconStyle.color} 13%, transparent)` }}
                   >
                     <i
                       className={`fas ${item.icon}`}

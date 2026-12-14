@@ -154,7 +154,7 @@ const Habits = () => {
     const pageStyle = {
         minHeight: '100vh',
         background: 'linear-gradient(180deg, #0B1220 0%, #0F172A 100%)',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         padding: 'clamp(12px, 3vw, 24px)'
     };
 
@@ -180,7 +180,7 @@ const Habits = () => {
         background: 'rgba(255,255,255,0.05)',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '8px',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         textDecoration: 'none',
         fontSize: 'clamp(12px, 3vw, 14px)',
         fontWeight: 500,
@@ -324,7 +324,7 @@ const Habits = () => {
         background: 'rgba(255,255,255,0.05)',
         border: '1px solid rgba(255,255,255,0.1)',
         borderRadius: '8px',
-        color: '#E5E7EB',
+        color: '#E2EBEE',
         fontSize: 'clamp(12px, 3vw, 14px)',
         marginBottom: 'clamp(12px, 3vw, 16px)',
         outline: 'none'
@@ -474,8 +474,8 @@ const Habits = () => {
                                     }
                                     style={{
                                         ...deleteButtonStyle,
-                                        background: 'rgba(0, 212, 255, 0.12)',
-                                        border: '1px solid rgba(0, 212, 255, 0.3)',
+                                        background: 'rgba(18, 200, 234, 0.12)',
+                                        border: '1px solid rgba(18, 200, 234, 0.3)',
                                         color: '#7ce7ff',
                                         marginBottom: '10px',
                                     }}

@@ -2,7 +2,7 @@
  * Persists videos imported from this device in IndexedDB so they survive a reload.
  * Blob URLs die with the page, so the playlist keeps only ids and we rebuild URLs here.
  */
-const DB_NAME = 'connectLocalVideos';
+export const LOCAL_VIDEO_DB_NAME = 'connectLocalVideos';
 const DB_VERSION = 1;
 const STORE = 'videos';
 
@@ -19,7 +19,7 @@ const openDb = () => {
     if (typeof indexedDB === 'undefined') return Promise.reject(new Error('IndexedDB unavailable'));
     if (dbPromise) return dbPromise;
     dbPromise = new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        const request = indexedDB.open(LOCAL_VIDEO_DB_NAME, DB_VERSION);
         request.onupgradeneeded = () => {
             const db = request.result;
             if (!db.objectStoreNames.contains(STORE)) {

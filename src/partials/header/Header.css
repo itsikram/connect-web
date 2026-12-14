@@ -35,7 +35,7 @@
   --sh-glass-inner:
     inset 0 1px 1px rgba(255, 255, 255, 0.22),
     inset 0 10px 16px -14px rgba(255, 255, 255, 0.28),
-    inset 0 -8px 14px -12px rgba(150, 215, 255, 0.22);
+    inset 0 -8px 14px -12px rgba(88, 216, 240, 0.22);
   --sh-glass-drop: 0 14px 34px -14px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.16);
   /* The bright edge where light catches the rim, strongest at two corners. */
   --sh-rim: linear-gradient(
@@ -49,15 +49,15 @@
   --sh-light: rgba(255, 255, 255, 0.14);
 
   --sh-lens:
-    linear-gradient(180deg, rgba(0, 212, 255, 0.26), rgba(0, 212, 255, 0.12));
+    linear-gradient(180deg, rgba(18, 200, 234, 0.26), rgba(18, 200, 234, 0.12));
   --sh-lens-edge:
     inset 0 1px 1px rgba(255, 255, 255, 0.4),
-    inset 0 0 0 1px rgba(0, 212, 255, 0.26),
-    0 6px 16px -8px rgba(0, 212, 255, 0.55);
+    inset 0 0 0 1px rgba(18, 200, 234, 0.26),
+    0 6px 16px -8px rgba(18, 200, 234, 0.55);
 
   --sh-panel-tint:
     linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02) 120px),
-    rgba(25, 27, 33, 0.8);
+    rgba(23, 32, 35, 0.8);
   --sh-panel-blur: blur(34px) saturate(180%);
   --sh-panel-drop: 0 28px 60px -18px rgba(0, 0, 0, 0.7), 0 6px 18px rgba(0, 0, 0, 0.24);
   --sh-badge-ring: rgba(20, 24, 32, 0.95);
@@ -97,11 +97,11 @@ html[data-theme="light"] .site-header {
     rgba(255, 255, 255, 1) 100%
   );
   --sh-light: rgba(255, 255, 255, 0.8);
-  --sh-lens: linear-gradient(180deg, rgba(0, 170, 214, 0.2), rgba(0, 170, 214, 0.11));
+  --sh-lens: linear-gradient(180deg, rgba(6, 172, 206, 0.2), rgba(6, 172, 206, 0.11));
   --sh-lens-edge:
     inset 0 1px 1px rgba(255, 255, 255, 0.95),
-    inset 0 0 0 1px rgba(0, 126, 168, 0.2),
-    0 6px 14px -8px rgba(0, 126, 168, 0.45);
+    inset 0 0 0 1px rgba(5, 122, 151, 0.2),
+    0 6px 14px -8px rgba(5, 122, 151, 0.45);
   --sh-panel-tint:
     linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.2) 120px),
     rgba(255, 255, 255, 0.82);
@@ -307,9 +307,8 @@ html[data-theme="light"] .site-header {
 .sh-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 2px 6px 2px 2px;
-  border-radius: var(--lg-radius-pill);
+  padding: 2px;
+  border-radius: 50%;
   color: var(--lg-text);
   text-decoration: none;
   -webkit-user-select: none;
@@ -317,6 +316,12 @@ html[data-theme="light"] .site-header {
   -webkit-touch-callout: none;
   -webkit-user-drag: none;
   touch-action: manipulation;
+}
+
+/* The logo carries the name inside, so it fills the bar. */
+.sh-brand .brand-logo {
+  width: 46px;
+  height: 46px;
 }
 
 .sh-title {
@@ -997,7 +1002,6 @@ html[data-theme="light"] .sh-row.is-danger > i {
 /* ---------- Smaller desktops and tablets ---------- */
 
 @media (max-width: 1279px) {
-  .sh-brand .brand-logo-word,
   .sh-search-key {
     display: none;
   }
@@ -1092,19 +1096,11 @@ html[data-theme="light"] .sh-row.is-danger > i {
     flex: 1;
   }
 
-  .sh-brand .brand-logo-word {
-    display: inline;
-  }
-
   .sh-back {
     color: var(--lg-accent-text);
   }
 
   /* Pages with a name: logo first, then the page's name once you scroll. */
-  .sh-identity.has-title .sh-brand .brand-logo-word {
-    display: none;
-  }
-
   .sh-identity.has-title .sh-brand,
   .sh-title {
     transition:
@@ -1223,13 +1219,6 @@ html[data-theme="light"] .sh-row.is-danger > i {
 
   .sh-row {
     min-height: 50px;
-  }
-}
-
-/* 320px phones: the logo alone, so every button still fits. */
-@media (max-width: 345px) {
-  .sh-brand .brand-logo-word {
-    display: none;
   }
 }
 

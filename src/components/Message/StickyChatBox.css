@@ -19,7 +19,7 @@
     height: 500px;
     /* Liquid Glass chrome. Chat is styled for a dark surface (and per-chat
        themes), so the box stays dark-tinted glass in light mode too. */
-    background: rgba(30, 31, 32, 0.78);
+    background: rgba(25, 34, 37, 0.78);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     backdrop-filter: blur(24px) saturate(180%);
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -91,7 +91,7 @@
 .sticky-chat-header-name {
     font-size: 15px;
     font-weight: 600;
-    color: #e4e6ea;
+    color: #e0eaee;
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
@@ -101,7 +101,7 @@
 
 .sticky-chat-header-status {
     font-size: 12px;
-    color: #b0b3b8;
+    color: #a8b9c0;
     margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;
@@ -124,9 +124,9 @@
     width: 32px;
     height: 32px;
     background: transparent;
-    border: 1px solid rgba(47, 48, 49, 0.8);
+    border: 1px solid rgba(38, 52, 58, 0.8);
     border-radius: 8px;
-    color: #b0b3b8;
+    color: #a8b9c0;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -137,8 +137,8 @@
 
 .sticky-chat-action-btn:hover {
     background: rgba(255, 255, 255, 0.1);
-    color: #e4e6ea;
-    border-color: rgba(0, 212, 255, 0.5);
+    color: #e0eaee;
+    border-color: rgba(18, 200, 234, 0.5);
     transform: scale(1.05);
 }
 
@@ -149,9 +149,9 @@
 /* Options Menu */
 .sticky-chat-options-menu {
     position: fixed;
-    background: #242526;
+    background: #1e282c;
     backdrop-filter: blur(30px);
-    border: 1px solid rgba(47, 48, 49, 1);
+    border: 1px solid rgba(38, 52, 58, 1);
     border-radius: 8px;
     box-shadow:
         0 8px 32px rgba(0, 0, 0, 0.6),
@@ -183,7 +183,7 @@
     background: transparent;
     border: none;
     border-radius: 6px;
-    color: #e4e6ea;
+    color: #e0eaee;
     font-size: 14px;
     font-family: inherit;
     cursor: pointer;
@@ -204,12 +204,12 @@
     width: 18px;
     text-align: center;
     font-size: 14px;
-    color: #b0b3b8;
+    color: #a8b9c0;
     transition: color 0.2s ease;
 }
 
 .sticky-chat-option-item:hover i {
-    color: #e4e6ea;
+    color: #e0eaee;
 }
 
 .sticky-chat-option-item span {
@@ -236,7 +236,7 @@
 
 .sticky-chat-options-divider {
     height: 1px;
-    background: rgba(47, 48, 49, 0.8);
+    background: rgba(38, 52, 58, 0.8);
     margin: 4px 0;
 }
 
@@ -267,7 +267,7 @@
 .sticky-chat-minimized-name {
     font-size: 14px;
     font-weight: 600;
-    color: #e4e6ea;
+    color: #e0eaee;
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
@@ -277,7 +277,7 @@
 
 .sticky-chat-minimized-status {
     font-size: 11px;
-    color: #b0b3b8;
+    color: #a8b9c0;
     margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;
@@ -297,7 +297,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: rgba(26, 27, 28, 0.5);
+    background: rgba(22, 29, 32, 0.5);
     position: relative;
     z-index: 1;
 }
@@ -306,7 +306,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--chat-overlay, rgba(8, 12, 16, 0.38));
+    background: var(--chat-overlay, rgba(10, 13, 14, 0.38));
     pointer-events: none;
     z-index: 0;
 }
@@ -345,23 +345,23 @@
 }
 
 .sticky-chat-message-list::-webkit-scrollbar-thumb {
-    background: rgba(0, 212, 255, 0.3);
+    background: rgba(18, 200, 234, 0.3);
     border-radius: 10px;
     transition: all 0.3s ease;
 }
 
 .sticky-chat-message-list::-webkit-scrollbar-thumb:hover {
-    background: rgba(0, 212, 255, 0.6);
+    background: rgba(18, 200, 234, 0.6);
 }
 
 .sticky-chat-message-list::-webkit-scrollbar-thumb:active {
-    background: #00d4ff;
+    background: #12c8ea;
 }
 
 /* Firefox Scrollbar */
 .sticky-chat-message-list {
     scrollbar-width: thin;
-    scrollbar-color: rgba(0, 212, 255, 0.3) transparent;
+    scrollbar-color: rgba(18, 200, 234, 0.3) transparent;
 }
 
 /* Empty conversation state - shown when a chat has no messages yet */
@@ -383,7 +383,7 @@
     border-radius: 50%;
     overflow: hidden;
     margin-bottom: 6px;
-    box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.15);
+    box-shadow: 0 0 0 3px rgba(18, 200, 234, 0.15);
 }
 
 .sticky-chat-empty-avatar img,
@@ -393,14 +393,14 @@
 }
 
 .sticky-chat-empty-name {
-    color: #e4e6ea;
+    color: #e0eaee;
     font-size: 0.95rem;
     font-weight: 600;
     margin: 0;
 }
 
 .sticky-chat-empty-subtitle {
-    color: #b0b3b8;
+    color: #a8b9c0;
     font-size: 0.82rem;
     margin: 0;
     max-width: 220px;
@@ -414,9 +414,9 @@
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    border: 1px solid rgba(0, 212, 255, 0.35);
-    background: rgba(24, 25, 26, 0.92);
-    color: #00d4ff;
+    border: 1px solid rgba(18, 200, 234, 0.35);
+    background: rgba(20, 27, 30, 0.92);
+    color: #12c8ea;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -431,7 +431,7 @@
 }
 
 .sticky-chat-scroll-to-bottom:hover {
-    background: rgba(0, 212, 255, 0.15);
+    background: rgba(18, 200, 234, 0.15);
     transform: translateY(-2px);
 }
 
@@ -470,7 +470,7 @@
    are not painted under bubbles. Body is z-index 1. */
 .sticky-chat-footer {
     flex-shrink: 0;
-    border-top: 1px solid rgba(47, 48, 49, 0.8);
+    border-top: 1px solid rgba(38, 52, 58, 0.8);
     position: relative;
     z-index: 4;
     overflow: visible;
@@ -605,7 +605,7 @@
 .sticky-chat-box .message-receive .chat-message {
     background: rgba(255, 255, 255, 0.08);
     border-color: rgba(255, 255, 255, 0.12);
-    color: #f4f7fb;
+    color: #f5f8fa;
 }
 
 .sticky-chat-box .message-sent .chat-message::before {
@@ -615,21 +615,21 @@
     border-left: none;
     background: linear-gradient(
         135deg,
-        rgba(0, 212, 255, 0.12) 0%,
-        rgba(0, 153, 204, 0.12) 100%
+        rgba(18, 200, 234, 0.12) 0%,
+        rgba(7, 144, 176, 0.12) 100%
     );
-    border-color: rgba(0, 212, 255, 0.18);
+    border-color: rgba(18, 200, 234, 0.18);
 }
 
 .sticky-chat-box .message-sent .chat-message {
     background: linear-gradient(
         135deg,
-        rgba(0, 212, 255, 0.12) 0%,
-        rgba(0, 153, 204, 0.12) 100%
+        rgba(18, 200, 234, 0.12) 0%,
+        rgba(7, 144, 176, 0.12) 100%
     );
-    border-color: rgba(0, 212, 255, 0.18);
+    border-color: rgba(18, 200, 234, 0.18);
     color: #ffffff;
-    box-shadow: 0 8px 24px rgba(0, 212, 255, 0.12);
+    box-shadow: 0 8px 24px rgba(18, 200, 234, 0.12);
 }
 
 .sticky-chat-box .chat-message.has-attachment {
@@ -736,7 +736,7 @@
     );
     background-size: 200% 100%;
     animation: skeletonLoading 1.5s infinite ease-in-out;
-    border: 1px solid rgba(47, 48, 49, 0.8);
+    border: 1px solid rgba(38, 52, 58, 0.8);
     margin-right: 0;
     flex-shrink: 0;
 }
@@ -788,7 +788,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #b0b3b8;
+    background: #a8b9c0;
     animation: typingBounce 1.4s infinite ease-in-out;
 }
 
@@ -830,13 +830,13 @@
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .sticky-chat-box {
-        background: #1e1f20;
+        background: #192225;
     }
 }
 
 @media (prefers-reduced-transparency: reduce) {
     .sticky-chat-box {
-        background: #1e1f20;
+        background: #192225;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
@@ -884,12 +884,12 @@
 
 /* Hover effects */
 .sticky-chat-box:hover .sticky-chat-header {
-    background: rgba(36, 37, 38, 1);
+    background: rgba(30, 40, 44, 1);
 }
 
 /* Focus states for accessibility */
 .sticky-chat-action-btn:focus {
-    outline: 2px solid #00d4ff;
+    outline: 2px solid #12c8ea;
     outline-offset: 2px;
 }
 
@@ -908,7 +908,7 @@
     height: 100%;
     padding: 40px 20px;
     text-align: center;
-    color: #b0b3b8;
+    color: #a8b9c0;
 }
 
 .sticky-chat-box .empty-chat-state-icon {
@@ -951,7 +951,7 @@
     height: 8px;
     background: #ff4444;
     border-radius: 50%;
-    box-shadow: 0 0 0 2px rgba(30, 31, 32, 0.95);
+    box-shadow: 0 0 0 2px rgba(25, 34, 37, 0.95);
     animation: pulse 2s infinite;
 }
 
@@ -991,7 +991,7 @@
 }
 
 .sticky-chat-box[data-chat-theme] .message-receive .voice-message {
-    --voice-accent: var(--chat-accent, #00d4ff);
+    --voice-accent: var(--chat-accent, #12c8ea);
 }
 
 .sticky-chat-box[data-chat-theme] .sticky-chat-header {
@@ -999,27 +999,27 @@
         --chat-header-bg,
         linear-gradient(
             180deg,
-            color-mix(in srgb, var(--chat-accent, #00d4ff) 22%, #1c1d1e) 0%,
-            color-mix(in srgb, var(--chat-accent, #00d4ff) 10%, #161718) 100%
+            color-mix(in srgb, var(--chat-accent, #12c8ea) 22%, #172023) 0%,
+            color-mix(in srgb, var(--chat-accent, #12c8ea) 10%, #12191c) 100%
         )
     ) !important;
-    border-bottom-color: color-mix(in srgb, var(--chat-accent, #00d4ff) 32%, transparent);
+    border-bottom-color: color-mix(in srgb, var(--chat-accent, #12c8ea) 32%, transparent);
 }
 
 .sticky-chat-box[data-chat-theme]:hover .sticky-chat-header {
     background: var(
         --chat-header-bg,
-        color-mix(in srgb, var(--chat-accent, #00d4ff) 18%, #1c1d1e)
+        color-mix(in srgb, var(--chat-accent, #12c8ea) 18%, #172023)
     ) !important;
 }
 
 .sticky-chat-box[data-chat-theme] .sticky-chat-action-btn.like,
 .sticky-chat-box[data-chat-theme] .sticky-chat-header {
-    border-color: color-mix(in srgb, var(--chat-accent, #00d4ff) 28%, transparent);
+    border-color: color-mix(in srgb, var(--chat-accent, #12c8ea) 28%, transparent);
 }
 
 .sticky-chat-box[data-chat-theme] .sticky-chat-action-btn:focus {
-    outline-color: var(--chat-accent, #00d4ff);
+    outline-color: var(--chat-accent, #12c8ea);
 }
 
 .sticky-chat-box[data-chat-theme] .sticky-chat-footer,
@@ -1028,35 +1028,35 @@
         --chat-footer-bg,
         linear-gradient(
             0deg,
-            color-mix(in srgb, var(--chat-accent, #00d4ff) 22%, #0c1018) 0%,
-            color-mix(in srgb, var(--chat-accent, #00d4ff) 10%, #080b12) 100%
+            color-mix(in srgb, var(--chat-accent, #12c8ea) 22%, #0c1018) 0%,
+            color-mix(in srgb, var(--chat-accent, #12c8ea) 10%, #080b12) 100%
         )
     ) !important;
-    border-top-color: color-mix(in srgb, var(--chat-accent, #00d4ff) 32%, transparent);
+    border-top-color: color-mix(in srgb, var(--chat-accent, #12c8ea) 32%, transparent);
 }
 
 .sticky-chat-box[data-chat-theme] .sticky-chat-input:focus,
 .sticky-chat-box[data-chat-theme] .sticky-chat-input.focused {
-    border-color: color-mix(in srgb, var(--chat-accent, #00d4ff) 60%, transparent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--chat-accent, #00d4ff) 22%, transparent);
+    border-color: color-mix(in srgb, var(--chat-accent, #12c8ea) 60%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--chat-accent, #12c8ea) 22%, transparent);
 }
 
 .sticky-chat-box[data-chat-theme] .sticky-chat-action-btn.send {
     background: linear-gradient(
         135deg,
-        var(--chat-accent-strong, #33e0ff),
-        var(--chat-accent, #00d4ff)
+        var(--chat-accent-strong, #58d8f0),
+        var(--chat-accent, #12c8ea)
     );
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--chat-accent, #00d4ff) 32%, transparent);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--chat-accent, #12c8ea) 32%, transparent);
 }
 
 .sticky-chat-box[data-chat-theme] .sticky-chat-action-btn.send:hover:not(:disabled) {
-    background: var(--chat-accent-strong, #33e0ff);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--chat-accent, #00d4ff) 40%, transparent);
+    background: var(--chat-accent-strong, #58d8f0);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--chat-accent, #12c8ea) 40%, transparent);
 }
 
 .sticky-chat-box[data-chat-theme] .sticky-chat-attachment-btn:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--chat-accent, #00d4ff) 50%, transparent);
+    border-color: color-mix(in srgb, var(--chat-accent, #12c8ea) 50%, transparent);
 }
 
 /* Keep the sticky chat above the mobile bottom nav instead of under it */

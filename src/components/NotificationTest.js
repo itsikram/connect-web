@@ -189,7 +189,7 @@ const NotificationTest = () => {
                     <button 
                         onClick={() => sendTestNotification('all')} 
                         disabled={loading || browserIds.length === 0}
-                        style={{ padding: '8px 16px', backgroundColor: '#007bff', color: 'white', border: 'none', borderRadius: '4px' }}
+                        style={{ padding: '8px 16px', backgroundColor: '#0790b0', color: 'white', border: 'none', borderRadius: '4px' }}
                     >
                         Send to All Browsers
                     </button>
@@ -218,7 +218,7 @@ const NotificationTest = () => {
                     
                     <button 
                         onClick={loadBrowserIds}
-                        style={{ padding: '8px 16px', backgroundColor: '#17a2b8', color: 'white', border: 'none', borderRadius: '4px' }}
+                        style={{ padding: '8px 16px', backgroundColor: '#057a97', color: 'white', border: 'none', borderRadius: '4px' }}
                     >
                         Refresh Browser IDs
                     </button>
@@ -228,8 +228,8 @@ const NotificationTest = () => {
             {status && (
                 <div style={{ 
                     padding: '10px', 
-                    backgroundColor: '#f8f9fa', 
-                    border: '1px solid #dee2e6', 
+                    backgroundColor: '#f7fafb', 
+                    border: '1px solid #dde4e7', 
                     borderRadius: '4px',
                     whiteSpace: 'pre-line'
                 }}>
@@ -239,7 +239,7 @@ const NotificationTest = () => {
             )}
 
             {loading && (
-                <div style={{ marginTop: '10px', color: '#007bff' }}>
+                <div style={{ marginTop: '10px', color: '#0790b0' }}>
                     Sending notification...
                 </div>
             )}
