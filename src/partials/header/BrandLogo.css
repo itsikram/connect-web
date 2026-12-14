@@ -1,0 +1,205 @@
+/* Animated Connect logo in the header. See BrandLogo.js. */
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.brand-logo-mark {
+  display: block;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  box-shadow: 0 4px 14px -4px rgba(10, 110, 255, 0.6);
+  transition:
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.35s ease;
+}
+
+.brand-logo-links path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: brand-draw 0.55s 0.3s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+
+.brand-logo-node,
+.brand-logo-ripple,
+.brand-logo-signal {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.brand-logo-node {
+  fill: #fff;
+  animation: brand-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.brand-logo-node-far {
+  animation-delay: 0.7s;
+}
+
+/* One quiet 6 s loop: signal travels, the far node answers, light passes. */
+.brand-logo-signal {
+  fill: #0a6cff;
+  opacity: 0;
+  animation: brand-signal 6s 1.6s ease-in-out infinite;
+}
+
+.brand-logo-ripple {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.5;
+  opacity: 0;
+  animation: brand-ripple 6s 1.6s ease-out infinite;
+}
+
+.brand-logo-shine {
+  animation: brand-shine 6s 1.6s ease-in-out infinite;
+}
+
+.brand-logo-word {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #4db5ff;
+  background: linear-gradient(100deg, #35ccff, #4a94ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: brand-word-in 0.5s 0.55s ease-out backwards;
+}
+
+html[data-theme="light"] .brand-logo-word {
+  color: #0a66e8;
+  background-image: linear-gradient(100deg, #0a84ff, #1238e0);
+}
+
+#header .header-logo-container a {
+  display: block;
+  border-radius: 50px;
+  text-decoration: none;
+}
+
+#header .header-logo-container a:focus-visible {
+  outline: 2px solid #0a84ff;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  #header .header-logo-container a:hover .brand-logo-mark {
+    transform: scale(1.06);
+    box-shadow: 0 6px 20px -4px rgba(10, 110, 255, 0.85);
+  }
+}
+
+#header .header-logo-container a:active .brand-logo-mark {
+  transform: scale(0.94);
+}
+
+/* Below this the name would push the right-hand buttons onto a second row. */
+@media (max-width: 1439px) {
+  .brand-logo-word {
+    display: none;
+  }
+}
+
+/* Beside the name, let the centre tabs give up space, not the profile photo. */
+@media (min-width: 1440px) {
+  #header .header-right .header-quick-menu-item {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .brand-logo-mark {
+    width: 45px;
+    height: 45px;
+  }
+}
+
+@keyframes brand-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+}
+
+@keyframes brand-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes brand-signal {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  5% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(33px, -26px) scale(1);
+  }
+  25%,
+  100% {
+    opacity: 0;
+    transform: translate(33px, -26px) scale(0.4);
+  }
+}
+
+@keyframes brand-ripple {
+  0%,
+  19% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  21% {
+    opacity: 0.85;
+  }
+  36%,
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes brand-shine {
+  0%,
+  45% {
+    transform: translateX(0);
+  }
+  65%,
+  100% {
+    transform: translateX(155px);
+  }
+}
+
+@keyframes brand-word-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-logo *,
+  .brand-logo-mark {
+    animation: none !important;
+    transition: none !important;
+  }
+}

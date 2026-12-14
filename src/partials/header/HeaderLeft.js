@@ -11,7 +11,7 @@ import api from "../../api/api";
 import UserPP from "../../components/UserPP";
 import useIsMobile from "../../utils/useIsMobile";
 import AppMenuModal from "./AppMenuModal";
-import config from "../../config/config.json";
+import BrandLogo from "./BrandLogo";
 import { getProfilePath } from "../../utils/profilePath";
 import { backFallbackFor, isTabRoute } from "../MobileBottomNav/mobileTabs";
 
@@ -716,6 +716,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
         >
           <Link
             to="/"
+            aria-label="Connect home"
             onClick={handleLogoClick}
             onDragStart={handleLogoDragStart}
             onContextMenu={handleLogoContextMenu}
@@ -727,18 +728,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               touchAction: "manipulation",
             }}
           >
-            <img
-              className="header-logo"
-              src={config?.logo}
-              alt="logo"
-              draggable={false}
-              style={{
-                userSelect: "none",
-                WebkitUserSelect: "none",
-                WebkitTouchCallout: "none",
-                WebkitUserDrag: "none",
-              }}
-            ></img>
+            <BrandLogo />
           </Link>
           <div
             style={{
