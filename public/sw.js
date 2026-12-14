@@ -5,6 +5,9 @@ const STATIC_CACHE_NAME = "connect-static-v7";
 // across app updates so the home page paints them at once, even offline.
 const IMAGE_CACHE_NAME = "connect-images-v1";
 const IMAGE_CACHE_MAX_ENTRIES = 500;
+// Thumbnails of videos and songs, saved with them by the page
+// (src/utils/mediaThumbnails.js), so they also show offline.
+const THUMBNAIL_CACHE_NAME = "connect-thumbnails-v1";
 const ASSET_MANIFEST_URL = "/asset-manifest.json";
 
 const CALL_ACTIONS = [
@@ -125,6 +128,26 @@ function remoteImageKind(request, url) {
   return null;
 }
 
+// Pictures that may be a saved thumbnail: YouTube's, our own media host's,
+// Facebook's and Cloudinary's stills of videos.
+function mayBeSavedThumbnail(request, url) {
+  return (
+    request.destination === "image" &&
+    (/(^|\.)(ytimg\.com|youtube\.com|fbcdn\.net)$/i.test(url.hostname) ||
+      url.hostname === "res.cloudinary.com" ||
+      url.pathname.startsWith("/api/media/"))
+  );
+}
+
+async function respondWithThumbnail(request) {
+  try {
+    const cache = await caches.open(THUMBNAIL_CACHE_NAME);
+    const saved = await cache.match(request.url);
+    if (saved) return saved;
+  } catch (_) {}
+  return fetch(request);
+}
+
 let imageTrimTimer = null;
 function scheduleImageCacheTrim() {
   if (imageTrimTimer) return;
@@ -179,7 +202,7 @@ async function respondWithCachedImage(event, request, kind) {
       if (response && response.ok) return response;
     } catch (_) {}
   }
-  return fetch(request);
+  return respondWithThumbnail(request);
 }
 
 // Install event - cache critical resources
@@ -276,7 +299,8 @@ self.addEventListener("activate", (event) => {
             if (
               cacheName !== CACHE_NAME &&
               cacheName !== STATIC_CACHE_NAME &&
-              cacheName !== IMAGE_CACHE_NAME
+              cacheName !== IMAGE_CACHE_NAME &&
+              cacheName !== THUMBNAIL_CACHE_NAME
             ) {
               console.log("Service Worker: Deleting old cache:", cacheName);
               return caches.delete(cacheName);
@@ -326,6 +350,10 @@ self.addEventListener("fetch", (event) => {
   const imageKind = remoteImageKind(request, url);
   if (imageKind) {
     event.respondWith(respondWithCachedImage(event, request, imageKind));
+    return;
+  }
+  if (mayBeSavedThumbnail(request, url)) {
+    event.respondWith(respondWithThumbnail(request));
     return;
   }
 

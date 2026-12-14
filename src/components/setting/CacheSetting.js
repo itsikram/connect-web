@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { showSuccessToast, showErrorToast } from '../../utils/toastUtils';
 import { SAVED_VIDEO_DB_NAME } from '../../utils/useSavedVideos';
+import { THUMBNAIL_CACHE_NAME } from '../../utils/mediaThumbnails';
 
 // Databases holding the user's own content, not cache. Never cleared here.
 const PRESERVED_DATABASES = new Set([SAVED_VIDEO_DB_NAME]);
@@ -15,7 +16,10 @@ const CacheSetting = () => {
             if ('caches' in window) {
                 const cacheNames = await caches.keys();
                 await Promise.all(
-                    cacheNames.map(cacheName => caches.delete(cacheName))
+                    // The pictures of saved videos stay, like the videos.
+                    cacheNames
+                        .filter(cacheName => cacheName !== THUMBNAIL_CACHE_NAME)
+                        .map(cacheName => caches.delete(cacheName))
                 );
             }
 

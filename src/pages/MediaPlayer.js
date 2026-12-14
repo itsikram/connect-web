@@ -227,6 +227,10 @@ const MediaPlayer = () => {
   const playlistPipRef = useRef([]);
   const loopingRef = useRef(false);
   const loadedTrackKeyRef = useRef("");
+  const audioModeRef = useRef(false);
+  const loadedAudioModeRef = useRef(false);
+  // Where to carry on while the same track loads from another source.
+  const sourceSwapRef = useRef(null);
   const pipReturnRef = useRef(null);
   const currentPlaybackRef = useRef(null);
   const resumeHandledRef = useRef(false);
@@ -450,7 +454,10 @@ const MediaPlayer = () => {
     const byId = new Map(allVideos.map((video) => [video.id, video]));
     return playbackList.map((item) => {
       const base = byId.get(item.videoId) || item;
-      return { url: findOfflineUrl(base, item.videoId) || base.url };
+      return {
+        url: findOfflineUrl(base, item.videoId) || base.url,
+        thumbnail: base.thumbnail || item.thumbnail,
+      };
     });
   }, [playbackList, allVideos, findOfflineUrl]);
 
@@ -484,12 +491,15 @@ const MediaPlayer = () => {
     looping: isLooping,
     enabled: !isThisPip,
     playing: isPlaying && mediaReady,
+    audioOnly: audioMode,
   });
   const { src: playSrc, onPlaybackError } = usePlayableSrc(
     currentVideo?.url,
     currentTrackKey,
+    audioMode,
   );
   playSrcRef.current = playSrc;
+  audioModeRef.current = audioMode;
   const backgroundEndedRef = useRef(() => {});
   const backgroundAudio = useBackgroundAudioHandoff(videoRef, {
     src: playSrc,
@@ -675,6 +685,8 @@ const MediaPlayer = () => {
 
     const onCanPlay = () => {
       setMediaReady(true);
+      const swap = sourceSwapRef.current;
+      sourceSwapRef.current = null;
       const hold = openHoldRef.current;
       if (hold.active) {
         const playback = currentPlaybackRef.current;
@@ -704,6 +716,10 @@ const MediaPlayer = () => {
         // A different video was picked: from here on behave as before.
         hold.active = false;
       }
+      if (swap && !swap.playing) {
+        setIsPlaying(false);
+        return;
+      }
       if (document.hidden) {
         try {
           video.muted = true;
@@ -724,8 +740,11 @@ const MediaPlayer = () => {
     video.addEventListener("canplay", onCanPlay, { once: true });
 
     const sameTrack = loadedTrackKeyRef.current === currentTrackKey;
+    const sameMode = loadedAudioModeRef.current === audioModeRef.current;
+    loadedAudioModeRef.current = audioModeRef.current;
     if (
       sameTrack &&
+      sameMode &&
       !video.error &&
       video.getAttribute("src") &&
       video.getAttribute("src") !== playSrc &&
@@ -737,7 +756,25 @@ const MediaPlayer = () => {
       return undefined;
     }
     loadedTrackKeyRef.current = currentTrackKey;
+    const applySwapPosition = () => {
+      const swap = sourceSwapRef.current;
+      if (!swap) return;
+      try {
+        video.currentTime = Math.min(swap.at, video.duration || swap.at);
+      } catch (_) {}
+    };
+    video.addEventListener("loadedmetadata", applySwapPosition, { once: true });
+    if (!sameTrack) sourceSwapRef.current = null;
     if (video.getAttribute("src") !== playSrc) {
+      // Audio/video switched, or a copy that would not play: carry on from the
+      // same spot. Switched again before that loaded: the spot still stands.
+      if (sameTrack && video.getAttribute("src") && video.currentTime > 0) {
+        const stillWaiting = sourceSwapRef.current;
+        sourceSwapRef.current = {
+          at: video.currentTime,
+          playing: stillWaiting ? stillWaiting.playing : !video.paused,
+        };
+      }
       try {
         video.pause();
       } catch (_) {}
@@ -759,6 +796,7 @@ const MediaPlayer = () => {
 
     return () => {
       video.removeEventListener("canplay", onCanPlay);
+      video.removeEventListener("loadedmetadata", applySwapPosition);
     };
   }, [currentTrackKey, playSrc, isThisPip]);
 
@@ -772,6 +810,8 @@ const MediaPlayer = () => {
     if (!video || isThisPip) return undefined;
 
     const syncPlaybackState = () => {
+      // Keep showing the spot it carries on from, not the new source's start.
+      if (sourceSwapRef.current) return;
       const nextTime = Number(video.currentTime);
       const nextDuration = Number(video.duration);
       const nextRate = Number(video.playbackRate);
@@ -811,6 +851,7 @@ const MediaPlayer = () => {
       // Not decided yet, or the element still holds the previous track.
       if (hold.active && !hold.decided) return;
       if (video.getAttribute("src") !== playSrcRef.current) return;
+      if (sourceSwapRef.current) return; // not back at its spot yet
       const saved = lastPlaybackRef.current;
       if (
         hold.active &&
@@ -1893,42 +1934,6 @@ const MediaPlayer = () => {
     ],
   );
 
-  const mediaArtwork = useMemo(() => {
-    const buildAbsoluteArtwork = (src, sizes, type) => {
-      if (!src) return null;
-      try {
-        const image = {
-          src: new URL(src, window.location.origin).toString(),
-          sizes,
-        };
-        if (type) image.type = type;
-        return image;
-      } catch (_) {
-        return null;
-      }
-    };
-
-    const artwork = [];
-    const thumb = buildAbsoluteArtwork(currentVideo?.thumbnail, "512x512");
-    if (thumb) artwork.push(thumb);
-
-    const logo512 = buildAbsoluteArtwork(
-      "/logo512.png",
-      "512x512",
-      "image/png",
-    );
-    if (logo512) artwork.push(logo512);
-
-    const logo192 = buildAbsoluteArtwork(
-      "/logo192.png",
-      "192x192",
-      "image/png",
-    );
-    if (logo192) artwork.push(logo192);
-
-    return artwork;
-  }, [currentVideo?.thumbnail]);
-
   const seekBy = useCallback((delta) => {
     const video = videoRef.current;
     const audio = backgroundAudio.audioRef.current;
@@ -2074,7 +2079,7 @@ const MediaPlayer = () => {
           title: currentVideo.title,
           artist: getSourceLabel(currentVideo),
           album: "Connect Watch Library",
-          artwork: mediaArtwork,
+          thumbnail: currentVideo.thumbnail,
         }
       : null,
     playbackState: playerIsPlaying ? "playing" : "paused",
