@@ -1,3 +1,4 @@
+import { sizedImage } from "../../utils/imageUrl";
 import React, { Fragment, useState, useEffect, useCallback, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import ModalContainer from '../modal/ModalContainer'
@@ -689,7 +690,7 @@ let CreatePost = ({ setPosts = null }) => {
                                                             key={profile._id}
                                                             onClick={() => selectTagProfile(profile)}
                                                         >
-                                                            <img src={profile.profilePic} alt="" />
+                                                            <img src={sizedImage(profile.profilePic, 48)} alt="" />
                                                             <span>
                                                                 <strong>{displayName}</strong>
                                                                 {profile.username ? <small>@{profile.username}</small> : null}

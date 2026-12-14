@@ -1,3 +1,4 @@
+import { screenImage } from "../../utils/imageUrl";
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import UserPP from '../UserPP';
@@ -221,7 +222,7 @@ const SingleStory = () => {
                         </div>
                         <div
                             className="single-story-image-container"
-                            style={{ background: `url(${story.image})` }}
+                            style={{ background: `url(${screenImage(story.image, 960)})` }}
                         />
                     </div>
 

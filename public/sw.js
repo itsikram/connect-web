@@ -107,12 +107,16 @@ async function getPrecacheUrls() {
   }
 }
 
-// Remote images worth keeping: Cloudinary image uploads (their URLs carry a
-// version, so a changed picture has a new URL) and Google account avatars.
+// Remote images worth keeping: the small copies of our own uploads
+// (/api/media/...?w=640), Cloudinary image uploads (both have a new URL when
+// the picture changes) and Google account avatars.
 function remoteImageKind(request, url) {
   if (request.method !== "GET" || request.headers.has("range")) return null;
   if (request.destination && request.destination !== "image") return null;
   if (url.hostname === "res.cloudinary.com" && url.pathname.includes("/image/upload/")) {
+    return "immutable";
+  }
+  if (url.pathname.startsWith("/api/media/") && url.searchParams.has("w")) {
     return "immutable";
   }
   if (/(^|\.)googleusercontent\.com$|(^|\.)ggpht\.com$/i.test(url.hostname)) {

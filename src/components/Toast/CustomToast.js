@@ -1,3 +1,4 @@
+import { sizedImage } from '../../utils/imageUrl';
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import './CustomToast.css';
@@ -50,7 +51,7 @@ const CustomToast = ({
       <div className="custom-toast__body">
         {showAvatar && avatar && (
           <div className="custom-toast__avatar">
-            <img src={avatar} alt="" />
+            <img src={sizedImage(avatar, 80)} alt="" />
           </div>
         )}
 

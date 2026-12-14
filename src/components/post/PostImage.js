@@ -1,3 +1,4 @@
+import { screenImage } from "../../utils/imageUrl";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ImageSkleton from "../../skletons/post/ImageSkleton";
@@ -35,8 +36,10 @@ const PostImage = ({ src, postId }) => {
       <Link to={`/post/${postId}`} className="post-image-link">
         <img
           key={attempt}
-          src={src}
+          src={screenImage(src, 680)}
           alt="post"
+          loading="lazy"
+          decoding="async"
           onLoad={() => setStatus("loaded")}
           onError={() => setStatus("error")}
         />

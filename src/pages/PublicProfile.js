@@ -13,6 +13,12 @@ const JSON_LD_ID = 'public-profile-structured-data';
 
 // Profile photos are full-size uploads; let Cloudinary resize and convert
 // them. Same transforms as server.js so the browser reuses its downloads.
+// Our own uploads (/api/media) are resized by the API with ?w=.
+const OWN_MEDIA_RE = /\/api\/media\/[a-z0-9_-]+\/[a-z0-9_-]{10,}[^?#]*$/i;
+const resized = (url, transform, width) =>
+  OWN_MEDIA_RE.test(String(url || ''))
+    ? `${url}?w=${width}`
+    : cloudinarySized(url, transform);
 const cloudinarySized = (url, transform) =>
   typeof url === 'string'
     ? url.replace(
@@ -157,13 +163,13 @@ const PublicProfile = () => {
                 className="public-profile-cover"
                 style={
                   p.coverPic
-                    ? { backgroundImage: `url("${cloudinarySized(p.coverPic, COVER_TRANSFORM)}")` }
+                    ? { backgroundImage: `url("${resized(p.coverPic, COVER_TRANSFORM, 1280)}")` }
                     : undefined
                 }
               />
               <img
                 className="public-profile-avatar"
-                src={p.profilePic ? cloudinarySized(p.profilePic, AVATAR_TRANSFORM) : config.defaultProfile}
+                src={p.profilePic ? resized(p.profilePic, AVATAR_TRANSFORM, 384) : config.defaultProfile}
                 alt={`${p.name} profile picture`}
                 width="128"
                 height="128"

@@ -1,3 +1,4 @@
+import { sizedImage } from "../../utils/imageUrl";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import api from "../../api/api";
 import { getProfileDisplayName } from "./commentUtils";
@@ -168,7 +169,7 @@ const MentionInput = ({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => selectProfile(profile)}
             >
-              <img src={profile.profilePic} alt="" />
+              <img src={sizedImage(profile.profilePic, 48)} alt="" />
               <span>
                 <strong>{getProfileDisplayName(profile)}</strong>
                 {profile.username ? <small>@{profile.username}</small> : null}

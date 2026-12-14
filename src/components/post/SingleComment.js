@@ -1,3 +1,4 @@
+import { screenImage, sizedImage } from "../../utils/imageUrl";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import Moment from 'react-moment';
 import { Link } from 'react-router-dom';
@@ -309,7 +310,7 @@ const SingleComment = ({ comment, postData, myProfile, isEditMode, parentType = 
                             onClick={() => setLightboxOpen(true)}
                             aria-label="View photo"
                         >
-                            <img src={attachmentUrl} alt="" />
+                            <img src={sizedImage(attachmentUrl, 320)} alt="" decoding="async" />
                             <span className="comment-attachment-expand" aria-hidden="true">
                                 <i className="fas fa-expand"></i>
                             </span>
@@ -498,7 +499,7 @@ const SingleComment = ({ comment, postData, myProfile, isEditMode, parentType = 
                     <i className="fas fa-times"></i>
                 </button>
                 <img
-                    src={attachmentUrl}
+                    src={screenImage(attachmentUrl)}
                     alt=""
                     onClick={(e) => e.stopPropagation()}
                 />

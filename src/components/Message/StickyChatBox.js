@@ -1,3 +1,4 @@
+import { screenImage } from "../../utils/imageUrl";
 import React, {
   useEffect,
   useState,
@@ -1524,7 +1525,7 @@ const StickyChatBox = ({
         style={
           wallpaper?.type === "image"
             ? {
-                backgroundImage: `url('${wallpaper.value}')`,
+                backgroundImage: `url('${screenImage(wallpaper.value, 480)}')`,
                 backgroundSize: "cover",
                 backgroundPosition: "center",
               }

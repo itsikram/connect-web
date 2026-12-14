@@ -675,6 +675,12 @@ const profileUsernameFor = (pathname) => {
 
 // Profile photos are full-size uploads (often multi-MB PNGs). Cloudinary can
 // resize and convert them on the fly; keep in sync with PublicProfile.js.
+// Our own uploads (/api/media) are resized by the API with ?w=.
+const OWN_MEDIA_RE = /\/api\/media\/[a-z0-9_-]+\/[a-z0-9_-]{10,}[^?#]*$/i;
+const resized = (url, transform, width) =>
+  OWN_MEDIA_RE.test(String(url || ""))
+    ? `${url}?w=${width}`
+    : cloudinarySized(url, transform);
 const cloudinarySized = (url, transform) =>
   typeof url === "string"
     ? url.replace(
@@ -733,9 +739,9 @@ const renderProfileHtml = (p) => {
 
   // Same markup as src/pages/PublicProfile.js, styled by the inlined CSS.
   const firstName = String(p.name).split(" ")[0];
-  const cover = p.coverPic ? cloudinarySized(p.coverPic, COVER_TRANSFORM) : "";
+  const cover = p.coverPic ? resized(p.coverPic, COVER_TRANSFORM, 1280) : "";
   const avatar = p.profilePic
-    ? cloudinarySized(p.profilePic, AVATAR_TRANSFORM)
+    ? resized(p.profilePic, AVATAR_TRANSFORM, 384)
     : DEFAULT_PROFILE_PIC;
   const body =
     `<div class="landing-page"><div class="landing-inner">` +

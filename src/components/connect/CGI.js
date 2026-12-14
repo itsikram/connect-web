@@ -1,3 +1,4 @@
+import { sizedImage } from '../../utils/imageUrl';
 import React, { Fragment, useState, useEffect } from 'react';
 import { showErrorToast } from '../../utils/toastUtils';
 import { Link } from "react-router-dom";
@@ -36,7 +37,7 @@ let CGI = (props) => {
 
     useEffect(() => {
         if (props.profilePic) {
-            checkImgLoading(profilePic, setIsPpLoaded)
+            checkImgLoading(sizedImage(profilePic, 320), setIsPpLoaded)
         }
     }, [props])
 
@@ -134,7 +135,7 @@ let CGI = (props) => {
                         <>
                             <div className="connect-grid-item request">
                                 <Link to={getProfilePath(profile, "", props.username)}>
-                                    <div className="profile-picture" alt="profile pic" style={{ backgroundImage: `url(${profilePic})` }}></div>
+                                    <div className="profile-picture" alt="profile pic" style={{ backgroundImage: `url(${sizedImage(profilePic, 320)})` }}></div>
                                 </Link>
 
                                 <div className="grid-body">
@@ -212,7 +213,7 @@ let CGI = (props) => {
                     <>
                         <div className="connect-grid-item suggest">
                             <Link to={getProfilePath(profile, "", props.username)}>
-                                <div className="profile-picture" alt="profile pic" style={{ backgroundImage: `url(${profilePic})` }}></div>
+                                <div className="profile-picture" alt="profile pic" style={{ backgroundImage: `url(${sizedImage(profilePic, 320)})` }}></div>
                             </Link>
 
                             <div className="grid-body">

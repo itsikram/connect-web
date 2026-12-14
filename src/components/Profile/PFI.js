@@ -1,3 +1,4 @@
+import { sizedImage } from '../../utils/imageUrl';
 import React, { Fragment, useState,useEffect } from 'react';
 import { showErrorToast } from '../../utils/toastUtils';
 import $ from 'jquery'
@@ -34,7 +35,7 @@ const PFI = (props) => {
                 setIsConnect(true)
             }
         })
-        checkImgLoading(connect.profilePic, setIsPpLoaded)
+        checkImgLoading(sizedImage(connect.profilePic, 190), setIsPpLoaded)
 
                 
     },[params])
@@ -102,7 +103,7 @@ const PFI = (props) => {
                     <Link to={getProfilePath(connect)}>
                         <div className='connect-profilePic'>
                             {
-                                isPpLoaded ? <img src={profilePic} alt={connectFullName} referrerPolicy="no-referrer" ></img> : <ImageSkleton />
+                                isPpLoaded ? <img src={sizedImage(profilePic, 190)} alt={connectFullName} referrerPolicy="no-referrer" ></img> : <ImageSkleton />
                             }
                             
                         </div>

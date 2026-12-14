@@ -1,3 +1,4 @@
+import { sizedImage } from "../utils/imageUrl";
 import React, { Fragment, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import config from "../config/config.json";
@@ -9,7 +10,8 @@ const default_pp_src = config.defaultProfile;
 
 
 let UserPP = ({profilePic, profile, username, active, hasStory,size = 40}) => {
-    const displaySrc = sanitizeProfileImageUrl(profilePic) || default_pp_src;
+    // Half as wide again as the circle: a landscape photo is cropped to fill it
+    const displaySrc = sizedImage(sanitizeProfileImageUrl(profilePic), (Number(size) || 200) * 1.5) || default_pp_src;
     let navigate = useNavigate();
 
     var profileId = profile;
@@ -40,6 +42,7 @@ let UserPP = ({profilePic, profile, username, active, hasStory,size = 40}) => {
                         <img
                             src={displaySrc}
                             alt=''
+                            decoding="async"
                             referrerPolicy={PROFILE_IMG_REFERRER_POLICY}
                             onError={handleImgError}
                         />

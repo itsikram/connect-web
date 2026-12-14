@@ -1,3 +1,4 @@
+import { screenImage } from "../../utils/imageUrl";
 import React, { Fragment, useState, useEffect,useCallback } from "react";
 import ModalContainer from "../modal/ModalContainer";
 import { useSelector, useDispatch } from "react-redux";
@@ -40,11 +41,12 @@ const CoverPic = ({ profileData }) => {
         return matches;
     };
 
-    const getCacheBustedUrl = (url) => {
+    // Every upload gets its own address, so a changed cover is always a new
+    // link. Adding a timestamp here made each visit download it again.
+    const getCoverUrl = (url) => {
         if (!url) return url;
         if (/googleusercontent\.com|ggpht\.com/i.test(url)) return url.split('?')[0];
-        const separator = url.includes('?') ? '&' : '?';
-        return `${url}${separator}cb=${Date.now()}`;
+        return screenImage(url, 1280);
     };
 
     const checkImageStatus = (url) => {
@@ -61,16 +63,16 @@ const CoverPic = ({ profileData }) => {
             const url = profileData.coverPic || '';
             setCpLoaded(false)
             setCoverPicUrl(url)
-            setDisplayCoverPicUrl(getCacheBustedUrl(url))
-            checkImageStatus(url)
+            setDisplayCoverPicUrl(getCoverUrl(url))
+            checkImageStatus(getCoverUrl(url))
         }
     }, [profileData])
 
     useEffect(() => {
         if (coverPicUrl) {
             setCpLoaded(false);
-            setDisplayCoverPicUrl(getCacheBustedUrl(coverPicUrl));
-            checkImageStatus(coverPicUrl);
+            setDisplayCoverPicUrl(getCoverUrl(coverPicUrl));
+            checkImageStatus(getCoverUrl(coverPicUrl));
         }
     }, [coverPicUrl])
 
@@ -162,7 +164,7 @@ const CoverPic = ({ profileData }) => {
                 setCpModal(false)
                 setIsCpUploading(false)
                 setCoverPicUrl(uploadUrl)
-                setDisplayCoverPicUrl(getCacheBustedUrl(uploadUrl))
+                setDisplayCoverPicUrl(getCoverUrl(uploadUrl))
                 setUploadProgress(0)
                 let updatedProfile = response.data?.profile || response.data;
 

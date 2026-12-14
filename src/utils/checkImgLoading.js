@@ -1,5 +1,6 @@
 import { PROFILE_IMG_REFERRER_POLICY, sanitizeProfileImageUrl } from "./profileImage";
 
+// Pass the link the page will show (same ?w=), or it is downloaded twice.
 const checkImgLoading = (url, setLoaded) => {
     if (!url) {
         setLoaded(false);
