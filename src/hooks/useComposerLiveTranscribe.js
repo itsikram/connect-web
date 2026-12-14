@@ -223,8 +223,8 @@ const toDeepgramLang = (langCode) =>
       ? "bn"
       : "en";
 
-// After "stop", the server re-transcribes the last utterance with Gemini
-// (~2s). Keep the socket open this long for that corrected final.
+// After "stop", the server sends the checked text of the last sentence,
+// normally within a second. Keep the socket open this long for it.
 const REFINED_FINAL_WAIT_MS = 4500;
 
 export default function useComposerLiveTranscribe({
@@ -256,7 +256,8 @@ export default function useComposerLiveTranscribe({
   const lastFinalRef = useRef({ text: "", at: 0 });
   const engineRef = useRef(null);
   const onRefiningRef = useRef(onRefining);
-  // Server reports whether it re-checks each utterance with Gemini.
+  // The server sends a checked text for each sentence; the live one is only
+  // a preview.
   const refineRef = useRef(false);
   // Why the last start() failed, so the composer can say what is wrong
   // (blocked, in use, no microphone, speech service down) instead of always
@@ -588,8 +589,7 @@ export default function useComposerLiveTranscribe({
       const partial = String(payload.text || "").trim();
       if (partial) {
         lastPartialRef.current = partial;
-        // With Gemini refinement, Deepgram segment finals are only a preview;
-        // the real final arrives when the utterance ends.
+        // Only a preview; the real final arrives when the sentence ends.
         if (payload.isFinal && !awaitingRefinedFinal()) {
           emitFinal(partial);
         } else {
@@ -601,8 +601,7 @@ export default function useComposerLiveTranscribe({
       return;
     }
     if (payload.type === "final" || payload.type === "utterance-end") {
-      // Gemini heard no speech (or the draft was a stale tail): never fall
-      // back to the rough live text.
+      // Nothing was said: never fall back to the rough live text.
       if (payload.empty || (refineRef.current && !payload.text)) {
         lastPartialRef.current = "";
         return;
@@ -616,7 +615,7 @@ export default function useComposerLiveTranscribe({
   }, [closeSocket, emitFinal, stopDeepgramHardware]);
 
   const startDeepgram = useCallback(
-    async (language, existingStream = null, session = sessionRef.current) => {
+    async (language, session = sessionRef.current) => {
       if (blockedByCall()) throw new Error("call-in-progress");
       refineRef.current = false;
       const socketUrls = speechSocketUrls();
@@ -636,19 +635,17 @@ export default function useComposerLiveTranscribe({
       })();
       wsPromise.catch(() => {});
 
-      let stream = existingStream;
+      let stream = null;
       try {
-        if (!stream) stream = await requestMicStream();
+        stream = await requestMicStream();
         // Stopped while the mic was opening.
         if (sessionRef.current !== session) {
-          if (stream !== existingStream) stopTracks(stream);
-          stream = null;
+          stopTracks(stream);
           throw new Error("stopped");
         }
         // A call started while the mic was opening.
         if (blockedByCall()) {
           stopTracks(stream);
-          stream = null;
           throw new Error("call-in-progress");
         }
       } catch (error) {
@@ -713,7 +710,7 @@ export default function useComposerLiveTranscribe({
       } catch (error) {
         wantListenRef.current = false;
         stopDeepgramHardware();
-        if (!existingStream) stopTracks(stream);
+        stopTracks(stream);
         setListening(false);
         throw error;
       }
@@ -819,7 +816,7 @@ export default function useComposerLiveTranscribe({
           if (!canUseDeepgram()) {
             throw new Error("auto-language-detection-unavailable");
           }
-          await startDeepgram("multi", null, session);
+          await startDeepgram("multi", session);
           return true;
         }
         const isBangla = requested.toLowerCase().startsWith("bn");
@@ -829,26 +826,8 @@ export default function useComposerLiveTranscribe({
             : ["bn-BD", "bn-IN"]
           : ["en-US"];
 
-        let primedStream = null;
-        // Browser recognition is the lowest-latency path for English. Bangla
-        // uses the server recognizer first when available for better coverage.
-        if (isBangla && canUseDeepgram() && !blockedByCall()) {
-          try {
-            primedStream = await requestMicStream();
-          } catch (error) {
-            console.warn("Microphone permission failed:", error);
-            noteStartError(error);
-          }
-          if (sessionRef.current !== session) {
-            stopTracks(primedStream);
-            return false;
-          }
-        }
-
         const tryBrowser = async () => {
           if (!SpeechRecognitionCtor()) return false;
-          stopTracks(primedStream);
-          primedStream = null;
           for (const lang of browserLangs) {
             try {
               await startBrowser(lang);
@@ -864,16 +843,17 @@ export default function useComposerLiveTranscribe({
           return false;
         };
 
-        if (isBangla && canUseDeepgram() && primedStream) {
+        // Browser recognition is the lowest-latency path for English. Bangla
+        // uses the speech server first, which opens its connection and the
+        // microphone at the same time.
+        if (isBangla && canUseDeepgram()) {
           try {
-            await startDeepgram("bn", primedStream, session);
-            primedStream = null;
+            await startDeepgram("bn", session);
             return true;
           } catch (error) {
-            console.warn("Deepgram speech recognition failed:", error);
+            if (sessionRef.current !== session) return false;
+            console.warn("Speech server failed:", error);
             noteStartError(error);
-            stopTracks(primedStream);
-            primedStream = null;
           }
         }
 
@@ -882,7 +862,7 @@ export default function useComposerLiveTranscribe({
 
         if (canUseDeepgram()) {
           try {
-            await startDeepgram(toDeepgramLang(requested), null, session);
+            await startDeepgram(toDeepgramLang(requested), session);
             return true;
           } catch (error) {
             console.warn("Deepgram speech recognition failed:", error);

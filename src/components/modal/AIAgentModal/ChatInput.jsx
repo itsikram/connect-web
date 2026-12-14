@@ -13,8 +13,8 @@ import { playListenCue } from "./listenCue";
 
 const AUTO_SEND_DELAY_MS = 800;
 const LIVE_TALK_SILENCE_MS = 2000;
-// The server's corrected (Gemini) final already marks the end of a sentence.
-const REFINED_FINAL_SEND_MS = 300;
+// The server ends a sentence only when it sounds finished.
+const REFINED_FINAL_SEND_MS = 150;
 // Same order as the app's voice menu: Auto, বাংলা, English.
 const VOICE_MODES = ["auto", "bn", "en"];
 const VOICE_MODE_LANG = { bn: "bn-BD", en: "en-US", auto: "auto" };

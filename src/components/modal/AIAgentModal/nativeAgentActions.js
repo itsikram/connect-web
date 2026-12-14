@@ -8,11 +8,12 @@
  * out of the list the model sees.
  */
 
-import { resolveCatalogRoute } from "./agentCatalog";
+import { CONNECT_ROUTES, resolveCatalogRoute } from "./agentCatalog";
+import { describeActionList } from "../../../services/agentSystemPrompt";
 
 // [name, label, sensitive?, destructive?, parameter hint for the model]
 const ACTIONS = [
-  ["NAVIGATE", "Navigate", false, false, "route (screen name), params?"],
+  ["NAVIGATE", "Open another page", false, false, "route: notifications | connect requests | connect suggestions | places | habits | timer | flashcards | marketplace | groups | stories | walkie talkie | heart rate | blood pressure | youtube downloader | privacy settings | account settings"],
   ["SEARCH_USERS", "Find users", false, false, "query"],
   ["VIEW_PROFILE", "View profile", false, false, 'userName | userId ("me" = own profile)'],
   ["OPEN_CHAT", "Open chat", false, false, "userName | userId"],
@@ -117,12 +118,7 @@ const definitionByName = new Map(
  * Compact, model-facing description of every action, in the same
  * "NAME(params): label" lines the Connect app sends.
  */
-export const describeAgentActionsForPrompt = () =>
-  NATIVE_AGENT_ACTIONS.map((definition) =>
-    definition.params
-      ? `${definition.name}(${definition.params}): ${definition.label}`
-      : `${definition.name}: ${definition.label}`,
-  ).join("\n");
+export const describeAgentActionsForPrompt = () => describeActionList(NATIVE_AGENT_ACTIONS);
 
 // Same aliases the app accepts for names models sometimes invent.
 const ACTION_ALIASES = {
@@ -304,10 +300,57 @@ const SCREEN_ROUTES = {
   mediaplayer: "/media-player",
   downloads: "/downloads",
   camera: "/camera",
-  notifications: "/notification",
-  notification: "/notification",
   marketplace: "/marketplace",
   groups: "/groups",
+  connectrequests: "/connects/requests",
+  requests: "/connects/requests",
+  connectsuggestions: "/connects/suggestions",
+  suggestions: "/connects/suggestions",
+  sentrequests: "/connects/sent",
+  places: "/connects/places",
+  placesnearyou: "/connects/places",
+  timer: "/timer",
+  focustimer: "/timer",
+  flashcards: "/flashcards",
+  stories: "/story/",
+  story: "/story/",
+  walkietalkie: "/walkie-talkie",
+  heartrate: "/heart-rate",
+  bloodpressure: "/blood-pressure",
+  youtubedownloader: "/yt-download",
+  youtubedownload: "/yt-download",
+  ytdownload: "/yt-download",
+  accountsettings: "/settings/account",
+  privacysettings: "/settings/privacy",
+  privacy: "/settings/privacy",
+  notificationsettings: "/settings/notification",
+  messagesettings: "/settings/message",
+  soundsettings: "/settings/sound",
+  preferencesettings: "/settings/preference",
+  permissionsettings: "/settings/permissions",
+};
+
+// Pages that exist but have no short name above.
+const KNOWN_PATHS = new Set([
+  ...Object.values(SCREEN_ROUTES),
+  ...CONNECT_ROUTES.map((entry) => entry.route),
+  "/settings/storage",
+  "/settings/cache",
+  "/settings/expressions",
+]);
+const cleanPath = (path) => path.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase() || "/";
+const KNOWN_CLEAN_PATHS = new Map(
+  [...KNOWN_PATHS].filter((path) => path.startsWith("/")).map((path) => [cleanPath(path), path]),
+);
+// Pages whose own sub-pages may be opened directly.
+const OPEN_SECTIONS = /^\/(?:health|rehab|ludo-game|watch|post|story|message)\/[\w-]+(?:\/[\w-]+)?$/i;
+
+/** A real page for a path the model wrote, or null. */
+const resolvePath = (path) => {
+  const clean = cleanPath(path);
+  const known = KNOWN_CLEAN_PATHS.get(clean);
+  if (known) return known;
+  return OPEN_SECTIONS.test(clean) ? path.split(/[?#]/)[0] : null;
 };
 
 const QUERY_TYPE_BY_DATA = {
@@ -345,11 +388,20 @@ const text = (...values) => {
 const resolveRoute = (value) => {
   const raw = text(value);
   if (!raw) return null;
-  if (raw.startsWith("/")) return { route: raw, label: raw };
+  const known = raw.startsWith("/") ? resolvePath(raw) : null;
+  if (known) return { route: known, label: raw };
   const key = raw.toLowerCase().replace(/[^a-z]/g, "");
   if (SCREEN_ROUTES[key]) return { route: SCREEN_ROUTES[key], label: raw };
+  if (raw.startsWith("/")) return null;
   const found = resolveCatalogRoute(raw);
   return found ? { route: found.route, label: found.label } : null;
+};
+
+/** "true"/"false" and similar strings as booleans; undefined when not given. */
+const flag = (value) => {
+  if (typeof value === "boolean") return value;
+  if (value === undefined || value === null || value === "") return undefined;
+  return /^(?:true|yes|1|done|completed?)$/i.test(String(value).trim());
 };
 
 const intent = (action, fields = {}) => ({
@@ -387,7 +439,12 @@ export const nativeActionToWebIntent = (raw = {}) => {
     ...flat,
     ...(nested && typeof nested === "object" ? nested : {}),
   };
-  const person = text(parameters.userName, raw.targetName, parameters.name);
+  const person = text(
+    parameters.userName,
+    raw.targetName,
+    parameters.targetName,
+    parameters.name,
+  ).replace(/^@/, "");
   const personId = text(parameters.userId, parameters.profileId) || null;
   const query = text(parameters.query, raw.searchQuery, parameters.text);
   const nativeAction = { nativeAction: name };
@@ -399,9 +456,12 @@ export const nativeActionToWebIntent = (raw = {}) => {
 
   switch (name) {
     case "NAVIGATE": {
-      const found = resolveRoute(
-        text(parameters.route, raw.targetRoute, parameters.screen),
-      );
+      const asked = text(parameters.route, raw.targetRoute, parameters.screen);
+      // Notifications are a panel on the website, not a page.
+      if (/^\W*(?:my\s+)?notifications?(?:\s+(?:page|list|screen))?\W*$/i.test(asked)) {
+        return intent("OPEN_NOTIFICATIONS", { ...nativeAction });
+      }
+      const found = resolveRoute(asked);
       if (!found) return null;
       return intent("NAVIGATE", {
         targetRoute: found.route,
@@ -454,7 +514,7 @@ export const nativeActionToWebIntent = (raw = {}) => {
       );
       return intent("DOWNLOAD_YOUTUBE", {
         searchQuery: source,
-        audioOnly: parameters.audioOnly === true || parameters.audioOnly === "true",
+        audioOnly: flag(parameters.audioOnly) === true,
         quality: Number(parameters.quality) || undefined,
         ...nativeAction,
       });
@@ -500,7 +560,7 @@ export const nativeActionToWebIntent = (raw = {}) => {
       return intent("EDIT_TASK", {
         searchQuery: text(parameters.taskQuery, raw.taskQuery, parameters.taskId),
         messageText: text(parameters.text, raw.taskText) || null,
-        params: { completed: parameters.completed, taskId: parameters.taskId },
+        params: { completed: flag(parameters.completed), taskId: parameters.taskId },
         ...nativeAction,
       });
     case "DELETE_TASK":
@@ -532,7 +592,7 @@ export const nativeActionToWebIntent = (raw = {}) => {
     case "CREATE_POST":
       return intent("CREATE_POST", {
         searchQuery: text(parameters.caption, parameters.content, parameters.text, query),
-        params: { publish: parameters.publish },
+        params: { publish: flag(parameters.publish) },
         ...nativeAction,
       });
     case "QUERY_APP_DATA": {

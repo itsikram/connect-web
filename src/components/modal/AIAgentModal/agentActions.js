@@ -1391,13 +1391,8 @@ export const executeAction = async ({
 
       case "OPEN_NOTIFICATIONS": {
         window.dispatchEvent(new CustomEvent("openNotificationMenu"));
-        return {
-          success: true,
-          type: "query-data",
-          queryType: "notifications",
-          data: { opened: true },
-          message: "🔔 Opening notifications…",
-        };
+        if (onClose) onClose();
+        return { success: true, message: "🔔 Opening notifications…" };
       }
 
       case "CREATE_STORY": {
@@ -1409,7 +1404,7 @@ export const executeAction = async ({
         const combinedPostText = [sourceText, searchQuery, label, messageText, hintText]
           .filter(Boolean)
           .join(" ");
-        const wantDraft = wantsDraftPost(combinedPostText);
+        const wantDraft = params?.publish === false || wantsDraftPost(combinedPostText);
         let caption = [searchQuery, label, messageText]
           .map((value) => String(value || "").trim())
           .find((value) => value && !isPlaceholderCaption(value));
@@ -2000,7 +1995,13 @@ export const executeAction = async ({
         const rawMode = String(params?.mode || "").trim().toLowerCase();
         const mode = rawMode === "add" || rawMode === "remove" ? rawMode : "set";
         const requested = normalizeRelationshipTypes(params?.relationTypes);
-        if (!requested.length && mode !== "set") {
+        // An empty list clears the relationship, so it must be meant: not a
+        // missing value, and not a word that is no relationship.
+        const clearing =
+          mode === "set" &&
+          Array.isArray(params?.relationTypes) &&
+          params.relationTypes.length === 0;
+        if (!requested.length && !clearing) {
           return {
             success: false,
             message: "Tell me which relationship to use, for example Friend or Parent.",

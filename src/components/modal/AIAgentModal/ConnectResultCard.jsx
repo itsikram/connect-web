@@ -38,7 +38,7 @@ const ConnectResultCard = ({
     if (isLoading) return;
     setIsLoading(true);
     try {
-      await onAction(connect);
+      await onAction?.(connect);
     } finally {
       setIsLoading(false);
     }

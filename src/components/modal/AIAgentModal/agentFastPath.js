@@ -177,15 +177,20 @@ export const isVoiceFiller = (text = "") => {
   return /^(u+m+|u+h+|er+|ah+|oh+|hmm+|mm+|হুম|আহ|ওহ|অ্যা)$/i.test(source);
 };
 
-export const getInstantAgentReply = (text = "") => {
+/**
+ * A greeting or thanks answered without the AI. With `afterQuestion` (the
+ * agent just asked something) "ok" and "sure" are answers, not small talk.
+ */
+export const getInstantAgentReply = (text = "", { afterQuestion = false } = {}) => {
   const raw = String(text || "").trim();
   if (!raw || raw.length > 80) return null;
 
+  // Whole sentence only: "tell Rahim how are you" is a message to send.
   const banglishChat = normalizeBanglishChatText(raw);
-  if (/how are you/i.test(banglishChat)) {
+  if (/^how are you\W*$/i.test(banglishChat) && !/^how are you/i.test(raw)) {
     return "Bhalo achi — bolo, kothay help lagbe?";
   }
-  if (/what are you doing/i.test(banglishChat)) {
+  if (/^what are you doing\W*$/i.test(banglishChat)) {
     return "Tumi bolo — ami shuntesi.";
   }
 
@@ -224,10 +229,13 @@ export const getInstantAgentReply = (text = "") => {
   if (/^(kaise ho|kya haal|kya haal hai)[\s?!]*$/i.test(lower)) {
     return "Theek hoon — bolo, kya help chahiye?";
   }
-  if (/^(ok|okay|okey|cool|sure|alright|got it|acha|accha)[\s!.]*$/i.test(lower)) {
+  if (
+    !afterQuestion &&
+    /^(ok|okay|okey|cool|sure|alright|got it|acha|accha)[\s!.]*$/i.test(lower)
+  ) {
     return "Alright — what next?";
   }
-  if (/^(আচ্ছা|ঠিক আছে|ওকে)[\s!.।]*$/u.test(raw)) {
+  if (!afterQuestion && /^(আচ্ছা|ঠিক আছে|ওকে)[\s!.।]*$/u.test(raw)) {
     return "ঠিক আছে — এরপর কী করব?";
   }
   if (/^(thanks|thank you|thnx|ty)[\s!.]*$/i.test(lower)) {

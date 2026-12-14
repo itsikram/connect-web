@@ -796,10 +796,10 @@ const INTENT_PATTERNS = [
   {
     action: "DELETE_TASK",
     patterns: [
-      /(?:delete|remove|clear|complete)\s+(?:my\s+)?(?:task|tasks|todo|to-do)(?:\s+about\s+(.+))?/i,
+      // Not "complete my task": finishing a task must never delete it.
+      /\b(?:delete|remove|clear)\s+(?:my\s+)?(?:task|tasks|todo|to-do)(?:\s+about\s+(.+))?/i,
       // Bengali patterns
       /(?:কাজ|টাস্ক)\s+(?:মুছুন|অপসারণ|ডিলিট)\s+করুন/,
-      /আমার\s+(?:কাজ|টাস্ক)\s+(?:শেষ|সম্পন্ন)\s+করুন/,
     ],
   },
 
@@ -823,7 +823,7 @@ const INTENT_PATTERNS = [
     patterns: [
       /(?:change|set|update)\s+(?:my\s+)?(?:language|lang)\s+(?:to|as)\s+(.+)/i,
       /set\s+language\s+preference\s+(?:to|as)\s+(.+)/i,
-      /prefer\s+(?:to\s+use\s+)?(.+)(?:\s+language)?/i,
+      /\bprefer\s+(?:to\s+use\s+)?(bangla|bengali|english|বাংলা|ইংরেজি)(?:\s+language)?/i,
       // Bengali patterns for language settings
       /(?:ভাষা|লাঙ্গুয়েজ)\s+(?:বদল|পরিবর্তন|সেট)\s+করুন\s+(?:থেকে|পর্যন্ত)?\s+(.+)/,
       /(?:আমার\s+)?ভাষা\s+(.+)\s+করুন/,
@@ -880,7 +880,8 @@ const INTENT_PATTERNS = [
   {
     action: "SEND_MESSAGE",
     patterns: [
-      /(?:send\s+(?:a\s+)?message|dm|text)\s+(?:to\s+)?(.+)/i,
+      /\b(?:send\s+(?:a\s+)?message|dm)\s+(?:to\s+)?(.+)/i,
+      /^text\s+(?:to\s+)?(.+)/i,
       /^message\s+(.+)/i, // anchored: “message John” but not “a message about”
       /chat\s+with\s+(.+)/i,
       /open\s+chat\s+with\s+(.+)/i,
@@ -1018,8 +1019,8 @@ const INTENT_PATTERNS = [
     action: "LOG_HEALTH",
     searchCapture: true,
     patterns: [
-      /(?:log|record|track|add)\s+(?:my\s+)?(?:weight|meal|calories|workout|exercise)\s*(.*)/i,
-      /(?:i\s+weigh|weight\s+is|ate|workout)\s+(.+)/i,
+      /\b(?:log|record|track|add)\s+(?:my\s+)?(?:weight|meal|calories|workout|exercise)\b\s*(.*)/i,
+      /\b(?:i\s+weigh|weight\s+is|i\s+ate)\s+(.+)/i,
       /(?:health|fitness)\s+(?:log|track)\s*(.*)/i,
     ],
   },
@@ -1104,7 +1105,8 @@ const INTENT_PATTERNS = [
   {
     action: "GET_LOCATION",
     patterns: [
-      /where\s+is\s+(.+?)(?:\s+(?:now|right\s+now|located|at))?[?]?$/i,
+      // "where is Rahim now": a plain "where is X" is usually a place.
+      /\bwhere\s+is\s+(.+?)\s+(?:now|right\s+now)[?]?$/i,
       /(?:find|get|show|check|see)\s+(.+?)'?s?\s+location/i,
       /(.+?)'?s?\s+location/i,
       // Removed the too-broad /(?:locate|find)\s+(.+)/i — "find a restaurant" would fire
@@ -1118,7 +1120,6 @@ const INTENT_PATTERNS = [
       /what\s+is\s+(?:the\s+)?(?:vio|bio|biography|description)\s+(?:of|for)\s+(.+)/i,
       /(?:vio|bio|biography|description)\s+(?:of|for)\s+(.+)/i,
       /(?:what\s+is|what's|tell\s+me|get|show|see)\s+(.+?)'?s?\s+(?:vio|bio|biography|about|description)/i,
-      /tell\s+me\s+about\s+(.+)/i,
     ],
   },
 
@@ -1305,7 +1306,12 @@ const parseIntentOnce = (trimmed) => {
     if (/\b(meal|ate|eaten|log food)\b/.test(lower)) {
       return { action: "LOG_FITNESS_MEAL", params: {}, sourceText: trimmed };
     }
-    return { action: "FITNESS_DASHBOARD", params: {}, sourceText: trimmed };
+    // Only the page itself: "health benefits of mango" is a question.
+    if (
+      /^(?:(?:open|show|view|see|check|go\s+to)\s+)?(?:me\s+)?(?:my\s+|the\s+)?(?:fitness|nutrition|health)(?:\s+(?:dashboard|data|page|stats|summary))?[.!]*$/.test(lower)
+    ) {
+      return { action: "FITNESS_DASHBOARD", params: {}, sourceText: trimmed };
+    }
   }
   const combinedLudoIntent = parseCombinedLudoIntent(trimmed);
   if (combinedLudoIntent) {

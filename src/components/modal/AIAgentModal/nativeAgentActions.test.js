@@ -24,7 +24,7 @@ describe("Connect app agent actions on web", () => {
     expect(system).toContain("SETTINGS (key=values): themeMode=");
     expect(system).toContain("RELATIONSHIP TYPES: Friend, Best Friend");
     expect(system).toContain("Preferred response language: Bangla.");
-    expect(system).toContain('"name":"Rahim"');
+    expect(system).toContain("1 | Rahim");
     expect(describeAgentActionsForPrompt()).not.toContain("navigate_vpn_browser");
   });
 
