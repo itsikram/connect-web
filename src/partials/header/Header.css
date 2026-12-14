@@ -1,0 +1,1301 @@
+/*
+ * Site header: a floating Liquid Glass bar.
+ *
+ *   .site-header   keeps its height and reserves the space (sticky)
+ *     .sh-bar      the visible bar: shrinks on scroll, hides on phones
+ *       .sh-glass  the blurred glass, on its own layer behind the content
+ *
+ * The blur is NOT on .sh-bar: an element inside a backdrop-filter can only
+ * blur its parent, so the menus and search results below would lose theirs.
+ * .sh-bar must not get a permanent transform, filter or will-change either,
+ * because the phone search sheet inside it is position: fixed.
+ *
+ * Scroll state comes from data attributes set in Header.js:
+ *   data-compact  scrolled a little      data-hidden  scrolling down (phones)
+ */
+
+/* ---------- Glass recipe ---------- */
+
+.site-header {
+  --sh-gap: 10px;
+  --sh-bar-h: 64px;
+  --sh-radius: 24px;
+  --sh-btn: 42px;
+
+  --sh-glass-tint:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.04) 100%),
+    rgba(22, 30, 42, 0.42);
+  --sh-glass-tint-compact:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.04) 100%),
+    rgba(13, 18, 27, 0.58);
+  /* Darkened (light theme: lightened) so icons keep their contrast when a
+     white (or black) photo scrolls behind them. */
+  --sh-glass-tone: brightness(0.8);
+  --sh-glass-blur: blur(18px) saturate(200%) var(--sh-glass-tone);
+  --sh-glass-inner:
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    inset 0 10px 16px -14px rgba(255, 255, 255, 0.28),
+    inset 0 -8px 14px -12px rgba(150, 215, 255, 0.22);
+  --sh-glass-drop: 0 14px 34px -14px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.16);
+  /* The bright edge where light catches the rim, strongest at two corners. */
+  --sh-rim: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.14) 18%,
+    rgba(255, 255, 255, 0.07) 50%,
+    rgba(255, 255, 255, 0.12) 82%,
+    rgba(255, 255, 255, 0.38) 100%
+  );
+  --sh-light: rgba(255, 255, 255, 0.14);
+
+  --sh-lens:
+    linear-gradient(180deg, rgba(0, 212, 255, 0.26), rgba(0, 212, 255, 0.12));
+  --sh-lens-edge:
+    inset 0 1px 1px rgba(255, 255, 255, 0.4),
+    inset 0 0 0 1px rgba(0, 212, 255, 0.26),
+    0 6px 16px -8px rgba(0, 212, 255, 0.55);
+
+  --sh-panel-tint:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02) 120px),
+    rgba(25, 27, 33, 0.8);
+  --sh-panel-blur: blur(34px) saturate(180%);
+  --sh-panel-drop: 0 28px 60px -18px rgba(0, 0, 0, 0.7), 0 6px 18px rgba(0, 0, 0, 0.24);
+  --sh-badge-ring: rgba(20, 24, 32, 0.95);
+
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  height: calc(env(safe-area-inset-top, 0px) + var(--sh-gap) + var(--sh-bar-h) + 6px);
+  padding: calc(env(safe-area-inset-top, 0px) + var(--sh-gap)) 16px 0;
+  box-sizing: border-box;
+  color: var(--lg-text);
+  /* Only the bar takes clicks, not the empty strip around it. */
+  pointer-events: none;
+}
+
+html[data-theme="light"] .site-header {
+  /* A shade darker than the rest of the site: here it can sit on tinted glass. */
+  --lg-accent-text: #006d92;
+  --sh-glass-tone: brightness(1.1);
+  --sh-glass-tint:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.4) 50%, rgba(255, 255, 255, 0.62) 100%),
+    rgba(255, 255, 255, 0.3);
+  --sh-glass-tint-compact:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.68) 50%, rgba(255, 255, 255, 0.76) 100%),
+    rgba(255, 255, 255, 0.4);
+  --sh-glass-inner:
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.8),
+    inset 0 -14px 22px -20px rgba(30, 60, 110, 0.35);
+  --sh-glass-drop: 0 14px 34px -16px rgba(30, 50, 90, 0.35), 0 1px 5px rgba(30, 50, 90, 0.08);
+  --sh-rim: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(120, 140, 170, 0.22) 24%,
+    rgba(120, 140, 170, 0.16) 55%,
+    rgba(120, 140, 170, 0.26) 82%,
+    rgba(255, 255, 255, 1) 100%
+  );
+  --sh-light: rgba(255, 255, 255, 0.8);
+  --sh-lens: linear-gradient(180deg, rgba(0, 170, 214, 0.2), rgba(0, 170, 214, 0.11));
+  --sh-lens-edge:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(0, 126, 168, 0.2),
+    0 6px 14px -8px rgba(0, 126, 168, 0.45);
+  --sh-panel-tint:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.2) 120px),
+    rgba(255, 255, 255, 0.82);
+  --sh-panel-drop: 0 28px 60px -20px rgba(30, 50, 90, 0.4), 0 6px 18px rgba(30, 50, 90, 0.1);
+  --sh-badge-ring: #ffffff;
+}
+
+/* ---------- Bar ---------- */
+
+/* Fades the page out behind the gap above the bar, so text scrolling past
+   never shows beside the phone's clock. */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(env(safe-area-inset-top, 0px) + var(--sh-gap) + 18px);
+  background: linear-gradient(to bottom, var(--lg-page-base) 20%, transparent);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.site-header[data-compact]::before {
+  opacity: 0.92;
+}
+
+.sh-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 1440px;
+  height: var(--sh-bar-h);
+  margin: 0 auto;
+  padding: 0 12px;
+  box-sizing: border-box;
+  pointer-events: auto;
+  transition:
+    height 0.32s cubic-bezier(0.3, 1.2, 0.5, 1),
+    max-width 0.42s cubic-bezier(0.3, 1.1, 0.5, 1),
+    transform 0.34s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+
+.site-header[data-compact] .sh-bar {
+  height: 52px;
+  max-width: 1200px;
+}
+
+.sh-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--sh-radius);
+  background: var(--sh-glass-tint);
+  -webkit-backdrop-filter: var(--sh-glass-blur);
+  backdrop-filter: var(--sh-glass-blur);
+  box-shadow: var(--sh-glass-inner), var(--sh-glass-drop);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.site-header[data-compact] .sh-glass {
+  background: var(--sh-glass-tint-compact);
+}
+
+/* Rim light */
+.sh-glass::before,
+.sh-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--sh-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* Light that follows the mouse across the glass */
+.sh-glass::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: -160px;
+  width: 320px;
+  height: 220%;
+  background: radial-gradient(closest-side, var(--sh-light), transparent);
+  transform: translateX(var(--sh-light-x, 50%));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sh-bar:hover .sh-glass::after {
+    opacity: 1;
+  }
+}
+
+/* ---------- Round buttons ---------- */
+
+.sh-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--sh-btn);
+  height: var(--sh-btn);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lg-text);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.2s var(--lg-spring);
+}
+
+.sh-btn:active {
+  transform: scale(0.9);
+}
+
+.sh-btn.is-open {
+  background: var(--lg-accent-fill);
+  color: var(--lg-accent-text);
+}
+
+.sh-ai {
+  color: var(--lg-accent-text);
+}
+
+@media (hover: hover) {
+  .sh-btn:hover {
+    background: var(--lg-fill-strong);
+  }
+
+  .sh-btn.is-open:hover {
+    background: var(--lg-accent-fill);
+  }
+}
+
+.site-header :is(a, button):focus-visible {
+  outline: 2px solid var(--lg-accent-text);
+  outline-offset: 2px;
+}
+
+.sh-badge {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--sh-badge-ring);
+  pointer-events: none;
+  animation: sh-badge-in 0.32s var(--lg-spring);
+}
+
+@keyframes sh-badge-in {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+/* ---------- Left: back, logo / page title, apps, search ---------- */
+
+.sh-left {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sh-identity {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+}
+
+.sh-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px 2px 2px;
+  border-radius: var(--lg-radius-pill);
+  color: var(--lg-text);
+  text-decoration: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  touch-action: manipulation;
+}
+
+.sh-brand img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 4px 12px -4px rgba(0, 0, 0, 0.45);
+  transition: transform 0.3s var(--lg-spring);
+}
+
+.sh-brand:active img {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) {
+  .sh-brand:hover img {
+    transform: scale(1.06) rotate(-4deg);
+  }
+}
+
+.sh-wordmark {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--lg-accent-text);
+}
+
+.sh-title {
+  display: none;
+}
+
+.sh-search-slot {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 300px;
+  height: 42px;
+}
+
+.sh-search {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 42px;
+  padding: 0 8px 0 12px;
+  box-sizing: border-box;
+  border-radius: 21px;
+  background: var(--lg-fill);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  color: var(--lg-text-muted);
+  transition:
+    width 0.34s cubic-bezier(0.3, 1.15, 0.5, 1),
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.sh-search-icon,
+.sh-search-back,
+.sh-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.sh-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.site-header #header-search {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  padding: 0 34px 0 0 !important;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--lg-text);
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+
+/* The search pill draws the focus ring for its input. */
+.site-header #header-search:focus,
+.site-header #header-search:focus-visible {
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+
+.site-header #header-search::placeholder {
+  color: var(--lg-text-muted);
+  opacity: 0.85;
+}
+
+.site-header #header-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.sh-search-clear {
+  width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--lg-fill-strong);
+  color: var(--lg-text);
+  font-size: 12px;
+}
+
+.sh-search-key {
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background: var(--lg-fill);
+  box-shadow: inset 0 0 0 1px var(--lg-border);
+  color: var(--lg-text-muted);
+  font: 600 12px/22px inherit;
+  text-align: center;
+}
+
+@media (hover: none) {
+  .sh-search-key {
+    display: none;
+  }
+}
+
+.sh-search.is-open {
+  background: var(--lg-solid-strong);
+  box-shadow:
+    0 0 0 1.5px var(--lg-accent),
+    0 0 0 5px var(--lg-accent-fill);
+  color: var(--lg-accent-text);
+}
+
+@media (min-width: 769px) {
+  .sh-search.is-open {
+    width: max(100%, 380px);
+  }
+}
+
+/* ---------- Search results ---------- */
+
+.sh-results {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  right: 0;
+  max-height: min(70vh, 560px);
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+  border-radius: 22px;
+  border: 1px solid var(--lg-border);
+  background: var(--sh-panel-tint);
+  -webkit-backdrop-filter: var(--sh-panel-blur);
+  backdrop-filter: var(--sh-panel-blur);
+  box-shadow: var(--lg-highlight), var(--sh-panel-drop);
+  color: var(--lg-text);
+  scrollbar-width: thin;
+  scrollbar-color: var(--lg-fill-hover) transparent;
+  transform-origin: top left;
+  animation: sh-panel-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.sh-results-section + .sh-results-section {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--lg-border);
+}
+
+.sh-results-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sh-results-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 8px 6px;
+  color: var(--lg-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sh-results-clear {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--lg-accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sh-results-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sh-result {
+  padding: 8px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.sh-result.is-active {
+  background: var(--lg-fill-strong);
+}
+
+.sh-result-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sh-result-thumb {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--lg-fill);
+  pointer-events: none;
+}
+
+.sh-result-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sh-result-thumb.is-post-thumb {
+  border-radius: 12px;
+}
+
+.sh-result-thumb.is-video-thumb {
+  width: 60px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.sh-result-play,
+.sh-result-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lg-text-muted);
+}
+
+.sh-result-play {
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 11px;
+}
+
+.sh-result-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.sh-result-label,
+.sh-result-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sh-result-label {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.sh-result-sub {
+  color: var(--lg-text-muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.sh-result-sub i {
+  margin-right: 6px;
+  font-size: 11px;
+}
+
+.sh-mark {
+  padding: 0;
+  background: transparent;
+  color: var(--lg-accent-text);
+}
+
+.sh-result-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lg-text-muted);
+  cursor: pointer;
+}
+
+.sh-result-remove:hover {
+  background: var(--lg-fill-strong);
+  color: var(--lg-text);
+}
+
+.sh-results-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 30px 16px;
+  color: var(--lg-text-muted);
+  text-align: center;
+}
+
+.sh-results-note i {
+  margin-bottom: 4px;
+  font-size: 28px;
+  opacity: 0.6;
+}
+
+.sh-results-note p {
+  margin: 0;
+  color: var(--lg-text);
+  font-size: 15px;
+}
+
+.sh-results-note span {
+  font-size: 13px;
+}
+
+/* ---------- Middle: tabs with the sliding lens ---------- */
+
+.sh-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.sh-lens {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  border-radius: 18px;
+  background: var(--sh-lens);
+  box-shadow: var(--sh-lens-edge);
+  opacity: 0;
+  transition:
+    transform 0.42s cubic-bezier(0.3, 1.35, 0.5, 1),
+    width 0.42s cubic-bezier(0.3, 1.35, 0.5, 1),
+    opacity 0.2s ease;
+}
+
+.sh-lens.is-shown {
+  opacity: 1;
+}
+
+.sh-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: calc(100% - 12px);
+  border-radius: 18px;
+  color: var(--lg-text-muted);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.18s ease;
+}
+
+.sh-tab > i {
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 0.24s var(--lg-spring);
+}
+
+.sh-tab-label {
+  max-height: 15px;
+  margin-top: 5px;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 15px;
+  transition:
+    max-height 0.28s ease,
+    margin-top 0.28s ease,
+    opacity 0.18s ease;
+}
+
+.sh-tab.is-active {
+  color: var(--lg-accent-text);
+}
+
+.sh-tab:active > i {
+  transform: scale(0.88);
+}
+
+@media (hover: hover) {
+  .sh-tab:hover {
+    color: var(--lg-text);
+  }
+
+  .sh-tab.is-active:hover {
+    color: var(--lg-accent-text);
+  }
+
+  .sh-tab:hover > i {
+    transform: translateY(-1px) scale(1.08);
+  }
+}
+
+/* Scrolled: the names fold away and the icons keep the place. */
+.site-header[data-compact] .sh-tab:not(.is-active) {
+  color: var(--lg-text);
+}
+
+.site-header[data-compact] .sh-tab-label {
+  max-height: 0;
+  margin-top: 0;
+  opacity: 0;
+}
+
+/* ---------- Right: AI, messages, notifications, profile ---------- */
+
+.sh-right {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sh-avatar img,
+.sh-profile-card > img {
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--lg-fill);
+}
+
+.sh-avatar img {
+  width: 36px;
+  height: 36px;
+  box-shadow: 0 0 0 2px var(--lg-border);
+  transition: box-shadow 0.18s ease;
+}
+
+.sh-avatar.is-open img,
+.sh-avatar:hover img {
+  box-shadow: 0 0 0 2px var(--lg-accent);
+}
+
+/* ---------- Panels (messages, notifications, profile) ---------- */
+
+.sh-panel {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: -4px;
+  display: flex;
+  flex-direction: column;
+  width: 372px;
+  max-height: min(640px, calc(100vh - 110px));
+  max-height: min(640px, calc(100dvh - 110px));
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--sh-panel-tint);
+  -webkit-backdrop-filter: var(--sh-panel-blur);
+  backdrop-filter: var(--sh-panel-blur);
+  box-shadow: var(--sh-panel-drop);
+  color: var(--lg-text);
+  transform-origin: calc(100% - 60px) top;
+  animation: sh-panel-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+@keyframes sh-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.94);
+  }
+}
+
+.sh-panel-messages {
+  padding: 12px 6px 10px;
+}
+
+.sh-panel-messages .hr-message-menu {
+  flex: 1;
+  min-height: 0;
+}
+
+.sh-panel-messages .hr-msg-list {
+  flex: 1;
+  max-height: none;
+}
+
+.sh-panel-notifications .notif-menu {
+  flex: 1;
+  padding-top: 16px;
+  height: auto;
+  min-height: 0;
+}
+
+.sh-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 10px 10px 14px;
+}
+
+.sh-panel-head h2 {
+  margin: 0;
+  color: var(--lg-text);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.sh-panel-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--lg-fill);
+  color: var(--lg-text);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.sh-panel-action:hover {
+  background: var(--lg-fill-strong);
+  color: var(--lg-text);
+}
+
+.sh-panel-profile {
+  gap: 4px;
+  width: 308px;
+  padding: 10px;
+  overflow-y: auto;
+  transform-origin: calc(100% - 24px) top;
+}
+
+.sh-profile-card,
+.sh-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 18px;
+  color: var(--lg-text);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.sh-profile-card {
+  padding: 10px;
+  background: var(--lg-fill);
+}
+
+.sh-profile-card > img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+.sh-profile-card > i {
+  color: var(--lg-text-muted);
+  font-size: 14px;
+}
+
+.sh-profile-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.sh-profile-copy > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sh-profile-copy strong {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-transform: capitalize;
+}
+
+.sh-profile-copy span {
+  color: var(--lg-text-muted);
+  font-size: 13px;
+}
+
+.sh-theme {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--lg-fill);
+}
+
+.sh-theme-option {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--lg-text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.sh-theme-option.is-active {
+  background: var(--sh-lens);
+  box-shadow: var(--sh-lens-edge);
+  color: var(--lg-accent-text);
+}
+
+.sh-row {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sh-row > i {
+  width: 24px;
+  color: var(--lg-text-muted);
+  font-size: 18px;
+  text-align: center;
+}
+
+.sh-profile-card:hover,
+.sh-row:hover {
+  background: var(--lg-fill-strong);
+  color: var(--lg-text);
+}
+
+.sh-row.is-danger,
+.sh-row.is-danger > i {
+  color: #ff6b61;
+}
+
+html[data-theme="light"] .sh-row.is-danger,
+html[data-theme="light"] .sh-row.is-danger > i {
+  color: #c4271c;
+}
+
+/* ---------- Smaller desktops and tablets ---------- */
+
+@media (max-width: 1279px) {
+  .sh-wordmark,
+  .sh-search-key {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .sh-bar {
+    gap: 8px;
+  }
+
+  .sh-tab {
+    width: 62px;
+  }
+
+  /* Not enough room for a readable box: an icon that opens into one. */
+  .sh-search-slot {
+    flex: none;
+    width: 42px;
+  }
+
+  .sh-search:not(.is-open) {
+    justify-content: center;
+    padding: 0;
+    color: var(--lg-text);
+  }
+
+  .sh-search:not(.is-open) .sh-search-icon {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    font-size: 18px;
+  }
+
+  .sh-search:not(.is-open) .sh-search-field {
+    display: none;
+  }
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 768px) {
+  .site-header {
+    --sh-gap: 8px;
+    --sh-bar-h: 56px;
+    --sh-radius: 28px;
+    --sh-btn: 40px;
+    /* Less blur costs less on slower phones; the denser tint keeps icons
+       readable over busy photos. */
+    --sh-glass-blur: blur(14px) saturate(190%) var(--sh-glass-tone);
+    --sh-panel-blur: blur(26px) saturate(180%);
+
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+  }
+
+  .sh-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px;
+    padding: 0 8px;
+  }
+
+  .site-header[data-compact] .sh-bar {
+    height: 50px;
+  }
+
+  /* Reading down: slide away. Never while a menu or the search is open, or
+     while the keyboard focus is inside. */
+  .site-header[data-hidden]:not(:has([data-open="true"])):not(:has(:focus-visible)) .sh-bar {
+    transform: translateY(calc(-100% - var(--sh-gap) - 12px));
+  }
+
+  .site-header[data-hidden]:not(:has([data-open="true"])):not(:has(:focus-visible))::before {
+    opacity: 0;
+  }
+
+  /* For bars that stick right under the header (see Fitness.css). */
+  html:has(.site-header[data-hidden]) {
+    --site-header-offset: env(safe-area-inset-top, 0px);
+  }
+
+  .sh-left {
+    gap: 2px;
+  }
+
+  .sh-right {
+    /* Panels line up with the bar, not with the buttons. */
+    position: static;
+    gap: 2px;
+  }
+
+  .sh-identity {
+    flex: 1;
+  }
+
+  .sh-wordmark {
+    display: inline;
+  }
+
+  .sh-back {
+    color: var(--lg-accent-text);
+  }
+
+  /* Pages with a name: logo first, then the page's name once you scroll. */
+  .sh-identity.has-title .sh-wordmark {
+    display: none;
+  }
+
+  .sh-identity.has-title .sh-brand,
+  .sh-title {
+    transition:
+      opacity 0.2s ease,
+      transform 0.26s cubic-bezier(0.3, 0.9, 0.4, 1);
+  }
+
+  .sh-title {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 0 4px 0 6px;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--lg-text);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+  }
+
+  .site-header[data-compact] .sh-title {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .site-header[data-compact] .has-title .sh-brand {
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+  }
+
+  .sh-search-slot {
+    flex: none;
+    order: 3;
+    width: var(--sh-btn);
+    height: var(--sh-btn);
+  }
+
+  .sh-search {
+    height: 100%;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .sh-search:not(.is-open) .sh-search-icon {
+    font-size: 19px;
+  }
+
+  /* Open: the search box covers the bar, results fill the screen below. */
+  .sh-search-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    padding: 0;
+    border: 0;
+    background: rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .sh-search.is-sheet {
+    position: fixed;
+    top: calc(var(--search-vv-top, 0px) + env(safe-area-inset-top, 0px) + 8px);
+    right: max(8px, env(safe-area-inset-right, 0px));
+    left: max(8px, env(safe-area-inset-left, 0px));
+    z-index: 4;
+    width: auto;
+    height: 52px;
+    padding: 0 10px 0 6px;
+    border-radius: 26px;
+    background: var(--lg-solid-strong);
+  }
+
+  .sh-search.is-sheet .sh-search-icon {
+    display: none;
+  }
+
+  .sh-search-back {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: var(--lg-accent-text);
+    font-size: 18px;
+  }
+
+  .site-header #header-search {
+    font-size: 16px; /* smaller makes iOS zoom in */
+  }
+
+  .sh-results {
+    position: fixed;
+    top: calc(var(--search-vv-top, 0px) + env(safe-area-inset-top, 0px) + 70px);
+    right: max(8px, env(safe-area-inset-right, 0px));
+    left: max(8px, env(safe-area-inset-left, 0px));
+    max-height: calc(var(--search-vvh, 100dvh) - env(safe-area-inset-top, 0px) - 80px);
+    transform-origin: top center;
+  }
+
+  .sh-panel,
+  .sh-panel-profile {
+    top: calc(100% + 8px);
+    right: 0;
+    left: 0;
+    width: auto;
+    max-height: calc(100vh - 160px);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 150px);
+  }
+
+  .sh-row {
+    min-height: 50px;
+  }
+}
+
+/* 320px phones: the logo alone, so every button still fits. */
+@media (max-width: 345px) {
+  .sh-wordmark {
+    display: none;
+  }
+}
+
+/* ---------- Accessibility and older browsers ---------- */
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header,
+  html[data-theme="light"] .site-header {
+    --sh-glass-tint: var(--lg-solid);
+    --sh-glass-tint-compact: var(--lg-solid);
+    --sh-panel-tint: var(--lg-solid-strong);
+  }
+}
+
+/* "Reduce transparency" (also what Windows reports when its transparency
+   effects are off): only a hint of the page shows through, so text keeps
+   its contrast everywhere. */
+@media (prefers-reduced-transparency: reduce) {
+  .site-header {
+    --sh-glass-tint: rgba(24, 28, 36, 0.9);
+    --sh-glass-tint-compact: rgba(20, 24, 32, 0.9);
+    --sh-panel-tint: rgba(28, 31, 38, 0.97);
+  }
+
+  html[data-theme="light"] .site-header {
+    --sh-glass-tint: rgba(255, 255, 255, 0.9);
+    --sh-glass-tint-compact: rgba(255, 255, 255, 0.9);
+    --sh-panel-tint: rgba(255, 255, 255, 0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-header *,
+  .site-header *::before,
+  .site-header *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

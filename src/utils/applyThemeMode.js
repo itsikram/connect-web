@@ -7,9 +7,10 @@ const systemQuery =
 
 let followingSystem = false;
 
-// Phone status bar / browser bar colour, matched to the header so the top of
-// the screen reads as one bar (Android and the installed app use this).
-const THEME_BAR_COLORS = { dark: '#1e1f20', light: '#ffffff' };
+// Phone status bar / browser bar colour (Android and the installed app use
+// this). The header floats over the page, so this is the page's own colour:
+// --lg-page-base in liquid-glass.css.
+const THEME_BAR_COLORS = { dark: '#0b0c0e', light: '#eef2f7' };
 
 const setThemeBarColor = (mode) => {
     const color = THEME_BAR_COLORS[mode] || THEME_BAR_COLORS.dark;

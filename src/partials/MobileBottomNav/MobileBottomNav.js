@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { formatBadgeCount, selectUnreadMessageCount } from "../header/HeaderRight";
+import { formatBadgeCount, selectUnreadMessageCount } from "../header/headerSelectors";
 import { MOBILE_TABS, isTabRoute } from "./mobileTabs";
 import "./MobileBottomNav.css";
 

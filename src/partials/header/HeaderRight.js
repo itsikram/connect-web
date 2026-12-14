@@ -1,68 +1,46 @@
 import React, {
   Fragment,
-  useEffect,
-  useState,
-  useRef,
-  useCallback,
-  useMemo,
-  lazy,
-  Suspense,
   memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
 } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import MegaMC from "../../components/MegaMC";
-import UserPP from "../../components/UserPP";
-import NotificationMenu from "../../components/notification/NotificationMenu";
-import { useAuth } from "../../hooks/useAuth";
 import { shallowEqual, useDispatch, useSelector } from "react-redux";
-import config from "../../config/config.json";
-import { sanitizeProfileImageUrl } from "../../utils/profileImage";
-import HeaderMessageMenu from "./HeaderMessageMenu";
-import useIsMobile from "../../utils/useIsMobile";
-import { getProfilePath } from "../../utils/profilePath";
+import api from "../../api/api";
+import NotificationMenu from "../../components/notification/NotificationMenu";
 import ConfirmLogoutDialog from "../../components/ConfirmLogout/ConfirmLogoutDialog";
+import config from "../../config/config.json";
+import { useAuth } from "../../hooks/useAuth";
+import { loadSettings } from "../../services/actions/settingsActions";
+import { applyThemeMode } from "../../utils/applyThemeMode";
+import { getProfilePath } from "../../utils/profilePath";
+import {
+  PROFILE_IMG_REFERRER_POLICY,
+  sanitizeProfileImageUrl,
+} from "../../utils/profileImage";
+import { showErrorToast } from "../../utils/toastUtils";
+import useIsMobile from "../../utils/useIsMobile";
+import { isTabRoute } from "../MobileBottomNav/mobileTabs";
+import HeaderMessageMenu from "./HeaderMessageMenu";
+import {
+  formatBadgeCount,
+  selectUnreadMessageCount,
+  selectUnseenNotificationCount,
+} from "./headerSelectors";
 
 const EMPTY_LIST = [];
 
-export const formatBadgeCount = (count) => (count > 99 ? "99+" : count);
-
-export const selectUnreadMessageCount = (state) => {
-  const myId = state.profile?._id;
-  const list = state.message;
-  if (!myId || !Array.isArray(list)) return 0;
-  const me = String(myId);
-  let count = 0;
-  for (let i = 0; i < list.length; i += 1) {
-    const messages = list[i]?.messages;
-    if (!messages) continue;
-    for (let j = 0; j < messages.length; j += 1) {
-      const msg = messages[j];
-      if (msg && String(msg.receiverId) === me && msg.isSeen !== true) {
-        count += 1;
-      }
-    }
-  }
-  return count;
-};
+const THEMES = [
+  { mode: "light", label: "Light", icon: "fa-sun" },
+  { mode: "dark", label: "Dark", icon: "fa-moon" },
+  { mode: "default", label: "Auto", icon: "fa-adjust" },
+];
 
 const selectNotifications = (state) =>
   Array.isArray(state.notification) ? state.notification : EMPTY_LIST;
-
-const selectUnseenNotificationCount = (state) => {
-  const list = state.notification;
-  if (!Array.isArray(list)) return 0;
-  let count = 0;
-  for (let i = 0; i < list.length; i += 1) {
-    const item = list[i];
-    if (item && item.type !== "message" && item.isSeen !== true) count += 1;
-  }
-  return count;
-};
-
-const selectMenuMaxHeight = (state) => {
-  const option = state.option || {};
-  return Math.max((option.bodyHeight || 0) - (option.headerHeight || 0) - 100, 280);
-};
 
 const selectProfileHeader = (state) => {
   const profile = state.profile;
@@ -78,7 +56,6 @@ const selectProfileHeader = (state) => {
 };
 
 const HeaderNotificationPanel = memo(function HeaderNotificationPanel({
-  menuStyle,
   profileId,
   dispatch,
   onClose,
@@ -94,7 +71,6 @@ const HeaderNotificationPanel = memo(function HeaderNotificationPanel({
   return (
     <NotificationMenu
       notifications={headerNotifications}
-      menuStyle={menuStyle}
       profileId={profileId}
       dispatch={dispatch}
       onClose={onClose}
@@ -104,362 +80,251 @@ const HeaderNotificationPanel = memo(function HeaderNotificationPanel({
   );
 });
 
-let HeaderRight = ({ pendingLudoInvites = [], pendingChessInvites = [] }) => {
+/** Light / Dark / Auto. Applies at once and is saved to the account. */
+const ThemeSwitch = () => {
   const dispatch = useDispatch();
+  const settings = useSelector((state) => state.setting);
+  const current = settings?.themeMode || "dark";
+
+  const choose = async (themeMode) => {
+    if (themeMode === current) return;
+    applyThemeMode(themeMode);
+    dispatch(loadSettings({ ...settings, themeMode }));
+    try {
+      await api.post("setting/update", { themeMode });
+    } catch (error) {
+      console.error("Unable to save the theme:", error);
+      applyThemeMode(current);
+      dispatch(loadSettings({ ...settings, themeMode: current }));
+      showErrorToast("Could not save the theme. Please try again.");
+    }
+  };
+
+  return (
+    <div className="sh-theme" role="group" aria-label="Theme">
+      {THEMES.map(({ mode, label, icon }) => (
+        <button
+          key={mode}
+          type="button"
+          className={`sh-theme-option${mode === current ? " is-active" : ""}`}
+          aria-pressed={mode === current}
+          onClick={() => choose(mode)}
+        >
+          <i className={`fas ${icon}`} aria-hidden="true" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+const Badge = ({ count }) =>
+  count > 0 ? (
+    <span className="sh-badge" aria-hidden="true">
+      {formatBadgeCount(count)}
+    </span>
+  ) : null;
+
+const withCount = (label, count) => (count > 0 ? `${label}, ${count} unread` : label);
+
+const HeaderRight = ({
+  pendingLudoInvites = EMPTY_LIST,
+  pendingChessInvites = EMPTY_LIST,
+  onAIAgentOpen,
+}) => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout, isAuthenticated } = useAuth();
   const profileData = useSelector(selectProfileHeader, shallowEqual);
   const totalNotifications = useSelector(selectUnseenNotificationCount);
   const totalMessages = useSelector(selectUnreadMessageCount);
-  const menuMaxHeight = useSelector(selectMenuMaxHeight);
-  const [isMsgMenu, setIsMsgMenu] = useState(false);
-  // The message dropdown is desktop-only; on mobile, messages are reached from
-  // the app's own navigation instead.
   const isMobile = useIsMobile();
+
+  // Which menu is open: null, "messages", "notifications" or "profile".
+  const [openMenu, setOpenMenu] = useState(null);
+  const rootRef = useRef(null);
+  const triggersRef = useRef({});
+  const closeMenu = useCallback(() => setOpenMenu(null), []);
+  const toggleMenu = (name) =>
+    setOpenMenu((current) => (current === name ? null : name));
+
+  useEffect(closeMenu, [location, closeMenu]);
+
+  // The message menu is desktop-only; phones have the Message tab instead.
   useEffect(() => {
-    if (isMobile) setIsMsgMenu(false);
+    if (isMobile) setOpenMenu((current) => (current === "messages" ? null : current));
   }, [isMobile]);
-  const [isProfileMenu, setIsProfileMenu] = useState(false);
-  const [isNotificationMenu, setIsNotificationMenu] = useState(false);
-  const location = useLocation();
-  const [ppUrl, setPpUrl] = useState(config?.defaultProfile);
-  const navigate = useNavigate();
-  const profilePath = getProfilePath(
-    profileData?._id ? profileData : user?.profile,
-  );
-
-  const [messageOption, setMessageOption] = useState(false);
-  const messageOptionMenuRef = useRef(null);
-  const headerMenusRef = useRef(null);
-
-  const notificationMenuStyle = useMemo(
-    () => ({ maxHeight: menuMaxHeight + "px" }),
-    [menuMaxHeight],
-  );
 
   useEffect(() => {
-    if (!profileData?.profilePic) {
-      setPpUrl(config?.defaultProfile);
-    } else {
-      setPpUrl(
-        sanitizeProfileImageUrl(profileData.profilePic, 96) ||
-          profileData.profilePic,
-      );
-    }
-  }, [profileData]);
-
-  useEffect(() => {
-    setIsMsgMenu(false);
-    setIsProfileMenu(false);
-    setIsNotificationMenu(false);
-    setMessageOption(false);
-  }, [location]);
-
-  const closeMenus = useCallback(() => {
-    setIsMsgMenu(false);
-    setIsProfileMenu(false);
-    setIsNotificationMenu(false);
-    setMessageOption(false);
-  }, []);
-
-  const showMsgList = useCallback(() => {
-    setIsProfileMenu(false);
-    setIsNotificationMenu(false);
-    setMessageOption(false);
-    setIsMsgMenu((prev) => !prev);
-  }, []);
-
-  const clickProfileBtn = useCallback(() => {
-    setIsProfileMenu((prev) => !prev);
-    setIsMsgMenu(false);
-    setIsNotificationMenu(false);
-    setMessageOption(false);
-  }, []);
-
-  const showNotificationList = useCallback(() => {
-    setIsNotificationMenu((prev) => !prev);
-    setIsProfileMenu(false);
-    setIsMsgMenu(false);
-    setMessageOption(false);
+    const openNotifications = () => setOpenMenu("notifications");
+    window.addEventListener("openNotificationMenu", openNotifications);
+    return () => window.removeEventListener("openNotificationMenu", openNotifications);
   }, []);
 
   useEffect(() => {
-    const openMenu = () => {
-      setIsNotificationMenu(true);
-      setIsProfileMenu(false);
-      setIsMsgMenu(false);
+    if (!openMenu) return undefined;
+    const onPointerDown = (event) => {
+      if (!rootRef.current?.contains(event.target)) closeMenu();
     };
-    window.addEventListener("openNotificationMenu", openMenu);
-    return () => window.removeEventListener("openNotificationMenu", openMenu);
-  }, []);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        headerMenusRef.current &&
-        !headerMenusRef.current.contains(event.target)
-      ) {
-        closeMenus();
-      }
-      if (
-        messageOptionMenuRef.current &&
-        !messageOptionMenuRef.current.contains(event.target)
-      ) {
-        setMessageOption(false);
-      }
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      closeMenu();
+      triggersRef.current[openMenu]?.focus();
     };
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
     };
-  }, [closeMenus]);
-
-  const handleMessageToggleClick = useCallback((e) => {
-    e.stopPropagation();
-    setMessageOption((prev) => !prev);
-  }, []);
-
-  const goToProfilePath = useCallback(() => {
-    navigate(profilePath);
-  }, [navigate, profilePath]);
+  }, [openMenu, closeMenu]);
 
   // Log out asks first (see ConfirmLogoutDialog).
   const [confirmLogout, setConfirmLogout] = useState(false);
-  const logOutBtn = useCallback(
-    (e) => {
-      e.preventDefault();
-      closeMenus();
-      setConfirmLogout(true);
-    },
-    [closeMenus],
-  );
   const cancelLogout = useCallback(() => setConfirmLogout(false), []);
+  const askLogout = () => {
+    closeMenu();
+    setConfirmLogout(true);
+  };
   const confirmLogoutNow = useCallback(() => {
     setConfirmLogout(false);
     logout();
     navigate("/login");
   }, [logout, navigate]);
 
-  if (!isAuthenticated) {
-    return null;
-  }
+  if (!isAuthenticated) return null;
+
+  const profilePath = getProfilePath(profileData?._id ? profileData : user?.profile);
+  const profileName =
+    profileData?.fullName ||
+    [profileData?.firstName, profileData?.surname].filter(Boolean).join(" ") ||
+    "Your profile";
+  const avatar =
+    sanitizeProfileImageUrl(profileData?.profilePic, 96) || config?.defaultProfile;
+
+  const triggerProps = (name) => ({
+    type: "button",
+    ref: (node) => {
+      triggersRef.current[name] = node;
+    },
+    onClick: () => toggleMenu(name),
+    "aria-expanded": openMenu === name,
+    "aria-haspopup": "true",
+  });
+  const buttonClass = (name) => `sh-btn${openMenu === name ? " is-open" : ""}`;
 
   return (
     <Fragment>
-      <div className="header-quick-menu-container" ref={headerMenusRef}>
-        <ul className="header-quick-menu">
-          {!isMobile && (
-            <li
-              onClick={showMsgList}
-              className={`header-quick-menu-item ${isMsgMenu ? "active" : ""}`}
-              title="Message"
-              aria-expanded={isMsgMenu}
-              aria-haspopup="true"
-            >
-              <div className="header-quick-menu-icon">
-                <i className="far fa-comment-alt-lines"></i>
-                {totalMessages > 0 && (
-                  <span className="hr-counter-badge">
-                    <span className="counter">{formatBadgeCount(totalMessages)}</span>
-                  </span>
-                )}
-              </div>
-            </li>
-          )}
+      <div className="sh-right" ref={rootRef} data-open={openMenu !== null}>
+        {/* Pages with a back button have no room for it on phones; holding
+            the logo opens the agent there too. */}
+        {(!isMobile || isTabRoute(location.pathname)) && (
+          <button
+            type="button"
+            className="sh-btn sh-ai"
+            onClick={() => {
+              closeMenu();
+              onAIAgentOpen?.();
+            }}
+            aria-label="Open AI Agent"
+            title="AI Agent"
+            data-speak="AI Agent. Ask anything, or tell it what to do."
+            data-speak-bn="এআই এজেন্ট। যা খুশি জিজ্ঞেস করুন।"
+          >
+            <i className="far fa-sparkles" aria-hidden="true" />
+          </button>
+        )}
 
-          {!isMobile && isMsgMenu && (
-            <MegaMC
-              style={{
-                right: "50%",
-                zIndex: 1002,
-                transform: "translateX(50%)",
-                top: "101%",
-                width: "340px",
-                backgroundColor: "#242526",
-                borderRadius: "8px",
-                display: "block",
-                boxShadow: "0px 0px 2px 0px rgba(255,255,255,0.3)",
-              }}
-              className="hr-mega-menu"
-            >
-              <div className="hr-mm-container">
-                <div className="hr-notification-menu-container">
-                  <div className="notification-leftside-header">
-                    <h2 className="notification-leftside-title">Messages</h2>
-                    <div className="notification-sidebar-header-menu">
-                      <div
-                        className="header-menu-icons"
-                        style={{ position: "relative" }}
-                        ref={messageOptionMenuRef}
-                      >
-                        <div
-                          onClick={handleMessageToggleClick}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              handleMessageToggleClick(e);
-                            }
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          aria-label="Message options"
-                          aria-expanded={messageOption}
-                          aria-haspopup="true"
-                        >
-                          <i className="far fa-ellipsis-h"></i>
-                        </div>
-                        {messageOption && (
-                          <div
-                            className="header-message-option-menu"
-                            style={{
-                              position: "absolute",
-                              top: "20px",
-                              right: "0",
-                              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-                              zIndex: 1003,
-                              width: "200px",
-                            }}
-                          >
-                            <ul
-                              className="notification-option-menu"
-                              style={{
-                                listStyle: "none",
-                                margin: 0,
-                                padding: "8px 0",
-                              }}
-                            >
-                              <li
-                                style={{
-                                  padding: "8px 16px",
-                                  cursor: "pointer",
-                                }}
-                              >
-                                <Link to={"/settings/message"}>
-                                  Message Settings
-                                </Link>
-                              </li>
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <HeaderMessageMenu
-                    menuStyle={notificationMenuStyle}
-                    onChatSelect={closeMenus}
-                  />
-                </div>
-              </div>
-            </MegaMC>
-          )}
-          <li
-            onClick={showNotificationList}
-            className={`header-quick-menu-item ${isNotificationMenu ? "active" : ""}`}
-            title="Notifications"
-            aria-expanded={isNotificationMenu}
-            aria-haspopup="true"
-            data-speak="Notifications. See what is new."
-            data-speak-bn="নোটিফিকেশন। নতুন কী হলো দেখুন।"
+        {!isMobile && (
+          <button
+            {...triggerProps("messages")}
+            className={buttonClass("messages")}
+            aria-label={withCount("Messages", totalMessages)}
+            title="Messages"
           >
-            <div className="header-quick-menu-icon">
-              <i className="far fa-bell"></i>
-              {totalNotifications > 0 && (
-                <span className="hr-counter-badge">
-                  <span className="counter">{formatBadgeCount(totalNotifications)}</span>
-                </span>
-              )}
+            <i className="far fa-comment-dots" aria-hidden="true" />
+            <Badge count={totalMessages} />
+          </button>
+        )}
+
+        <button
+          {...triggerProps("notifications")}
+          className={buttonClass("notifications")}
+          aria-label={withCount("Notifications", totalNotifications)}
+          title="Notifications"
+          data-speak="Notifications. See what is new."
+          data-speak-bn="নোটিফিকেশন। নতুন কী হলো দেখুন।"
+        >
+          <i className="far fa-bell" aria-hidden="true" />
+          <Badge count={totalNotifications} />
+        </button>
+
+        <button
+          {...triggerProps("profile")}
+          className={`${buttonClass("profile")} sh-avatar`}
+          aria-label="Your profile, settings and log out"
+          title={profileName}
+          data-speak="Your profile, settings and log out."
+          data-speak-bn="আপনার প্রোফাইল, সেটিংস আর লগ আউট।"
+        >
+          <img src={avatar} alt="" referrerPolicy={PROFILE_IMG_REFERRER_POLICY} />
+        </button>
+
+        {openMenu === "messages" && (
+          <div className="sh-panel sh-panel-messages">
+            <div className="sh-panel-head">
+              <h2>Messages</h2>
+              <Link
+                to="/settings/message"
+                className="sh-panel-action"
+                aria-label="Message settings"
+                title="Message settings"
+              >
+                <i className="far fa-cog" aria-hidden="true" />
+              </Link>
             </div>
-          </li>
-          {isNotificationMenu && (
-            <MegaMC
-              style={{
-                right: "50%",
-                zIndex: 1002,
-                transform: "translateX(50%)",
-                top: "101%",
-                width: "360px",
-                maxWidth: "95vw",
-                backgroundColor: "#242526",
-                borderRadius: "8px",
-                display: "block",
-                boxShadow: "0px 0px 2px 0px rgba(255,255,255,0.3)",
-              }}
-              className="hr-mega-menu hr-notification-mega"
-            >
-              <div className="hr-mm-container">
-                <HeaderNotificationPanel
-                  menuStyle={notificationMenuStyle}
-                  profileId={profileData?._id}
-                  dispatch={dispatch}
-                  onClose={closeMenus}
-                  pendingLudoInvites={pendingLudoInvites}
-                  pendingChessInvites={pendingChessInvites}
-                />
-              </div>
-            </MegaMC>
-          )}
-          <li
-            onClick={clickProfileBtn}
-            className="header-quick-menu-item item-profile"
-            title=""
-            aria-expanded={isProfileMenu}
-            aria-haspopup="true"
-            data-speak="Your profile, settings and log out."
-            data-speak-bn="আপনার প্রোফাইল, সেটিংস আর লগ আউট।"
-          >
-            <div className="profile-pic">
-              <img src={ppUrl} alt="" referrerPolicy="no-referrer" />
-            </div>
-          </li>
-          {isProfileMenu && (
-            <MegaMC
-              style={{
-                right: "50%",
-                transform: "translateX(50%)",
-                top: "101%",
-                width: "300px",
-                backgroundColor: "#242526",
-                borderRadius: "5px",
-                display: "block",
-                boxShadow: "0px 0px 2px 0px rgba(255,255,255,0.3)",
-              }}
-              className="hr-mega-menu"
-            >
-              <div className="hr-mm-container">
-                <div onClick={goToProfilePath}>
-                  <div className="all-profiles">
-                    {profileData && <UserPP profilePic={ppUrl} />}
-                    <span className="text-capitalize">
-                      {" "}
-                      {profileData.fullName
-                        ? profileData.fullName
-                        : [profileData.firstName, profileData.surname]
-                            .filter(Boolean)
-                            .join(" ")}{" "}
-                    </span>
-                  </div>
-                </div>
-                <div className="profile-menus">
-                  <Link to="/settings" className="profile-menu-item">
-                    <div className="menu-item-icon">
-                      <i className="fa fa-cog"></i>
-                    </div>
-                    <span className="menu-item-name">Settings</span>
-                  </Link>
-                  <Link
-                    onClick={logOutBtn}
-                    to={"#"}
-                    className="profile-menu-item"
-                  >
-                    <div className="menu-item-icon">
-                      <i className="fa fa-sign-out-alt"></i>
-                    </div>
-                    <span className="menu-item-name">LogOut</span>
-                  </Link>
-                </div>
-              </div>
-            </MegaMC>
-          )}
-        </ul>
+            <HeaderMessageMenu onChatSelect={closeMenu} />
+          </div>
+        )}
+
+        {openMenu === "notifications" && (
+          <div className="sh-panel sh-panel-notifications">
+            <HeaderNotificationPanel
+              profileId={profileData?._id}
+              dispatch={dispatch}
+              onClose={closeMenu}
+              pendingLudoInvites={pendingLudoInvites}
+              pendingChessInvites={pendingChessInvites}
+            />
+          </div>
+        )}
+
+        {openMenu === "profile" && (
+          <div className="sh-panel sh-panel-profile">
+            <Link to={profilePath} className="sh-profile-card">
+              <img src={avatar} alt="" referrerPolicy={PROFILE_IMG_REFERRER_POLICY} />
+              <span className="sh-profile-copy">
+                <strong>{profileName}</strong>
+                <span>View your profile</span>
+              </span>
+              <i className="far fa-chevron-right" aria-hidden="true" />
+            </Link>
+            <ThemeSwitch />
+            <Link to="/wallet" className="sh-row">
+              <i className="far fa-wallet" aria-hidden="true" />
+              Wallet
+            </Link>
+            <Link to="/settings" className="sh-row">
+              <i className="far fa-cog" aria-hidden="true" />
+              Settings
+            </Link>
+            <button type="button" className="sh-row is-danger" onClick={askLogout}>
+              <i className="far fa-sign-out-alt" aria-hidden="true" />
+              Log out
+            </button>
+          </div>
+        )}
       </div>
       <ConfirmLogoutDialog
         open={confirmLogout}

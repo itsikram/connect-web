@@ -10,7 +10,6 @@ import 'nprogress/nprogress.css';
 import './assets/css/nprogress-overrides.css';
 import './assets/css/portfolio.scss';
 import './assets/css/ui-polish.css';
-import './assets/css/shell-polish.css';
 import './assets/css/liquid-glass.css';
 import process from 'process';
 import { AuthProvider } from './contexts/AuthContext';

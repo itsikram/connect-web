@@ -14,6 +14,7 @@ import AppMenuModal from "./AppMenuModal";
 import config from "../../config/config.json";
 import { getProfilePath } from "../../utils/profilePath";
 import { backFallbackFor, isTabRoute } from "../MobileBottomNav/mobileTabs";
+import { pageTitleFor } from "./pageTitles";
 
 const RECENT_SEARCH_KEY = "headerRecentSearches";
 const MAX_RECENT_SEARCHES = 8;
@@ -94,7 +95,7 @@ const HighlightMatch = ({ text, query }) => {
   const parts = value.split(new RegExp(`(${escapeRegExp(q)})`, "gi"));
   return parts.map((part, index) =>
     part.toLowerCase() === q.toLowerCase() ? (
-      <mark key={`${part}-${index}`} className="search-highlight">
+      <mark key={`${part}-${index}`} className="sh-mark">
         {part}
       </mark>
     ) : (
@@ -205,6 +206,24 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
     });
   }, [isMobile]);
 
+  // "/" or Ctrl+K (Cmd+K) jumps to search from anywhere on the page.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.defaultPrevented || event.altKey) return;
+      const withModifier = event.ctrlKey || event.metaKey;
+      const isCombo = withModifier && event.key.toLowerCase() === "k";
+      const isSlash =
+        event.key === "/" &&
+        !withModifier &&
+        !event.target.closest?.("input, textarea, select, [contenteditable]");
+      if (!isCombo && !isSlash) return;
+      event.preventDefault();
+      openSearch();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [openSearch]);
+
   useEffect(() => {
     if (!isMobile || !isSearchOpen) return undefined;
 
@@ -283,6 +302,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
   // Phones (and the installed iPhone app, which has no browser back button)
   // get a back arrow on every page that is not one of the bottom-bar tabs.
   const showBackButton = isMobile && !isTabRoute(location.pathname);
+  const pageTitle = showBackButton ? pageTitleFor(location.pathname) : "";
   const goBack = useCallback(() => {
     const historyIndex = window.history.state?.idx;
     if (typeof historyIndex === "number" && historyIndex > 0) {
@@ -310,36 +330,12 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
     [clearLogoLongPressTimer, handleOpenAIAgent, onAIAgentVoice],
   );
 
-  const handleLogoMouseDown = (event) => {
-    startLogoLongPress(event);
-  };
-
-  const handleLogoMouseUp = () => {
-    clearLogoLongPressTimer();
-  };
-
-  const handleLogoMouseLeave = () => {
-    clearLogoLongPressTimer();
-  };
-
-  const handleLogoTouchStart = (event) => {
-    startLogoLongPress(event);
-  };
-
   const handleLogoTouchEnd = (event) => {
     clearLogoLongPressTimer();
     if (!longPressTriggeredRef.current) return;
 
     event.preventDefault();
     event.stopPropagation();
-  };
-
-  const handleLogoTouchMove = () => {
-    clearLogoLongPressTimer();
-  };
-
-  const handleLogoTouchCancel = () => {
-    clearLogoLongPressTimer();
   };
 
   const handleLogoClick = (event) => {
@@ -373,30 +369,6 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
     }
     setIsAppMenuOpen((open) => !open);
   };
-  let MenuButton = () => {
-    return (
-      <Fragment>
-        <button
-          type="button"
-          onClick={headerMMClick}
-          className={`header-mm-button ${isAppMenuOpen ? "active" : ""}`}
-          aria-label={isAppMenuOpen ? "Close apps menu" : "Open apps menu"}
-          aria-expanded={isMobile ? undefined : isAppMenuOpen}
-          data-speak="All apps"
-          data-speak-bn="সব অ্যাপ"
-          style={{
-            lineHeight: 1,
-            border: "none",
-            background: "transparent",
-            padding: 0,
-          }}
-        >
-          <i className="fas fa-th" aria-hidden="true" />
-        </button>
-      </Fragment>
-    );
-  };
-
   const trimmedQuery = searchQuery.trim();
   const liveResults = useMemo(
     () => buildFlatResults(searchedData),
@@ -609,7 +581,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
     const isActive = index === activeResultIndex;
     const mediaUrl = item.mediaUrl;
     const thumbClass = [
-      "user-profile-pic",
+      "sh-result-thumb",
       mediaUrl && "is-media-thumb",
       item.type === "video" && mediaUrl && "is-video-thumb",
       item.type === "post" && mediaUrl && "is-post-thumb",
@@ -621,7 +593,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
       <li
         key={item.id || `${item.url}-${index}`}
         id={`header-search-option-${index}`}
-        className={`search-result-item ${isActive ? "is-active" : ""}`}
+        className={`sh-result ${isActive ? "is-active" : ""}`}
         role="option"
         aria-selected={isActive}
         ref={(node) => {
@@ -631,13 +603,13 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => goToSearchItem(item)}
       >
-        <div className="item-container">
+        <div className="sh-result-row">
           <div className={thumbClass}>
             {mediaUrl ? (
               <>
                 <img src={mediaUrl} alt="" />
                 {item.type === "video" && (
-                  <span className="search-result-play" aria-hidden="true">
+                  <span className="sh-result-play" aria-hidden="true">
                     <i className="fas fa-play" />
                   </span>
                 )}
@@ -645,16 +617,16 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
             ) : item.profilePic ? (
               <UserPP size="full" profilePic={item.profilePic} profile={item.profileId} />
             ) : (
-              <div className="search-result-fallback-icon">
+              <div className="sh-result-fallback">
                 <i className={meta.icon} aria-hidden="true" />
               </div>
             )}
           </div>
-          <div className="search-result-copy">
-            <div className="user-details">
+          <div className="sh-result-copy">
+            <div className="sh-result-label">
               <HighlightMatch text={item.label} query={trimmedQuery} />
             </div>
-            <div className="search-result-sublabel">
+            <div className="sh-result-sub">
               <i className={meta.icon} aria-hidden="true" />
               <span>
                 {isRecent ? `Recent · ${meta.label}` : item.sublabel}
@@ -664,7 +636,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
           {isRecent && (
             <button
               type="button"
-              className="search-recent-remove"
+              className="sh-result-remove"
               aria-label={`Remove ${item.label} from recent searches`}
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => removeRecentSearch(item.id, event)}
@@ -678,139 +650,116 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
   };
 
   return (
-    <Fragment>
-      <div
-        className={`header-left ${isSearchOpen ? "header-search-active" : ""}`}
-        ref={searchRootRef}
-      >
-        {showBackButton && (
-          <div className="header-back-container">
-            <button
-              type="button"
-              className="header-back-button"
-              onClick={goBack}
-              aria-label="Go back"
-              data-speak="Go back"
-              data-speak-bn="পেছনে যান"
-            >
-              <i className="fas fa-arrow-left" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-        <div
-          className="header-logo-container"
-          onMouseDown={handleLogoMouseDown}
-          onMouseUp={handleLogoMouseUp}
-          onMouseLeave={handleLogoMouseLeave}
-          onTouchStart={handleLogoTouchStart}
-          onTouchEnd={handleLogoTouchEnd}
-          onTouchMove={handleLogoTouchMove}
-          onTouchCancel={handleLogoTouchCancel}
-          onContextMenu={handleLogoContextMenu}
-          title="Long press for AI Agent"
-          style={{
-            userSelect: "none",
-            WebkitUserSelect: "none",
-            position: "relative",
-          }}
+    <div className="sh-left" ref={searchRootRef} data-open={isSearchOpen}>
+      {showBackButton && (
+        <button
+          type="button"
+          className="sh-btn sh-back"
+          onClick={goBack}
+          aria-label="Go back"
+          data-speak="Go back"
+          data-speak-bn="পেছনে যান"
         >
-          <Link
-            to="/"
-            onClick={handleLogoClick}
-            onDragStart={handleLogoDragStart}
-            onContextMenu={handleLogoContextMenu}
-            style={{
-              userSelect: "none",
-              WebkitUserSelect: "none",
-              WebkitTouchCallout: "none",
-              WebkitUserDrag: "none",
-              touchAction: "manipulation",
-            }}
-          >
-            <img
-              className="header-logo"
-              src={config?.logo}
-              alt="logo"
-              draggable={false}
-              style={{
-                userSelect: "none",
-                WebkitUserSelect: "none",
-                WebkitTouchCallout: "none",
-                WebkitUserDrag: "none",
-              }}
-            ></img>
-          </Link>
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              pointerEvents: "none",
-            }}
-            aria-hidden="true"
-          />
-        </div>
+          <i className="far fa-arrow-left" aria-hidden="true" />
+        </button>
+      )}
 
-        <div className="header-app-menu-container">
-          <MenuButton />
-        </div>
-        {isAppMenuOpen && (
-          <AppMenuModal
-            isOpen
-            onRequestClose={() => setIsAppMenuOpen(false)}
-            onAIAgentOpen={() => {
-              handleOpenAIAgent();
-            }}
-          />
-        )}
-        <div className="header-search-back-container">
+      <div className={`sh-identity${pageTitle ? " has-title" : ""}`}>
+        <Link
+          to="/"
+          className="sh-brand"
+          title="Connect home. Long press for AI Agent"
+          aria-label="Connect home"
+          draggable={false}
+          onClick={handleLogoClick}
+          onDragStart={handleLogoDragStart}
+          onContextMenu={handleLogoContextMenu}
+          onMouseDown={startLogoLongPress}
+          onMouseUp={clearLogoLongPressTimer}
+          onMouseLeave={clearLogoLongPressTimer}
+          onTouchStart={startLogoLongPress}
+          onTouchEnd={handleLogoTouchEnd}
+          onTouchMove={clearLogoLongPressTimer}
+          onTouchCancel={clearLogoLongPressTimer}
+        >
+          <img src={config?.logo} alt="" draggable={false} />
+          <span className="sh-wordmark">Connect</span>
+        </Link>
+        {/* Takes the logo's place once the page's own heading has scrolled
+            away; tapping it goes back to the top. */}
+        {pageTitle && (
           <button
             type="button"
-            className="header-search-back-icon"
-            onClick={handleBackButtonClick}
-            aria-label={trimmedQuery ? "Clear search" : "Close search"}
+            className="sh-title"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            aria-label={`${pageTitle}, back to top`}
           >
-            <i className="fal fa-arrow-left" aria-hidden="true" />
+            {pageTitle}
           </button>
-        </div>
-        {isMobile && isSearchOpen && (
-          <button
-            type="button"
-            className="header-search-backdrop"
-            aria-label="Close search"
-            onClick={closeSearch}
-          />
         )}
+      </div>
+
+      {/* Phones reach every app from the Menu tab, so there the button is only
+          needed on pages without the bottom bar. */}
+      {(!isMobile || showBackButton) && (
+        <button
+          type="button"
+          onClick={headerMMClick}
+          className={`sh-btn sh-apps${isAppMenuOpen ? " is-open" : ""}`}
+          aria-label={isAppMenuOpen ? "Close apps menu" : "Open apps menu"}
+          aria-expanded={isMobile ? undefined : isAppMenuOpen}
+          title="All apps"
+          data-speak="All apps"
+          data-speak-bn="সব অ্যাপ"
+        >
+          <i className="fas fa-th" aria-hidden="true" />
+        </button>
+      )}
+      {isAppMenuOpen && (
+        <AppMenuModal
+          isOpen
+          onRequestClose={() => setIsAppMenuOpen(false)}
+          onAIAgentOpen={handleOpenAIAgent}
+        />
+      )}
+
+      {isMobile && isSearchOpen && (
+        <button
+          type="button"
+          className="sh-search-backdrop"
+          aria-label="Close search"
+          onClick={closeSearch}
+        />
+      )}
+      <div className="sh-search-slot">
         <div
-          className={`header-search-container ${mobileSearchMenu ? "active-mobile" : ""} ${isSearchOpen ? "is-expanded" : ""}`}
+          className={`sh-search${isSearchOpen ? " is-open" : ""}${mobileSearchMenu ? " is-sheet" : ""}`}
         >
           {isMobile && isSearchOpen && (
             <button
               type="button"
-              className="header-search-inline-back"
+              className="sh-search-back"
               onClick={handleBackButtonClick}
               aria-label={trimmedQuery ? "Clear search" : "Close search"}
             >
-              <i className="fal fa-arrow-left" aria-hidden="true" />
+              <i className="far fa-arrow-left" aria-hidden="true" />
             </button>
           )}
           <button
             type="button"
-            className="header-search-icon-button"
+            className="sh-search-icon"
             onClick={handleSearchIconClick}
             aria-label={isMobile && !isSearchOpen ? "Open search" : "Search"}
             data-speak="Search. Find people and videos."
             data-speak-bn="খুঁজুন। মানুষ আর ভিডিও খুঁজুন।"
           >
             {isSearching ? (
-              <i className="fal fa-circle-notch fa-spin header-search-icon" aria-hidden="true" />
+              <i className="fal fa-circle-notch fa-spin" aria-hidden="true" />
             ) : (
-              <i className="fal fa-search header-search-icon" aria-hidden="true" />
+              <i className="far fa-search" aria-hidden="true" />
             )}
           </button>
-          <div className="header-search-input-wrap">
+          <div className="sh-search-field">
             <input
               ref={searchInputRef}
               value={searchQuery}
@@ -821,7 +770,8 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               type="search"
               inputMode="search"
               enterKeyHint="search"
-              placeholder={isMobile ? "Search" : "Search people, posts, videos"}
+              placeholder={isMobile ? "Search people, posts, videos" : "Search"}
+              aria-label="Search people, posts and videos"
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="none"
@@ -839,7 +789,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
             {trimmedQuery && (
               <button
                 type="button"
-                className="header-search-clear"
+                className="sh-search-clear"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={handleClearQuery}
                 aria-label="Clear search"
@@ -848,27 +798,32 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               </button>
             )}
           </div>
+          {!isMobile && !isSearchOpen && (
+            <kbd className="sh-search-key" title="Press / to search">
+              /
+            </kbd>
+          )}
 
           {showResultsPanel && (
             <div
-              className="header-search-results"
+              className="sh-results"
               id="header-search-results"
               role="listbox"
               onMouseDown={(event) => event.preventDefault()}
             >
               {showingRecents && (
-                <div className="search-results-section">
-                  <div className="search-results-heading">
-                    <h3 className="search-result-title">Recent</h3>
+                <div className="sh-results-section">
+                  <div className="sh-results-head">
+                    <h3 className="sh-results-title">Recent</h3>
                     <button
                       type="button"
-                      className="search-results-action"
+                      className="sh-results-clear"
                       onClick={clearRecentSearches}
                     >
                       Clear all
                     </button>
                   </div>
-                  <ul className="search-results-list-container">
+                  <ul className="sh-results-list">
                     {recentSearches.map((item, index) =>
                       renderResultItem(item, index, { isRecent: true }),
                     )}
@@ -877,21 +832,21 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               )}
 
               {!trimmedQuery && !showingRecents && (
-                <div className="search-empty-hint">
+                <div className="sh-results-note">
                   <i className="fal fa-search" aria-hidden="true" />
                   <p>Search for people, posts, or videos</p>
                 </div>
               )}
 
               {Boolean(trimmedQuery) && isSearching && !hasAnyLiveResults && (
-                <div className="search-loading-state">
+                <div className="sh-results-note">
                   <i className="fal fa-circle-notch fa-spin" aria-hidden="true" />
                   <p>Searching…</p>
                 </div>
               )}
 
               {Boolean(trimmedQuery) && searchError && !isSearching && (
-                <div className="search-no-results">
+                <div className="sh-results-note">
                   <i className="fal fa-exclamation-circle" aria-hidden="true" />
                   <p>{searchError}</p>
                 </div>
@@ -901,7 +856,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
                 !isSearching &&
                 !searchError &&
                 !hasAnyLiveResults && (
-                  <div className="search-no-results">
+                  <div className="sh-results-note">
                     <i className="fal fa-search" aria-hidden="true" />
                     <p>
                       No results for <strong>{trimmedQuery}</strong>
@@ -913,12 +868,12 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               {Boolean(trimmedQuery) &&
                 searchedData.users &&
                 searchedData.users.length > 0 && (
-                  <div className="search-results-section search-results-user">
-                    <h3 className="search-result-title">
+                  <div className="sh-results-section">
+                    <h3 className="sh-results-title">
                       <i className="fal fa-user" aria-hidden="true" />
                       People
                     </h3>
-                    <ul className="search-results-list-container">
+                    <ul className="sh-results-list">
                       {liveResults
                         .filter((item) => item.type === "user")
                         .map((item) =>
@@ -934,12 +889,12 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               {Boolean(trimmedQuery) &&
                 searchedData.videos &&
                 searchedData.videos.length > 0 && (
-                  <div className="search-results-section search-results-videos">
-                    <h3 className="search-result-title">
+                  <div className="sh-results-section">
+                    <h3 className="sh-results-title">
                       <i className="fal fa-video" aria-hidden="true" />
                       Videos
                     </h3>
-                    <ul className="search-results-list-container">
+                    <ul className="sh-results-list">
                       {liveResults
                         .filter((item) => item.type === "video")
                         .map((item) =>
@@ -955,12 +910,12 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               {Boolean(trimmedQuery) &&
                 searchedData.posts &&
                 searchedData.posts.length > 0 && (
-                  <div className="search-results-section search-results-posts">
-                    <h3 className="search-result-title">
+                  <div className="sh-results-section">
+                    <h3 className="sh-results-title">
                       <i className="fal fa-file-alt" aria-hidden="true" />
                       Posts
                     </h3>
-                    <ul className="search-results-list-container">
+                    <ul className="sh-results-list">
                       {liveResults
                         .filter((item) => item.type === "post")
                         .map((item) =>
@@ -976,7 +931,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
           )}
         </div>
       </div>
-    </Fragment>
+    </div>
   );
 };
 

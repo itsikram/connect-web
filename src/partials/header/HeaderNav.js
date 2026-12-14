@@ -1,99 +1,63 @@
-import React, { Fragment, useEffect } from "react";
-import { Link, Outlet, NavLink, useLocation } from "react-router-dom";
-import $ from "jquery";
+import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { MOBILE_TABS } from "../MobileBottomNav/mobileTabs";
 
-let HeaderNav = () => {
-  let location = useLocation();
-  // add active class on click
-  let addActiveClass = (e) => {
-    let target = e.currentTarget;
-    $(target).siblings().removeClass("active");
-    $(target).addClass("active");
-    $(".header-nav-menu-item")
-      .children()
-      .children()
-      .removeClass("primary-color fas");
-    $(".header-nav-menu-item").children().children().addClass("fal");
-    $(e.currentTarget).children().children().addClass("primary-color fas");
-    $(e.currentTarget).children().children().removeClass("fal");
-  };
+/**
+ * The desktop tabs: the same ones, with the same names and icons, as the
+ * phone's bottom bar. A glass lens slides to the tab you are on. Unread
+ * messages are counted on the message button at the right, so not here too.
+ */
+const HeaderNav = () => {
+  const { pathname } = useLocation();
+  const navRef = useRef(null);
+  const [lens, setLens] = useState(null);
+
+  const placeLens = useCallback(() => {
+    const active = navRef.current?.querySelector(".sh-tab.is-active");
+    setLens((current) => {
+      if (!active) return current && { ...current, shown: false };
+      const x = active.offsetLeft;
+      const width = active.offsetWidth;
+      if (current?.shown && current.x === x && current.width === width) return current;
+      return { x, width, shown: true };
+    });
+  }, []);
+
+  useLayoutEffect(placeLens, [placeLens, pathname]);
 
   useEffect(() => {
-    $(".header-nav-menu-item.active").siblings().removeClass("active");
-    $(".header-nav-menu-item.active")
-      .siblings()
-      .find("i")
-      .removeClass("primary-color");
-    $(".header-nav-menu-item.active").siblings().find("i").removeClass("fas");
-    $(".header-nav-menu-item.active").siblings().find("i").addClass("fal");
-  }, [location]);
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(placeLens);
+    observer.observe(navRef.current);
+    return () => observer.disconnect();
+  }, [placeLens]);
 
   return (
-    <Fragment>
-      <div className="header-nav-menu-container">
-        <ul className="header-nav-menu">
-          <NavLink
-            to="/"
-            exact="true"
-            onClick={addActiveClass}
-            className="header-nav-menu-item"
-            title="Home"
-          >
-            <div className="header-nav-menu-icon">
-              <i className="fal fa-home-alt "></i>
-            </div>
-          </NavLink>
-          <NavLink
-            to="/connects"
-            onClick={addActiveClass}
-            className="header-nav-menu-item"
-            title="Connects"
-          >
-            <div className="header-nav-menu-icon">
-              <i className="fal fa-users"></i>
-            </div>
-          </NavLink>
-          <NavLink
-            to="/watch"
-            onClick={addActiveClass}
-            className="header-nav-menu-item"
-            title="Videos"
-          >
-            <div className="header-nav-menu-icon">
-              <i className="fal fa-play-circle"></i>
-            </div>
-          </NavLink>
-
-          <NavLink
-            to="/message"
-            onClick={addActiveClass}
-            className="header-nav-menu-item"
-            title="Marketplace"
-          >
-            <div className="header-nav-menu-icon">
-              <i className="fal fa-envelope"></i>
-            </div>
-          </NavLink>
-          {/* <NavLink to="/story" onClick={addActiveClass} className="header-nav-menu-item" title="Story">
-                        <div className="header-nav-menu-icon">
-                            <i className="fal fa-images"></i>
-
-                        </div>
-                    </NavLink> */}
-          <NavLink
-            to="/menu"
-            onClick={addActiveClass}
-            className="header-nav-menu-item"
-            title="Menu"
-          >
-            <div className="header-nav-menu-icon">
-              <i className="fal fa-bars"></i>
-            </div>
-          </NavLink>
-        </ul>
-      </div>
-    </Fragment>
+    <nav className="sh-nav" aria-label="Main" ref={navRef}>
+      {lens && (
+        <span
+          className={`sh-lens${lens.shown ? " is-shown" : ""}`}
+          style={{ width: lens.width, transform: `translateX(${lens.x}px)` }}
+          aria-hidden="true"
+        />
+      )}
+      {MOBILE_TABS.map((tab) => (
+        <NavLink
+          key={tab.to}
+          to={tab.to}
+          // Only Home is exact: an open chat or video still belongs to its tab.
+          end={tab.to === "/"}
+          className={({ isActive }) => `sh-tab${isActive ? " is-active" : ""}`}
+          title={tab.label}
+          data-speak={tab.say}
+          data-speak-bn={tab.sayBn}
+        >
+          <i className={`fas ${tab.icon}`} aria-hidden="true" />
+          <span className="sh-tab-label">{tab.label}</span>
+        </NavLink>
+      ))}
+    </nav>
   );
 };
 
-export default HeaderNav;
+export default memo(HeaderNav);
