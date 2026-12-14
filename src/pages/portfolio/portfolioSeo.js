@@ -91,6 +91,12 @@ export function getPortfolioSeo(pathname = '', data) {
   return pages.home;
 }
 
+// Keep in sync with PORTFOLIO_PAGE_TYPES in server.js.
+const PAGE_TYPES = {
+  '/portfolio/blogs': 'CollectionPage',
+  '/portfolio/contact': 'ContactPage',
+};
+
 export function buildPortfolioJsonLd(pathname = '', data) {
   const seo = getPortfolioSeo(pathname, data);
   const personInfo = personFromPortfolio(data);
@@ -128,8 +134,9 @@ export function buildPortfolioJsonLd(pathname = '', data) {
     ],
   };
 
+  const pageType = PAGE_TYPES[seo.path] || 'ProfilePage';
   const webPage = {
-    '@type': 'ProfilePage',
+    '@type': pageType,
     '@id': `${pageUrl}#webpage`,
     url: pageUrl,
     name: seo.title,
@@ -141,8 +148,10 @@ export function buildPortfolioJsonLd(pathname = '', data) {
       url: `${PORTFOLIO_BASE_URL}/portfolio`,
     },
     about: { '@id': `${PORTFOLIO_BASE_URL}/portfolio/#person` },
-    mainEntity: { '@id': `${PORTFOLIO_BASE_URL}/portfolio/#person` },
-    mainEntityOfPage: pageUrl,
+    // Only a profile page has the person as its main entity.
+    ...(pageType === 'ProfilePage'
+      ? { mainEntity: { '@id': `${PORTFOLIO_BASE_URL}/portfolio/#person` } }
+      : {}),
   };
 
   const breadcrumbItems = [
