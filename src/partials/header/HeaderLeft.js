@@ -11,7 +11,7 @@ import api from "../../api/api";
 import UserPP from "../../components/UserPP";
 import useIsMobile from "../../utils/useIsMobile";
 import AppMenuModal from "./AppMenuModal";
-import config from "../../config/config.json";
+import BrandLogo from "./BrandLogo";
 import { getProfilePath } from "../../utils/profilePath";
 import { backFallbackFor, isTabRoute } from "../MobileBottomNav/mobileTabs";
 import { pageTitleFor } from "./pageTitles";
@@ -682,8 +682,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
           onTouchMove={clearLogoLongPressTimer}
           onTouchCancel={clearLogoLongPressTimer}
         >
-          <img src={config?.logo} alt="" draggable={false} />
-          <span className="sh-wordmark">Connect</span>
+          <BrandLogo />
         </Link>
         {/* Takes the logo's place once the page's own heading has scrolled
             away; tapping it goes back to the top. */}

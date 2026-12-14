@@ -319,35 +319,6 @@ html[data-theme="light"] .site-header {
   touch-action: manipulation;
 }
 
-.sh-brand img {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.22),
-    0 4px 12px -4px rgba(0, 0, 0, 0.45);
-  transition: transform 0.3s var(--lg-spring);
-}
-
-.sh-brand:active img {
-  transform: scale(0.92);
-}
-
-@media (hover: hover) {
-  .sh-brand:hover img {
-    transform: scale(1.06) rotate(-4deg);
-  }
-}
-
-.sh-wordmark {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  color: var(--lg-accent-text);
-}
-
 .sh-title {
   display: none;
 }
@@ -1026,7 +997,7 @@ html[data-theme="light"] .sh-row.is-danger > i {
 /* ---------- Smaller desktops and tablets ---------- */
 
 @media (max-width: 1279px) {
-  .sh-wordmark,
+  .sh-brand .brand-logo-word,
   .sh-search-key {
     display: none;
   }
@@ -1121,7 +1092,7 @@ html[data-theme="light"] .sh-row.is-danger > i {
     flex: 1;
   }
 
-  .sh-wordmark {
+  .sh-brand .brand-logo-word {
     display: inline;
   }
 
@@ -1130,7 +1101,7 @@ html[data-theme="light"] .sh-row.is-danger > i {
   }
 
   /* Pages with a name: logo first, then the page's name once you scroll. */
-  .sh-identity.has-title .sh-wordmark {
+  .sh-identity.has-title .sh-brand .brand-logo-word {
     display: none;
   }
 
@@ -1257,7 +1228,7 @@ html[data-theme="light"] .sh-row.is-danger > i {
 
 /* 320px phones: the logo alone, so every button still fits. */
 @media (max-width: 345px) {
-  .sh-wordmark {
+  .sh-brand .brand-logo-word {
     display: none;
   }
 }

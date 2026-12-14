@@ -11,9 +11,9 @@ import { isProfileSegment } from './publicRoutes';
 // full app for it. server.js pre-renders the same markup for first paint.
 const PAGE_META = {
   '/': {
-    title: 'Connect – Connect BD Social Media App by Ikramul | Connect Online',
+    title: 'Connect BD – Free Social Media & Video Call App by Ikramul',
     description:
-      'Connect (Connect BD) is a free social media app by Ikramul. Chat, video call, share moments and build communities with Connect online on web, Android and iPhone.',
+      'Connect BD is a free social media app by Ikramul. Chat, make video and voice calls, share posts and stories, and join communities on web, Android and iPhone.',
   },
   '/about': {
     title: 'About Connect – Connect BD Social Media App by Ikramul',

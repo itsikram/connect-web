@@ -109,9 +109,9 @@ const PORTFOLIO_IMAGE = `${SITE_URL}/assets/images/portfolio-pp.png`;
 
 const PUBLIC_PAGES = {
   "/": {
-    title: "Connect – Connect BD Social Media App by Ikramul | Connect Online",
+    title: "Connect BD – Free Social Media & Video Call App by Ikramul",
     description:
-      "Connect (Connect BD) is a free social media app by Ikramul. Chat, video call, share moments and build communities with Connect online on web, Android and iPhone.",
+      "Connect BD is a free social media app by Ikramul. Chat, make video and voice calls, share posts and stories, and join communities on web, Android and iPhone.",
   },
   "/login": {
     title: "Login | Connect BD by Ikramul",
@@ -185,6 +185,127 @@ const PUBLIC_PAGES = {
     image: PORTFOLIO_IMAGE,
   },
 };
+
+// --- SEO: structured data that belongs to one page --------------------------
+// index.html carries only the site-wide Organization + WebSite graph. What a
+// page is *about* goes here, so the homepage is not also marked up as the
+// developer's profile and portfolio pages are not marked up as the app.
+const PERSON_ID = `${SITE_URL}/portfolio/#person`;
+const PERSON_JSON_LD = {
+  "@type": "Person",
+  "@id": PERSON_ID,
+  name: "Md Ikram",
+  alternateName: ["Ikramul Islam", "Md Ikramul", "Programmer Ikram"],
+  url: `${SITE_URL}/portfolio`,
+  image: PORTFOLIO_IMAGE,
+  jobTitle: "Senior Software Developer",
+  description:
+    "Md Ikram (Ikramul Islam) is a Senior Software Developer from Munshiganj, Bangladesh, specializing in WordPress, MERN Stack, and React Native.",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Munshiganj",
+    addressCountry: "Bangladesh",
+  },
+  sameAs: [
+    "https://www.linkedin.com/in/ikramul-islam-38a484260/",
+    "https://github.com/itsikram",
+    "https://facebook.com/programmerikram",
+  ],
+  knowsAbout: ["WordPress", "MERN Stack", "React", "React Native", "JavaScript", "Web Development"],
+};
+
+// Keep the page types in sync with buildPortfolioJsonLd in
+// src/pages/portfolio/portfolioSeo.js (it adds the same graph client-side).
+const PORTFOLIO_PAGE_TYPES = {
+  "/portfolio": "ProfilePage",
+  "/portfolio/about": "ProfilePage",
+  "/portfolio/resume": "ProfilePage",
+  "/portfolio/blogs": "CollectionPage",
+  "/portfolio/contact": "ContactPage",
+};
+const PORTFOLIO_CRUMBS = {
+  "/portfolio/about": "About",
+  "/portfolio/resume": "Resume",
+  "/portfolio/blogs": "Blog",
+  "/portfolio/contact": "Contact",
+};
+
+const jsonLdFor = (route, page, url) => {
+  if (route === "/") {
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": `${url}#webpage`,
+          url,
+          name: page.title,
+          description: page.description,
+          inLanguage: "en",
+          isPartOf: { "@id": `${SITE_URL}/#website` },
+          about: { "@id": `${SITE_URL}/#app` },
+          primaryImageOfPage: `${SITE_URL}/logo512.png`,
+        },
+        {
+          "@type": "WebApplication",
+          "@id": `${SITE_URL}/#app`,
+          name: "Connect BD",
+          alternateName: ["Connect", "Connect App"],
+          url,
+          description: page.description,
+          applicationCategory: "SocialNetworkingApplication",
+          operatingSystem: "Web, Android, iOS",
+          browserRequirements: "Requires JavaScript",
+          image: `${SITE_URL}/logo512.png`,
+          featureList: [
+            "Messaging",
+            "Video and voice calls",
+            "Posts and stories",
+            "Groups and communities",
+            "Photo and video sharing",
+          ],
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          author: { "@id": PERSON_ID },
+          publisher: { "@id": `${SITE_URL}/#organization` },
+        },
+      ],
+    };
+  }
+  const pageType = PORTFOLIO_PAGE_TYPES[route];
+  if (!pageType) return null;
+  const crumbs = [
+    { "@type": "ListItem", position: 1, name: "Connect BD", item: `${SITE_URL}/` },
+    { "@type": "ListItem", position: 2, name: "Md Ikram", item: `${SITE_URL}/portfolio` },
+  ];
+  if (PORTFOLIO_CRUMBS[route]) {
+    crumbs.push({ "@type": "ListItem", position: 3, name: PORTFOLIO_CRUMBS[route], item: url });
+  }
+  const webPage = {
+    "@type": pageType,
+    "@id": `${url}#webpage`,
+    url,
+    name: page.title,
+    description: page.description,
+    inLanguage: "en",
+    isPartOf: { "@id": `${SITE_URL}/#website` },
+    about: { "@id": PERSON_ID },
+    breadcrumb: { "@id": `${url}#breadcrumb` },
+  };
+  if (pageType === "ProfilePage") webPage.mainEntity = { "@id": PERSON_ID };
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      PERSON_JSON_LD,
+      webPage,
+      { "@type": "BreadcrumbList", "@id": `${url}#breadcrumb`, itemListElement: crumbs },
+    ],
+  };
+};
+
+const jsonLdScript = (data) =>
+  data
+    ? `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`
+    : "";
 
 // Everything else (feeds, profiles, messages, settings, reset links...) is
 // behind login and only renders a login redirect to crawlers, so keep it out
@@ -316,6 +437,8 @@ const renderIndexHtml = (pathname) => {
     html = setMeta(html, "property", "og:image", page.image);
     html = setMeta(html, "name", "twitter:image", page.image);
   }
+  const jsonLd = jsonLdScript(jsonLdFor(route, page, url));
+  if (jsonLd) html = html.replace("</head>", () => `${jsonLd}</head>`);
   const pre = PRERENDERED[route];
   if (pre) {
     html = withPublicShell(html, readBuildText(path.join(PRERENDER_DIR, pre.body)), {
@@ -688,8 +811,32 @@ const SECURITY_HEADERS = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
 };
 
+// --- SEO: one hostname ------------------------------------------------------
+// www.connect-bd.online used to answer 200 with a full copy of every page.
+// The canonical tag already pointed at the bare domain, but a permanent
+// redirect is the stronger signal and keeps links to either host counting
+// for one site. Only this exact host is redirected, so previews, localhost
+// and the hosting platform's own hostnames are untouched.
+const CANONICAL_HOST = new URL(SITE_URL).host;
+const DUPLICATE_HOSTS = new Set([`www.${CANONICAL_HOST}`]);
+const requestHost = (req) =>
+  String(req.headers["x-forwarded-host"] || req.headers.host || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, "");
+
 const server = http.createServer((req, res) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
+  if (DUPLICATE_HOSTS.has(requestHost(req))) {
+    const target = String(req.url || "/").startsWith("/") ? req.url : "/";
+    res.writeHead(301, {
+      Location: `${SITE_URL}${target}`,
+      "Cache-Control": "public, max-age=3600",
+    });
+    return res.end();
+  }
+
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { Allow: "GET, HEAD" });
     return res.end();

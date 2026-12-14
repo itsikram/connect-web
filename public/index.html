@@ -12,19 +12,11 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#000000" />
 
-    <!-- Primary Meta Tags - Optimized for SEO -->
-    <title>Connect – Connect BD Social Media App by Ikramul | Connect Online</title>
-    <meta
-      name="title"
-      content="Connect Social Media — the official Connect BD app by Ikramul for messaging, sharing moments, video calls, and building communities online."
-    />
+    <!-- Primary meta tags. server.js rewrites these per route (PUBLIC_PAGES). -->
+    <title>Connect BD – Free Social Media &amp; Video Call App by Ikramul</title>
     <meta
       name="description"
-      content="Connect (Connect BD) is a free social media app by Ikramul. Chat, video call, share moments and build communities with Connect online on web, Android and iPhone."
-    />
-    <meta
-      name="keywords"
-      content="Connect Social Media, Connect BD, Connect app, Connect by Ikramul, Connect BD app, social media app Bangladesh, social networking platform, chat app, community app, video calls, online connects"
+      content="Connect BD is a free social media app by Ikramul. Chat, make video and voice calls, share posts and stories, and join communities on web, Android and iPhone."
     />
     <meta name="author" content="Ikramul" />
     <meta
@@ -38,13 +30,15 @@
     <meta property="og:url" content="https://connect-bd.online/" />
     <meta
       property="og:title"
-      content="Connect – Connect BD Social Media App by Ikramul | Connect Online"
+      content="Connect BD – Free Social Media &amp; Video Call App by Ikramul"
     />
     <meta
       property="og:description"
-      content="Connect (Connect BD) is a free social media app by Ikramul. Chat, video call, share moments and build communities with Connect online on web, Android and iPhone."
+      content="Connect BD is a free social media app by Ikramul. Chat, make video and voice calls, share posts and stories, and join communities on web, Android and iPhone."
     />
     <meta property="og:image" content="https://connect-bd.online/logo512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
     <meta
       property="og:image:alt"
       content="Connect BD social media app by Ikramul"
@@ -53,15 +47,15 @@
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:url" content="https://connect-bd.online" />
     <meta
       name="twitter:title"
-      content="Connect – Connect BD Social Media App by Ikramul | Connect Online"
+      content="Connect BD – Free Social Media &amp; Video Call App by Ikramul"
     />
     <meta
       name="twitter:description"
-      content="Connect (Connect BD) is a free social media app by Ikramul. Chat, video call, share moments and build communities with Connect online on web, Android and iPhone."
+      content="Connect BD is a free social media app by Ikramul. Chat, make video and voice calls, share posts and stories, and join communities on web, Android and iPhone."
     />
     <meta
       name="twitter:image"
@@ -74,13 +68,6 @@
     <meta name="google-adsense-account" content="ca-pub-4087828229547158" />
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4087828229547158"
          crossorigin="anonymous"></script>
-    <meta name="twitter:creator" content="@ikramul" />
-
-    <!-- Additional SEO Meta Tags -->
-    <meta name="language" content="English" />
-    <meta name="revisit-after" content="7 days" />
-    <meta name="rating" content="general" />
-    <meta name="distribution" content="global" />
 
     <!-- iOS Safari / Home Screen icons -->
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
@@ -133,131 +120,45 @@
         rel="stylesheet"
     /></noscript>
 
-    <!-- Static portfolio identity is available to crawlers before React hydrates. -->
+    <!-- Structured data for every page: who publishes the site and the name
+         Google shows for it. Page-specific data (the app on /, the developer
+         on /portfolio/*) is added per route by server.js, so a page never
+         claims to be about something it is not. No aggregateRating: Google
+         penalises ratings that aren't backed by real, visible user reviews. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Person",
-        "@id": "https://connect-bd.online/portfolio/#person",
-        "name": "Md Ikram",
-        "alternateName": ["Md Ikramul", "Ikramul Islam", "Programmer Ikram"],
-        "url": "https://connect-bd.online/portfolio",
-        "image": "https://connect-bd.online/assets/images/portfolio-pp.png",
-        "jobTitle": "Senior Software Developer",
-        "description": "Md Ikram (Ikramul Islam) is a Senior Software Developer from Munshiganj, Bangladesh, specializing in WordPress, MERN Stack, and React Native.",
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Munshiganj",
-          "addressCountry": "Bangladesh"
-        },
-        "sameAs": [
-          "https://www.linkedin.com/in/ikramul-islam-38a484260/",
-          "https://github.com/itsikram",
-          "https://facebook.com/programmerikram"
-        ],
-        "knowsAbout": [
-          "WordPress",
-          "MERN Stack",
-          "React",
-          "React Native",
-          "JavaScript",
-          "Web Development"
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://connect-bd.online/#organization",
+            "name": "Connect BD",
+            "alternateName": ["Connect", "Connect App"],
+            "url": "https://connect-bd.online/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://connect-bd.online/logo512.png",
+              "width": 512,
+              "height": 512
+            },
+            "founder": {
+              "@type": "Person",
+              "@id": "https://connect-bd.online/portfolio/#person",
+              "name": "Md Ikram",
+              "alternateName": "Ikramul Islam",
+              "url": "https://connect-bd.online/portfolio"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://connect-bd.online/#website",
+            "name": "Connect BD",
+            "alternateName": ["Connect", "Connect App"],
+            "url": "https://connect-bd.online/",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://connect-bd.online/#organization" }
+          }
         ]
-      }
-    </script>
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "ProfilePage",
-        "url": "https://connect-bd.online/portfolio",
-        "name": "Md Ikram | Senior Software Developer | Portfolio",
-        "description": "Official portfolio of Md Ikram (Ikramul Islam), Senior Software Developer from Bangladesh.",
-        "mainEntity": { "@id": "https://connect-bd.online/portfolio/#person" }
-      }
-    </script>
-
-    <!-- Structured Data / JSON-LD for SEO -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Connect Social Media",
-        "alternateName": [
-          "Connect BD Social Media",
-          "Connect",
-          "Connect App",
-          "Connect by Ikramul",
-          "Connect BD"
-        ],
-        "url": "https://connect-bd.online",
-        "description": "Connect Social Media is the official Connect BD app by Ikramul for connecting with your connects, messaging, sharing moments, making video calls, and growing online communities.",
-        "applicationCategory": "SocialNetworkingApplication",
-        "operatingSystem": "Web, iOS, Android",
-        "browserRequirements": "Requires JavaScript",
-        "author": {
-          "@type": "Person",
-          "name": "Ikramul Islam",
-          "alternateName": ["Md Ikram", "Md Ikramul", "Programmer Ikram"],
-          "url": "https://connect-bd.online/portfolio",
-          "sameAs": [
-            "https://www.linkedin.com/in/ikramul-islam-38a484260/",
-            "https://github.com/itsikram",
-            "https://facebook.com/programmerikram"
-          ]
-        },
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        },
-        "featureList": "Video calls, Messaging, Social networking, Community building, Photo sharing",
-        "logo": "https://connect-bd.online/logo512.png",
-        "softwareVersion": "1.0.0",
-        "datePublished": "2024-01-01",
-        "dateModified": "2026-08-05"
-      }
-    </script>
-
-    <!-- Organization Schema -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "Connect Social Media",
-        "alternateName": ["Connect BD", "Connect App", "Connect by Ikramul"],
-        "url": "https://connect-bd.online/",
-        "logo": "https://connect-bd.online/logo512.png",
-        "founder": {
-          "@type": "Person",
-          "name": "Md Ikram",
-          "alternateName": "Ikramul Islam",
-          "url": "https://connect-bd.online/portfolio"
-        },
-        "sameAs": [
-          "https://www.linkedin.com/in/ikramul-islam-38a484260/",
-          "https://github.com/itsikram",
-          "https://facebook.com/programmerikram"
-        ]
-      }
-    </script>
-
-    <!-- WebSite Schema: tells Google the site name shown in results.
-         No aggregateRating here: Google penalises ratings that aren't backed
-         by real, visible user reviews. -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "Connect BD",
-        "alternateName": [
-          "Connect Social Media",
-          "Connect App",
-          "Connect by Ikramul",
-          "Connect",
-          "Connect Online"
-        ],
-        "url": "https://connect-bd.online/",
-        "inLanguage": "en"
       }
     </script>
 
@@ -271,14 +172,15 @@
   <body>
     <noscript>
       <main>
-        <h1>Connect Social Media — Connect BD App</h1>
+        <h1>Connect BD — Free Social Media App</h1>
         <p>
-          Connect Social Media is the official Connect BD app by Ikramul for
-          messaging, sharing moments, video calls, and building communities
-          online.
+          Connect BD is a free social media app by Ikramul for messaging, video
+          and voice calls, sharing moments and building communities online.
         </p>
         <nav aria-label="Connect pages">
-          <a href="https://connect-bd.online/">Open Connect Social Media</a>
+          <a href="https://connect-bd.online/">Open Connect BD</a>
+          <a href="https://connect-bd.online/about">About Connect</a>
+          <a href="https://connect-bd.online/download-app">Download the Connect App</a>
           <a href="https://connect-bd.online/portfolio">Md Ikram Portfolio</a>
           <a href="https://connect-bd.online/portfolio/about">About Md Ikram</a>
           <a href="https://connect-bd.online/portfolio/resume">Resume</a>
