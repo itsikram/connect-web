@@ -1,0 +1,53 @@
+.player-artwork {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #14161c;
+}
+
+.player-artwork-backdrop {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  max-width: none;
+  object-fit: cover;
+  filter: blur(22px);
+  opacity: 0.45;
+}
+
+.player-artwork-sleeve {
+  position: relative;
+  height: 72%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #262a35;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: clamp(28px, 6vw, 56px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+
+.player-artwork-sleeve img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
+.player-artwork-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 24px;
+}

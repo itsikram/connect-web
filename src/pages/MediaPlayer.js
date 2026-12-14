@@ -43,6 +43,9 @@ import {
 import WatchCacheManager, {
   WATCH_CACHE_EVENT,
 } from "../utils/watchCacheManager";
+import PlayerArtwork from "../components/watch/PlayerArtwork";
+import { setPlayerMode, usePlayerMode } from "../utils/playerMode";
+import { usePlayableSrc, useTrackPreload } from "../utils/playerPreload";
 import useMediaSession from "../hooks/useMediaSession";
 import useBackgroundAudioHandoff from "../hooks/useBackgroundAudioHandoff";
 import api from "../api/api";
@@ -220,6 +223,7 @@ const MediaPlayer = () => {
   }, []);
   const skipPipOnUnmount = useRef(false);
   const currentVideoRef = useRef(null);
+  const playSrcRef = useRef("");
   const playlistPipRef = useRef([]);
   const loopingRef = useRef(false);
   const loadedTrackKeyRef = useRef("");
@@ -253,6 +257,8 @@ const MediaPlayer = () => {
   const [playbackRate, setPlaybackRate] = useState(1);
   const [mediaReady, setMediaReady] = useState(false);
   const [mediaElement, setMediaElement] = useState(null);
+  const playerMode = usePlayerMode();
+  const audioMode = playerMode === "audio";
 
   // Search runs against two sources in parallel: Watches stored on our server
   // (all of them, not just the recent feed cached in the library) and YouTube.
@@ -406,6 +412,21 @@ const MediaPlayer = () => {
   const playbackIndex = usingQueue ? queueIndex : currentVideoIndex;
   const currentPlayback = playbackList[playbackIndex] || null;
 
+  // The copy saved in IndexedDB, preferred over streaming from the internet.
+  const findOfflineUrl = useCallback(
+    (video, videoId) => {
+      if (video.type === "file" || !offlineUrls.size) return "";
+      return (
+        [video.sourceId, video.id, videoId]
+          .filter((k) => k != null && k !== "")
+          .flatMap((k) => [String(k), String(k).replace(/^saved-/, "")])
+          .map((k) => offlineUrls.get(k))
+          .find(Boolean) || ""
+      );
+    },
+    [offlineUrls],
+  );
+
   const currentVideo = useMemo(() => {
     if (!currentPlayback) return null;
     const fromLibrary = allVideos.find(
@@ -420,16 +441,18 @@ const MediaPlayer = () => {
           thumbnail: currentPlayback.thumbnail,
           type: currentPlayback.type,
         };
-    // Prefer the copy saved in IndexedDB over streaming from the internet.
-    if (base.type !== "file" && offlineUrls.size) {
-      const keys = [base.sourceId, base.id, currentPlayback.videoId]
-        .filter((k) => k != null && k !== "")
-        .flatMap((k) => [String(k), String(k).replace(/^saved-/, "")]);
-      const local = keys.map((k) => offlineUrls.get(k)).find(Boolean);
-      if (local) return { ...base, url: local, online: false };
-    }
-    return base;
-  }, [currentPlayback, allVideos, offlineUrls]);
+    const local = findOfflineUrl(base, currentPlayback.videoId);
+    return local ? { ...base, url: local, online: false } : base;
+  }, [currentPlayback, allVideos, findOfflineUrl]);
+
+  // The same list with the address each track will really play from.
+  const preloadList = useMemo(() => {
+    const byId = new Map(allVideos.map((video) => [video.id, video]));
+    return playbackList.map((item) => {
+      const base = byId.get(item.videoId) || item;
+      return { url: findOfflineUrl(base, item.videoId) || base.url };
+    });
+  }, [playbackList, allVideos, findOfflineUrl]);
 
   const currentTrackKey = currentPlayback
     ? `${currentPlayback.queueId}:${currentPlayback.url}`
@@ -454,9 +477,22 @@ const MediaPlayer = () => {
   playlistPipRef.current = libraryPipPlaylist;
 
   const isThisPip = watchPip?.pip?.source === "library" && !!watchPip.pip.videoUrl;
+  useTrackPreload({
+    owner: "media-player",
+    playlist: preloadList,
+    index: playbackIndex,
+    looping: isLooping,
+    enabled: !isThisPip,
+    playing: isPlaying && mediaReady,
+  });
+  const { src: playSrc, onPlaybackError } = usePlayableSrc(
+    currentVideo?.url,
+    currentTrackKey,
+  );
+  playSrcRef.current = playSrc;
   const backgroundEndedRef = useRef(() => {});
   const backgroundAudio = useBackgroundAudioHandoff(videoRef, {
-    src: currentVideo?.url,
+    src: playSrc,
     enabled: !!currentVideo?.url && !isThisPip,
     loop: isLooping && playbackList.length <= 1,
     onEndedRef: backgroundEndedRef,
@@ -634,7 +670,7 @@ const MediaPlayer = () => {
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !currentVideo?.url || isThisPip) return undefined;
+    if (!video || !playSrc || isThisPip) return undefined;
     setMediaReady(false);
 
     const onCanPlay = () => {
@@ -690,8 +726,9 @@ const MediaPlayer = () => {
     const sameTrack = loadedTrackKeyRef.current === currentTrackKey;
     if (
       sameTrack &&
+      !video.error &&
       video.getAttribute("src") &&
-      video.getAttribute("src") !== currentVideo.url &&
+      video.getAttribute("src") !== playSrc &&
       (!video.paused || video.currentTime > 0)
     ) {
       // Already playing this track; keep going rather than restarting.
@@ -700,11 +737,11 @@ const MediaPlayer = () => {
       return undefined;
     }
     loadedTrackKeyRef.current = currentTrackKey;
-    if (video.getAttribute("src") !== currentVideo.url) {
+    if (video.getAttribute("src") !== playSrc) {
       try {
         video.pause();
       } catch (_) {}
-      video.src = currentVideo.url;
+      video.src = playSrc;
       video.load();
       // Next track while the screen is locked / app backgrounded: iOS may never
       // load the hidden <video>, so start the background audio straight away.
@@ -723,7 +760,7 @@ const MediaPlayer = () => {
     return () => {
       video.removeEventListener("canplay", onCanPlay);
     };
-  }, [currentTrackKey, currentVideo?.url, isThisPip]);
+  }, [currentTrackKey, playSrc, isThisPip]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -773,7 +810,7 @@ const MediaPlayer = () => {
       if (!playback || !playingUrl) return;
       // Not decided yet, or the element still holds the previous track.
       if (hold.active && !hold.decided) return;
-      if (video.getAttribute("src") !== playingUrl) return;
+      if (video.getAttribute("src") !== playSrcRef.current) return;
       const saved = lastPlaybackRef.current;
       if (
         hold.active &&
@@ -2378,12 +2415,13 @@ const MediaPlayer = () => {
                     <video
                       ref={setVideoElementRef}
                       className="main-video"
-                      controls={mediaReady}
+                      controls={mediaReady && !audioMode}
                       playsInline
                       webkit-playsinline="true"
                       preload="auto"
                       poster={currentVideo.thumbnail || undefined}
                       onEnded={handleVideoEnd}
+                      onError={onPlaybackError}
                       onPlay={() => {
                         openHoldRef.current.active = false;
                         setIsPlaying(true);
@@ -2393,7 +2431,9 @@ const MediaPlayer = () => {
                         setIsPlaying(false);
                       }}
                     />
-                    {!mediaReady ? (
+                    {audioMode ? (
+                      <PlayerArtwork thumbnail={currentVideo.thumbnail} loading={!mediaReady} />
+                    ) : !mediaReady ? (
                       <div className="video-media-cover" aria-hidden="true">
                         {currentVideo.thumbnail ? (
                           <img src={currentVideo.thumbnail} alt="" />
@@ -2418,6 +2458,24 @@ const MediaPlayer = () => {
                         ? ` · Repeat ${playPass}/${clampPlayCount(currentPlayback.playCount)}`
                         : ""}
                     </p>
+                  </div>
+                  <div className="vp-mode" role="radiogroup" aria-label="Player mode">
+                    {[
+                      { id: "audio", label: "Audio", icon: "fa-music" },
+                      { id: "video", label: "Video", icon: "fa-film" },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={playerMode === item.id}
+                        className={`vp-mode-btn ${playerMode === item.id ? "active" : ""}`}
+                        onClick={() => setPlayerMode(item.id)}
+                      >
+                        <i className={`fas ${item.icon}`} aria-hidden="true" />
+                        {item.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -2497,6 +2555,7 @@ const MediaPlayer = () => {
                       type="button"
                       className="vp-ctrl"
                       onClick={toggleFullscreen}
+                      disabled={audioMode}
                       title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
                       aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
                     >

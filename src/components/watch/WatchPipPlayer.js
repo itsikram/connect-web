@@ -11,6 +11,9 @@ import useMediaSession from "../../hooks/useMediaSession";
 import useBackgroundAudioHandoff from "../../hooks/useBackgroundAudioHandoff";
 import { clampPlayCount } from "../../utils/videoPlayerLibrary";
 import { getPipPlaylistIndex } from "../../utils/watchPipHelpers";
+import { setPlayerMode, usePlayerMode } from "../../utils/playerMode";
+import { usePlayableSrc, useTrackPreload } from "../../utils/playerPreload";
+import PlayerArtwork from "./PlayerArtwork";
 import "./WatchPipPlayer.css";
 
 const EDGE_PAD = 8;
@@ -86,16 +89,36 @@ const WatchPipPlayer = () => {
   const initialPlaybackRef = useRef(null);
   const playlist = Array.isArray(pip?.playlist) ? pip.playlist : [];
   const isLibrary = pip?.source === "library";
+  // Watches are always video; only the Media page has an audio mode.
+  const audioMode = usePlayerMode() === "audio" && isLibrary;
+  const [scrubTime, setScrubTime] = useState(null);
   const looping = !!pip?.looping;
   const backgroundEndedRef = useRef(() => {});
+  const { src: playSrc, onPlaybackError } = usePlayableSrc(
+    pip?.videoUrl,
+    pipTrackKey,
+  );
   const backgroundAudio = useBackgroundAudioHandoff(videoRef, {
-    src: pip?.videoUrl,
+    src: playSrc,
     enabled: !!pip,
     loop: looping && playlist.length <= 1,
     onEndedRef: backgroundEndedRef,
   });
   const bgApiRef = useRef(backgroundAudio);
   bgApiRef.current = backgroundAudio;
+  useTrackPreload({
+    owner: "pop-out",
+    playlist,
+    index: Math.max(0, getPipPlaylistIndex(playlist, pip)),
+    looping,
+    enabled: isLibrary,
+    // With the page hidden the track may play from the background audio while
+    // the video element never gets ready.
+    playing:
+      !paused &&
+      pip?.playing !== false &&
+      (mediaReady || backgroundAudio.mediaPosition.playing),
+  });
 
   const setVideoElementRef = useCallback((node) => {
     videoRef.current = node;
@@ -111,7 +134,7 @@ const WatchPipPlayer = () => {
   }
 
   useEffect(() => {
-    const url = pip?.videoUrl;
+    const url = playSrc;
     if (!pipTrackKey || !url) return undefined;
     const video = videoRef.current;
     if (!video) return undefined;
@@ -164,7 +187,7 @@ const WatchPipPlayer = () => {
       cancelled = true;
       video.removeEventListener("canplay", playWhenReady);
     };
-  }, [pipTrackKey, pip?.videoUrl]);
+  }, [pipTrackKey, playSrc]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -781,6 +804,17 @@ const WatchPipPlayer = () => {
   const playlistIndex = getPipPlaylistIndex(playlist, pip);
   const canSkip = playlist.length > 1;
 
+  const formatClock = (secs) => {
+    const t = Math.max(0, Math.floor(Number(secs) || 0));
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+  };
+  const shownTime = Math.min(scrubTime ?? currentTime, duration || Infinity);
+  const commitScrub = () => {
+    if (scrubTime == null) return;
+    seekTo({ seekTime: scrubTime });
+    setScrubTime(null);
+  };
+
   return (
     <div
       ref={dragRef}
@@ -897,18 +931,21 @@ const WatchPipPlayer = () => {
           </div>
         </>
       )}
-      <div className={`watch-pip-video-wrap${minimized ? " is-audio-only" : ""}${mediaReady ? "" : " is-loading"}`}>
+      <div className={`watch-pip-video-wrap${minimized ? " is-audio-only" : audioMode ? " is-audio-mode" : ""}${mediaReady ? "" : " is-loading"}`}>
         <video
           ref={setVideoElementRef}
           className="watch-pip-video"
-          controls={!minimized && mediaReady}
+          controls={!minimized && mediaReady && !audioMode}
           playsInline
           webkit-playsinline="true"
           preload="auto"
           poster={pip.thumbnail || undefined}
           onEnded={handleEnded}
+          onError={onPlaybackError}
         />
-        {!minimized && !mediaReady ? (
+        {audioMode && !minimized ? (
+          <PlayerArtwork thumbnail={pip.thumbnail} loading={!mediaReady} />
+        ) : !minimized && !mediaReady ? (
           <div className="watch-pip-media-cover" aria-hidden="true">
             {pip.thumbnail ? (
               <img src={pip.thumbnail} alt="" />
@@ -918,6 +955,27 @@ const WatchPipPlayer = () => {
           </div>
         ) : null}
       </div>
+      {audioMode && !minimized ? (
+        // The video's own controls are hidden, and the seek bar with them.
+        <div className="watch-pip-seek">
+          <span>{formatClock(shownTime)}</span>
+          <input
+            type="range"
+            min={0}
+            max={duration || 0}
+            step="any"
+            value={duration ? shownTime : 0}
+            disabled={!duration}
+            aria-label="Seek"
+            onChange={(e) => setScrubTime(Number(e.target.value))}
+            onPointerUp={commitScrub}
+            onTouchEnd={commitScrub}
+            onKeyUp={commitScrub}
+            onBlur={commitScrub}
+          />
+          <span>{formatClock(duration)}</span>
+        </div>
+      ) : null}
       {!minimized ? (
           <div className="watch-pip-toolbar">
             <button
@@ -967,6 +1025,20 @@ const WatchPipPlayer = () => {
             >
               <i className="fas fa-redo" />
             </button>
+            {isLibrary ? (
+              <button
+                type="button"
+                className="watch-pip-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPlayerMode(audioMode ? "video" : "audio");
+                }}
+                title={audioMode ? "Switch to video" : "Switch to audio"}
+                aria-label={audioMode ? "Switch to video" : "Switch to audio"}
+              >
+                <i className={`fas ${audioMode ? "fa-film" : "fa-music"}`} />
+              </button>
+            ) : null}
             {canSkip ? (
               <span className="watch-pip-index">
                 {playlistIndex >= 0 ? playlistIndex + 1 : 1}/{playlist.length}

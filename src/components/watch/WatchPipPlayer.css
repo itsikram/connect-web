@@ -280,3 +280,32 @@ html.standalone-pwa .watch-pip-player {
     width: 64px;
   }
 }
+
+/* Audio mode: cover art instead of the video, at one steady size. */
+.watch-pip-player:not(.is-minimized) .watch-pip-video-wrap.is-audio-mode {
+  aspect-ratio: 16 / 9;
+  height: auto;
+  max-height: min(46vh, 360px);
+  overflow: hidden;
+}
+
+.watch-pip-seek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 0;
+  background: rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.watch-pip-seek input {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  accent-color: #3b82f6;
+  cursor: pointer;
+  touch-action: none;
+}
