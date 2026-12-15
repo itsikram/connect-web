@@ -43,7 +43,7 @@ const isTrueTrackEnd = (audio, video) => {
 
 let sharedAudio = null;
 let sharedOwners = 0;
-let pendingCanPlay = null;
+let pendingSeek = null;
 // Several players can be mounted at once (feed, library page, pop-out) and all
 // share one <audio>. Only the player that last started it may mute, pause,
 // re-source or read it, otherwise one player silences or re-seeks another's
@@ -170,50 +170,55 @@ const snapshotAudioPosition = (audio, savedTimeRef, publishPosition) => {
   });
 };
 
-const waitForAudioReady = (audio) => {
-  if (!audio) return Promise.resolve();
-  if (audio.readyState >= 1) return Promise.resolve();
-  return new Promise((resolve) => {
-    const onReady = () => {
-      audio.removeEventListener("loadedmetadata", onReady);
-      audio.removeEventListener("canplay", onReady);
-      resolve();
-    };
-    audio.addEventListener("loadedmetadata", onReady, { once: true });
-    audio.addEventListener("canplay", onReady, { once: true });
-  });
-};
-
 const playElement = (audio, resumeAt = 0) => {
   if (!audio) return Promise.resolve(false);
-  if (pendingCanPlay) {
-    audio.removeEventListener("canplay", pendingCanPlay);
-    pendingCanPlay = null;
+  if (pendingSeek) {
+    pendingSeek.audio.removeEventListener("loadedmetadata", pendingSeek.seek);
+    pendingSeek = null;
   }
 
-  const start = () => {
-    if (resumeAt > 0.15) {
-      try {
-        if (Math.abs((Number(audio.currentTime) || 0) - resumeAt) > 0.35) {
-          audio.currentTime = resumeAt;
-        }
-      } catch (_) {}
-    }
-    return audio
-      .play()
-      .then(() => !audio.paused)
-      .catch(() => false);
+  const seek = () => {
+    if (resumeAt <= 0.15) return;
+    try {
+      if (Math.abs((Number(audio.currentTime) || 0) - resumeAt) > 0.35) {
+        audio.currentTime = resumeAt;
+      }
+    } catch (_) {}
   };
 
-  if (audio.readyState >= 1) return start();
+  if (audio.readyState >= 1) {
+    seek();
+  } else if (resumeAt > 0.15) {
+    // The spot can only be set once the file's length is known.
+    const entry = {
+      audio,
+      seek: () => {
+        if (pendingSeek === entry) pendingSeek = null;
+        seek();
+      },
+    };
+    pendingSeek = entry;
+    audio.addEventListener("loadedmetadata", entry.seek, { once: true });
+  }
 
-  return waitForAudioReady(audio).then(start);
+  // Ask to play straight away, even before the file has loaded. On iPhone a
+  // hidden page is put to sleep as soon as nothing plays, so waiting for the
+  // next song to load first (screen locked) stops the music for good.
+  return audio
+    .play()
+    .then(() => !audio.paused)
+    .catch(() => false);
 };
 
 // A video paused while the page still reports visible is either the user
 // pausing or iOS pausing it just before the lock/home transition. Wait this
 // long for visibilitychange before treating it as a user pause.
 const SYSTEM_PAUSE_GRACE_MS = 700;
+// While the page is hidden the next song (or a repeat) starts this long before
+// the current one ends, so the sound never stops in between: on iPhone a song
+// that reaches its end closes the page's audio session and the page is put to
+// sleep before it can start the next one.
+const END_LEAD_S = 0.5;
 const COMPANION_DRIFT_S = 0.75;
 const COMPANION_RESYNC_MS = 3000;
 
@@ -268,10 +273,11 @@ const useBackgroundAudioHandoff = (
 
   const applyLoop = useCallback(() => {
     const audio = audioRef.current;
-    // Repeat is done by hand in onAudioEnded: iOS Safari does not reliably
-    // honour the native loop attribute for background/locked-screen audio.
+    // Repeat and the next song are started by hand just before the end (see
+    // checkBackgroundEnd). While the page is hidden the element also loops,
+    // only so that it never stops by itself if that start comes late.
     if (audio && activeOwner === ownerIdRef.current) {
-      audio.loop = false;
+      audio.loop = isPageHidden() || backgroundActiveRef.current;
     }
   }, []);
 
@@ -332,6 +338,8 @@ const useBackgroundAudioHandoff = (
   }, []);
 
   const lastContentSrcRef = useRef("");
+  // Which song (and pass of it) the early end was already handled for.
+  const endRef = useRef({ src: "", fired: false, last: 0 });
 
   // Read the position from whichever element is actually playing `nextSrc`,
   // so a new track never resumes at the previous track's time.
@@ -635,6 +643,7 @@ const useBackgroundAudioHandoff = (
       const currentAudio = audioRef.current;
       const wasBackground = backgroundActiveRef.current;
       backgroundActiveRef.current = false;
+      applyLoop();
       markHandoff();
       try {
         video.muted = false;
@@ -664,18 +673,86 @@ const useBackgroundAudioHandoff = (
       else goForeground();
     };
 
+    const finishTrack = () => {
+      if (loopRef.current) {
+        restartBackgroundAudio();
+        return;
+      }
+      const handler = onEndedRef?.current;
+      if (typeof handler === "function") handler();
+    };
+
     const onAudioEnded = () => {
       if (!ownsAudio() || !wantPlayingRef.current) return;
       applyLoop();
       const currentAudio = audioRef.current;
+      const end = endRef.current;
+      // Already moved on just before the end.
+      if (end.fired && end.src === mediaSrc(currentAudio)) return;
       if (loopRef.current) {
         restartBackgroundAudio();
         return;
       }
       if (!currentAudio?.ended && !isTrueTrackEnd(currentAudio, video)) return;
       if (!isPageHidden() && !backgroundActiveRef.current) return;
-      const handler = onEndedRef?.current;
-      if (typeof handler === "function") handler();
+      finishTrack();
+    };
+
+    let endTimer = 0;
+    // Page hidden and the sound playing: start the next song (or the repeat)
+    // just before this one ends, or as soon as the loop has taken it back to
+    // the start if that moment was missed.
+    const checkBackgroundEnd = () => {
+      const currentAudio = audioRef.current;
+      if (!currentAudio || !ownsAudio()) return;
+      const duration = Number(currentAudio.duration);
+      const position = Number(currentAudio.currentTime);
+      if (!Number.isFinite(position)) return;
+      const key = mediaSrc(currentAudio);
+      const end = endRef.current;
+      if (end.src !== key) {
+        end.src = key;
+        end.fired = false;
+        end.last = position;
+      }
+      const known = Number.isFinite(duration) && duration > 2;
+      const wrapped = known && end.last > duration - 1.5 && position < 1;
+      end.last = position;
+      if (end.fired) {
+        // Same song again (a repeat): watch its end once more.
+        if (known && !wrapped && position < duration - 2) end.fired = false;
+        return;
+      }
+      if (!wantPlayingRef.current || userPausedRef.current) return;
+      if (!isPageHidden() && !backgroundActiveRef.current) return;
+      if (currentAudio.paused || currentAudio.muted || !known) return;
+      const rate = Number(currentAudio.playbackRate) || 1;
+      const left = (duration - position) / rate;
+      if (!wrapped && left > END_LEAD_S) {
+        // Timer as well, in case time updates come too rarely near the end.
+        window.clearTimeout(endTimer);
+        if (left < 3) {
+          endTimer = window.setTimeout(
+            checkBackgroundEnd,
+            Math.max(0, (left - END_LEAD_S) * 1000 + 30),
+          );
+        }
+        return;
+      }
+      // A sound copy much shorter than the same video is still loading.
+      const videoDuration = Number(video.duration);
+      if (
+        !wrapped &&
+        mediaSrc(video) === key &&
+        Number.isFinite(videoDuration) &&
+        videoDuration > 2 &&
+        duration + 1.5 < videoDuration
+      ) {
+        return;
+      }
+      end.fired = true;
+      window.clearTimeout(endTimer);
+      finishTrack();
     };
 
     const syncMediaPosition = () => {
@@ -698,6 +775,11 @@ const useBackgroundAudioHandoff = (
 
     const onVideoRateChange = () => syncCompanion();
 
+    const onAudioTimeUpdate = () => {
+      syncMediaPosition();
+      checkBackgroundEnd();
+    };
+
     const onAudioPause = () => {
       const currentAudio = audioRef.current;
       if (currentAudio && ownsAudio() && !currentAudio.muted) {
@@ -712,7 +794,7 @@ const useBackgroundAudioHandoff = (
     video.addEventListener("seeked", onVideoSeeked);
     video.addEventListener("ratechange", onVideoRateChange);
     audio?.addEventListener("ended", onAudioEnded);
-    audio?.addEventListener("timeupdate", syncMediaPosition);
+    audio?.addEventListener("timeupdate", onAudioTimeUpdate);
     audio?.addEventListener("durationchange", syncMediaPosition);
     audio?.addEventListener("loadedmetadata", syncMediaPosition);
     audio?.addEventListener("play", syncMediaPosition);
@@ -741,7 +823,8 @@ const useBackgroundAudioHandoff = (
       video.removeEventListener("seeked", onVideoSeeked);
       video.removeEventListener("ratechange", onVideoRateChange);
       audio?.removeEventListener("ended", onAudioEnded);
-      audio?.removeEventListener("timeupdate", syncMediaPosition);
+      audio?.removeEventListener("timeupdate", onAudioTimeUpdate);
+      window.clearTimeout(endTimer);
       audio?.removeEventListener("durationchange", syncMediaPosition);
       audio?.removeEventListener("loadedmetadata", syncMediaPosition);
       audio?.removeEventListener("play", syncMediaPosition);

@@ -45,6 +45,7 @@ import WatchCacheManager, {
 } from "../utils/watchCacheManager";
 import PlayerArtwork from "../components/watch/PlayerArtwork";
 import { setPlayerMode, usePlayerMode } from "../utils/playerMode";
+import { setRepeatPlaylist, useRepeatPlaylist } from "../utils/playerRepeat";
 import { usePlayableSrc, useTrackPreload } from "../utils/playerPreload";
 import useMediaSession from "../hooks/useMediaSession";
 import useBackgroundAudioHandoff from "../hooks/useBackgroundAudioHandoff";
@@ -126,7 +127,8 @@ const MediaPlayer = () => {
   const [videoUrl, setVideoUrl] = useState("");
   const [videoTitle, setVideoTitle] = useState("");
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isLooping, setIsLooping] = useState(false);
+  // Repeat playlist: remembered, and shared with the pop-out.
+  const isLooping = useRepeatPlaylist();
   const [filter, setFilter] = useState("all");
   const [sortMode, setSortMode] = useState("custom");
   const [searchQuery, setSearchQuery] = useState("");
@@ -993,13 +995,6 @@ const MediaPlayer = () => {
     });
   }, [isThisPip, libraryPipPlaylist, playPass, watchPip?.updatePip]);
 
-  useEffect(() => {
-    if (!isThisPip || typeof watchPip?.pip?.looping !== "boolean") return;
-    if (watchPip.pip.looping !== isLooping) {
-      setIsLooping(watchPip.pip.looping);
-    }
-  }, [isThisPip, watchPip?.pip?.looping, isLooping]);
-
   const restoreFromPip = useCallback(() => {
     const pipData = watchPip?.pip;
     if (!pipData) return;
@@ -1016,7 +1011,6 @@ const MediaPlayer = () => {
         video.id === pipData.videoId || video.id === pipData.libraryVideoId,
     );
     if (idx >= 0) setCurrentVideoIndex(idx);
-    if (typeof pipData.looping === "boolean") setIsLooping(pipData.looping);
     if (typeof pipData.playPass === "number") {
       setPlayPass(clampPlayCount(pipData.playPass));
     }
@@ -2518,17 +2512,12 @@ const MediaPlayer = () => {
                     <button
                       type="button"
                       className={`vp-ctrl ${isLooping ? "active" : ""}`}
-                      onClick={() => {
-                        setIsLooping((prev) => {
-                          const next = !prev;
-                          if (isThisPip) watchPip?.updatePip?.({ looping: next });
-                          return next;
-                        });
-                      }}
+                      onClick={() => setRepeatPlaylist(!isLooping)}
                       title={isLooping ? "Repeat playlist on" : "Repeat playlist off"}
+                      aria-label="Repeat playlist"
                       aria-pressed={isLooping}
                     >
-                      <i className="fas fa-redo" />
+                      <i className="fas fa-repeat" />
                     </button>
                     <button
                       type="button"

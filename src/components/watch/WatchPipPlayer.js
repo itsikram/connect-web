@@ -12,6 +12,7 @@ import useBackgroundAudioHandoff from "../../hooks/useBackgroundAudioHandoff";
 import { clampPlayCount } from "../../utils/videoPlayerLibrary";
 import { getPipPlaylistIndex } from "../../utils/watchPipHelpers";
 import { setPlayerMode, usePlayerMode } from "../../utils/playerMode";
+import { setRepeatPlaylist, useRepeatPlaylist } from "../../utils/playerRepeat";
 import { usePlayableSrc, useTrackPreload } from "../../utils/playerPreload";
 import PlayerArtwork from "./PlayerArtwork";
 import "./WatchPipPlayer.css";
@@ -93,7 +94,10 @@ const WatchPipPlayer = () => {
   // Watches are always video; only the Media page has an audio mode.
   const audioMode = usePlayerMode() === "audio" && isLibrary;
   const [scrubTime, setScrubTime] = useState(null);
-  const looping = !!pip?.looping;
+  // The Media page's playlist follows the remembered "Repeat playlist"
+  // setting; a single Watch only repeats when asked to.
+  const repeatPlaylist = useRepeatPlaylist();
+  const looping = isLibrary ? repeatPlaylist : !!pip?.looping;
   const backgroundEndedRef = useRef(() => {});
   const { src: playSrc, onPlaybackError } = usePlayableSrc(
     pip?.videoUrl,
@@ -1001,12 +1005,14 @@ const WatchPipPlayer = () => {
               className={`watch-pip-btn ${looping ? "is-active" : ""}`}
               onClick={(e) => {
                 e.stopPropagation();
-                updatePip({ looping: !looping });
+                if (isLibrary) setRepeatPlaylist(!looping);
+                else updatePip({ looping: !looping });
               }}
               title={looping ? "Repeat playlist on" : "Repeat playlist off"}
               aria-label={looping ? "Repeat playlist on" : "Repeat playlist off"}
+              aria-pressed={looping}
             >
-              <i className="fas fa-redo" />
+              <i className="fas fa-repeat" />
             </button>
             {isLibrary ? (
               <button
