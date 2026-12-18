@@ -1,7 +1,7 @@
 import React, { Fragment, useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Container, Col, Row } from 'react-bootstrap';
 import { useDispatch, useSelector } from "react-redux";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Ls from '../partials/sidebar/Ls';
 import Rs from '../partials/sidebar/Rs';
 import CreatePost from "../components/post/CreatePost";
@@ -17,6 +17,7 @@ import CacheManager from "../utils/cacheManager"
 import { fetchHomeStoriesCached, peekCachedResource } from "../utils/requestCache"
 import { getSessionProfileId } from "../utils/bootCache"
 import FeedBoostCards from "../components/feed/FeedBoostCards"
+import "../components/feed/PostFeedControls.css"
 
 
 // Stories last a day; a remembered list from within that day is painted at
@@ -34,6 +35,12 @@ const liveStoriesOnly = (list) => {
         const created = story.createdAt ? new Date(story.createdAt).getTime() : NaN
         return Number.isNaN(created) || created > cutoff
     })
+}
+
+// Shown once to someone the feed knows no topics for yet; closing it is remembered.
+const TOPICS_PROMPT_KEY = 'feed:topicsPromptDismissed';
+const topicsPromptDismissed = () => {
+    try { return window.localStorage.getItem(TOPICS_PROMPT_KEY) === '1' } catch (_) { return false }
 }
 
 // The fixed 280px side rails only fit beside the feed on wide screens.
@@ -62,6 +69,10 @@ const Home = () => {
     const [showNewPostsNotification, setShowNewPostsNotification] = useState(false);
     const [newPostsCount, setNewPostsCount] = useState(0);
     const isFirstLoadRef = useRef(true);
+    // The feed's order is fixed per visit; later pages ask for the same visit
+    // so nothing repeats and nothing is skipped while scrolling.
+    const feedVisitRef = useRef(null);
+    const [showTopicsPrompt, setShowTopicsPrompt] = useState(false);
 
     // setting state to store posts data
 
@@ -119,6 +130,8 @@ const Home = () => {
                 dispatch(loadPosts(latestPosts, { append: false }))
                 CacheManager.setCachedPosts(latestPosts)
                 setPageNumber(1)
+                feedVisitRef.current = nfRes.data.visit || null
+                setShowTopicsPrompt(Boolean(nfRes.data.coldStart) && !topicsPromptDismissed())
                 setHasNewPosts(nfRes.data.hasMore ?? nfRes.data.hasNewPost ?? false)
 
                 if (newPostsInFetch.length > 0) {
@@ -147,7 +160,8 @@ const Home = () => {
         try {
             const nfRes = await api.get('/feed/posts', {
                 params: {
-                    page: nextPage
+                    page: nextPage,
+                    ...(feedVisitRef.current ? { visit: feedVisitRef.current } : {}),
                 }
             })
             if (nfRes.status === 200) {
@@ -164,6 +178,11 @@ const Home = () => {
             dispatch(setLoading(false))
         }
     }, [dispatch, hasNewPosts, pageNumber])
+
+    const dismissTopicsPrompt = useCallback(() => {
+        setShowTopicsPrompt(false)
+        try { window.localStorage.setItem(TOPICS_PROMPT_KEY, '1') } catch (_) { /* private mode */ }
+    }, [])
 
     const fetchStories = useCallback(async (forceRefresh = false) => {
         try {
@@ -329,6 +348,21 @@ const Home = () => {
 
 
                                 <div id="nf-post-container" ref={postContainer}>
+
+                                    {showTopicsPrompt && (
+                                        <div className="feed-topics-prompt">
+                                            <p>
+                                                <b>Make this feed yours</b>
+                                                Pick a few topics you like and your feed will follow them.
+                                            </p>
+                                            <div className="feed-topics-prompt-actions">
+                                                <Link to="/settings/feed">Choose topics</Link>
+                                                <button type="button" aria-label="Not now" onClick={dismissTopicsPrompt}>
+                                                    <i className="far fa-times" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {feedLoaded && (
                                         <FeedBoostCards
