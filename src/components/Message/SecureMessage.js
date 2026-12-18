@@ -3,6 +3,9 @@ import { createPortal } from "react-dom";
 import api from "../../api/api";
 import { showErrorToast } from "../../utils/toastUtils";
 import { requireDeviceUnlock } from "../../utils/deviceUnlock";
+import { PROFILE_IMG_REFERRER_POLICY, sanitizeProfileImageUrl } from "../../utils/profileImage";
+import { formatReadTime, secureReadMs } from "../../utils/secureReadTime";
+import config from "../../config/config.json";
 import "./SecureMessage.css";
 
 // Reading two secure messages back to back needs one unlock.
@@ -32,12 +35,18 @@ const timeLeftLabel = (expiresAt) => {
   return `Expires in ${minutes}m`;
 };
 
-// How long the content stays on screen: long enough to read, never forever.
-const viewSecondsFor = (content) => {
-  if (content?.attachment) return 30;
-  const words = String(content?.text || "").trim().split(/\s+/).filter(Boolean).length;
-  return Math.min(60, Math.max(10, Math.ceil(words / 3) + 8));
-};
+// Away from the page for this long, the message vanishes unread.
+const HIDDEN_LIMIT_MS = 60 * 1000;
+// A photo that takes longer than this to load counts as failed.
+const PHOTO_LOAD_LIMIT_MS = 30 * 1000;
+const TICK_MS = 200;
+// From here on the countdown turns amber.
+const LAST_CALL_MS = 5000;
+// Short messages are shown in larger type.
+const SHORT_TEXT = 80;
+
+const RING_RADIUS = 20;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 const isImageUrl = (url) =>
   /\.(png|jpe?g|gif|webp|heic|heif|bmp|svg)(\?|$)|\/image\/upload\//i.test(String(url || ""));
@@ -45,105 +54,241 @@ const isImageUrl = (url) =>
 /**
  * Full-screen one-time viewer. The content only lives in this component's
  * state: it is never written to the message list, Redux or any cache.
+ *
+ * It stays open for as long as the message takes to read (secureReadMs), and
+ * only time the message can actually be read counts: not while a photo is
+ * loading, nor while the page is in the background.
  */
-export const SecureMessageViewer = ({ content, senderName, onClose }) => {
-  const total = viewSecondsFor(content);
-  const [secondsLeft, setSecondsLeft] = useState(total);
+export const SecureMessageViewer = ({ content, senderName, senderPic, onClose }) => {
+  const text = content?.text || "";
+  const attachment = content?.attachment || "";
+  const photo = attachment && isImageUrl(attachment) ? attachment : "";
+
+  const [total] = useState(() => secureReadMs(content));
+  const [leftMs, setLeftMs] = useState(total);
+  const [photoState, setPhotoState] = useState(photo ? "loading" : "ready");
   const [obscured, setObscured] = useState(
     typeof document !== "undefined" && document.visibilityState !== "visible",
   );
+
+  const cardRef = useRef(null);
+  const bodyRef = useRef(null);
+  const revealRef = useRef(null);
+  const loadingRef = useRef(false);
+  loadingRef.current = photoState === "loading";
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
   useEffect(() => {
-    const started = Date.now();
-    const timer = window.setInterval(() => {
-      const left = total - Math.floor((Date.now() - started) / 1000);
-      setSecondsLeft(Math.max(0, left));
-      if (left <= 0) {
+    let last = Date.now();
+    let away = document.visibilityState !== "visible";
+    let read = 0;
+    let hidden = 0;
+    let loading = 0;
+
+    const tick = () => {
+      const now = Date.now();
+      const step = Math.max(0, now - last);
+      last = now;
+      if (away) {
+        hidden += step;
+      } else if (loadingRef.current) {
+        loading += step;
+        if (loading >= PHOTO_LOAD_LIMIT_MS) {
+          loading = 0;
+          setPhotoState("failed");
+        }
+      } else {
+        read += step;
+        setLeftMs(Math.max(0, total - read));
+      }
+      if (read >= total || hidden >= HIDDEN_LIMIT_MS) {
         window.clearInterval(timer);
         closeRef.current?.();
       }
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [total]);
+    };
+    const timer = window.setInterval(tick, TICK_MS);
 
-  // Hide the content whenever the tab / window is not in front (switching
-  // apps, screen-capture pickers, alt-tab) and on Escape.
-  useEffect(() => {
-    const hide = () => setObscured(true);
-    const sync = () =>
-      setObscured(document.visibilityState !== "visible" || !document.hasFocus());
-    const onKey = (event) => {
+    // Hide the content whenever the tab / window is not in front (switching
+    // apps, screen-capture pickers, alt-tab). The time up to this moment is
+    // counted first, because browsers slow or stop timers in the background.
+    const setAway = (next) => {
+      tick();
+      away = next;
+      setObscured(next);
+    };
+    const hide = () => setAway(true);
+    const sync = () => setAway(document.visibilityState !== "visible" || !document.hasFocus());
+    revealRef.current = sync;
+
+    const onKeyDown = (event) => {
       if (event.key === "Escape") closeRef.current?.();
+      if (event.key === "PrintScreen") hide();
+      if (event.key === "Tab") {
+        // Keep the keyboard inside the popup.
+        const stops = Array.from(cardRef.current?.querySelectorAll("button, a[href]") || []);
+        if (!stops.length) return;
+        const at = stops.indexOf(document.activeElement);
+        const next = event.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at + 1) % stops.length;
+        event.preventDefault();
+        stops[next].focus();
+      }
+    };
+    const onKeyUp = (event) => {
       if (event.key === "PrintScreen") hide();
     };
     window.addEventListener("blur", hide);
     window.addEventListener("focus", sync);
     document.addEventListener("visibilitychange", sync);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onKey);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
     return () => {
+      window.clearInterval(timer);
       window.removeEventListener("blur", hide);
       window.removeEventListener("focus", sync);
       document.removeEventListener("visibilitychange", sync);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onKey);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
     };
+  }, [total]);
+
+  // Move the keyboard (and a phone's on-screen keyboard) away from the
+  // composer; the arrow keys then scroll a long message.
+  useEffect(() => {
+    const before = document.activeElement;
+    bodyRef.current?.focus({ preventScroll: true });
+    return () => before?.isConnected && before.focus?.({ preventScroll: true });
   }, []);
 
-  const progress = Math.max(0, Math.min(1, secondsLeft / total));
+  // A long message must not let the phone's screen switch itself off. The
+  // browser drops the lock when the page is hidden, so ask again on return.
+  useEffect(() => {
+    if (obscured || !navigator.wakeLock?.request) return undefined;
+    let lock = null;
+    let done = false;
+    navigator.wakeLock
+      .request("screen")
+      .then((granted) => {
+        if (done) granted.release().catch(() => {});
+        else lock = granted;
+      })
+      .catch(() => {});
+    return () => {
+      done = true;
+      lock?.release().catch(() => {});
+    };
+  }, [obscured]);
+
+  const loading = photoState === "loading";
+  const paused = obscured || loading;
+  const lastCall = !paused && leftMs <= LAST_CALL_MS;
+  let note = "You can only open this once";
+  if (obscured) note = "Paused while hidden";
+  else if (loading) note = "Time starts when the photo loads";
 
   return createPortal(
     <div
       className="secure-viewer-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Secure message"
       onContextMenu={(e) => e.preventDefault()}
+      // React sends clicks in a portal to the message bubble behind it.
+      onClick={(e) => e.stopPropagation()}
     >
-      <div className="secure-viewer-card">
+      <div
+        ref={cardRef}
+        className="secure-viewer-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label={senderName ? `Secure message from ${senderName}` : "Secure message"}
+      >
         <div className="secure-viewer-head">
-          <span className="secure-viewer-badge">
-            <i className="fas fa-lock" aria-hidden="true"></i> Secure message
+          <span className="secure-viewer-avatar" aria-hidden="true">
+            <img
+              src={sanitizeProfileImageUrl(senderPic, 96) || config.defaultProfile}
+              alt=""
+              referrerPolicy={PROFILE_IMG_REFERRER_POLICY}
+              draggable={false}
+              onError={(e) => {
+                if (!e.currentTarget.src.endsWith(config.defaultProfile)) {
+                  e.currentTarget.src = config.defaultProfile;
+                }
+              }}
+            />
+            <i className="fas fa-lock"></i>
           </span>
-          {senderName ? <span className="secure-viewer-from">from {senderName}</span> : null}
-          <button type="button" className="secure-viewer-close" onClick={onClose} aria-label="Close">
-            <i className="fas fa-times" aria-hidden="true"></i>
-          </button>
+          <div className="secure-viewer-who">
+            <strong>{senderName || "Secure message"}</strong>
+            {senderName ? <span>Secure message</span> : null}
+          </div>
         </div>
 
-        <div className={`secure-viewer-body${obscured ? " is-obscured" : ""}`}>
-          {content?.attachment ? (
-            isImageUrl(content.attachment) ? (
-              <img
-                src={content.attachment}
-                alt="Secure attachment"
-                className="secure-viewer-image"
-                draggable={false}
-              />
-            ) : (
-              <a className="secure-viewer-file" href={content.attachment} target="_blank" rel="noreferrer">
+        <div
+          ref={bodyRef}
+          tabIndex={-1}
+          className={`secure-viewer-body${obscured ? " is-obscured" : ""}`}
+        >
+          <div className="secure-viewer-content">
+            {photo ? (
+              <div className={`secure-viewer-photo is-${photoState}`}>
+                {photoState === "failed" ? (
+                  <>
+                    <span>The photo didn't load.</span>
+                    <button type="button" onClick={() => setPhotoState("loading")}>
+                      Try again
+                    </button>
+                  </>
+                ) : (
+                  <img
+                    src={photo}
+                    alt="Secure attachment"
+                    draggable={false}
+                    onLoad={() => setPhotoState("ready")}
+                    onError={() => setPhotoState("failed")}
+                  />
+                )}
+                {loading ? <i className="fas fa-spinner fa-spin" aria-hidden="true"></i> : null}
+              </div>
+            ) : null}
+            {attachment && !photo ? (
+              <a className="secure-viewer-file" href={attachment} target="_blank" rel="noreferrer">
                 <i className="fas fa-file" aria-hidden="true"></i> Open attachment
               </a>
-            )
-          ) : null}
-          {content?.text ? <p className="secure-viewer-text">{content.text}</p> : null}
+            ) : null}
+            {text ? (
+              <p
+                dir="auto"
+                className={`secure-viewer-text${!attachment && text.length <= SHORT_TEXT ? " is-short" : ""}`}
+              >
+                {text}
+              </p>
+            ) : null}
+          </div>
           {obscured ? (
-            <div className="secure-viewer-shield">
+            <button type="button" className="secure-viewer-shield" onClick={() => revealRef.current?.()}>
               <i className="fas fa-eye-slash" aria-hidden="true"></i>
-              <span>Hidden while Connect is in the background</span>
-            </div>
+              Hidden for privacy. Tap to show.
+            </button>
           ) : null}
         </div>
 
-        <div className="secure-viewer-foot">
-          <div className="secure-viewer-progress" aria-hidden="true">
-            <span style={{ transform: `scaleX(${progress})` }} />
-          </div>
-          <span className="secure-viewer-timer">
-            Vanishes in {secondsLeft}s · it can't be opened again
+        <div className={`secure-viewer-foot${lastCall ? " is-last-call" : ""}`}>
+          <span className="secure-viewer-ring" role="timer" aria-label={`${formatReadTime(leftMs)} left to read`}>
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r={RING_RADIUS} />
+              <circle
+                className="secure-viewer-ring-left"
+                cx="22"
+                cy="22"
+                r={RING_RADIUS}
+                strokeDasharray={RING_LENGTH}
+                strokeDashoffset={RING_LENGTH * (1 - leftMs / total)}
+              />
+            </svg>
+            <span aria-hidden="true">{formatReadTime(leftMs)}</span>
           </span>
+          <span className="secure-viewer-note">{note}</span>
+          <button type="button" className="secure-viewer-done" onClick={onClose}>
+            Done
+          </button>
         </div>
       </div>
     </div>,
@@ -152,7 +297,7 @@ export const SecureMessageViewer = ({ content, senderName, onClose }) => {
 };
 
 /** The bubble content for a secure message (both sides). */
-export const SecureMessageBubble = ({ msg, isMine, senderName, onStateChange }) => {
+export const SecureMessageBubble = ({ msg, isMine, senderName, senderPic, onStateChange }) => {
   const [opening, setOpening] = useState(false);
   const [content, setContent] = useState(null);
   const [, forceTick] = useState(0);
@@ -245,7 +390,12 @@ export const SecureMessageBubble = ({ msg, isMine, senderName, onStateChange }) 
         ) : null}
       </button>
       {content ? (
-        <SecureMessageViewer content={content} senderName={senderName} onClose={closeViewer} />
+        <SecureMessageViewer
+          content={content}
+          senderName={senderName}
+          senderPic={senderPic}
+          onClose={closeViewer}
+        />
       ) : null}
     </>
   );

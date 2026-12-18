@@ -918,6 +918,7 @@ const SingleMessage = ({
           msg={msg}
           isMine={isSent}
           senderName={getProfileDisplayName(connectProfile, "")}
+          senderPic={connectProfile?.profilePic}
           onStateChange={handleSecureStateChange}
         />
       ) : isCallMessage ? (

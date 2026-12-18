@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import api from "../../api/api";
 import { showErrorToast } from "../../utils/toastUtils";
 import { requireDeviceUnlock } from "../../utils/deviceUnlock";
-import { SecureMessageBubble, secureStateOf } from "./SecureMessage";
+import { SecureMessageBubble, SecureMessageViewer, secureStateOf } from "./SecureMessage";
 
 jest.mock("../../api/api", () => ({ __esModule: true, default: { post: jest.fn() } }));
 jest.mock("../../utils/toastUtils", () => ({ showErrorToast: jest.fn() }));
@@ -43,7 +43,7 @@ describe("SecureMessageBubble", () => {
     // The content is only in the viewer; nothing was written back yet.
     expect(onStateChange).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByText("meet at 7")).not.toBeInTheDocument();
     expect(onStateChange).toHaveBeenCalledWith("m1", "opened", expect.any(String));
   });
@@ -112,5 +112,98 @@ describe("SecureMessageBubble", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open secure message" }));
     await waitFor(() => expect(showErrorToast).toHaveBeenCalledWith("Your device didn't confirm it was you"));
     expect(api.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("SecureMessageViewer", () => {
+  const after = (seconds) => act(() => { jest.advanceTimersByTime(seconds * 1000); });
+  const setVisible = (visible) => {
+    Object.defineProperty(document, "visibilityState", { value: visible ? "visible" : "hidden", configurable: true });
+    document.hasFocus = () => visible;
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+  };
+  const open = (content) => {
+    const onClose = jest.fn();
+    render(<SecureMessageViewer content={content} senderName="Rafi" onClose={onClose} />);
+    return onClose;
+  };
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    delete document.visibilityState;
+    delete document.hasFocus;
+  });
+
+  it("stays open as long as the message takes to read", () => {
+    const short = open({ text: "ok", attachment: "" });
+    after(4.5);
+    expect(short).not.toHaveBeenCalled();
+    after(0.6);
+    expect(short).toHaveBeenCalledTimes(1);
+
+    // 300 words: 2:03, where the old rule stopped at one minute.
+    const long = open({ text: Array(300).fill("word").join(" "), attachment: "" });
+    after(120);
+    expect(long).not.toHaveBeenCalled();
+    after(4);
+    expect(long).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts only the time the message is on screen", () => {
+    const onClose = open({ text: "ok", attachment: "" });
+    after(2);
+    setVisible(false);
+    expect(screen.getByText("Paused while hidden")).toBeInTheDocument();
+    after(30);
+    expect(onClose).not.toHaveBeenCalled();
+    setVisible(true);
+    expect(screen.getByText("You can only open this once")).toBeInTheDocument();
+    after(2.4);
+    expect(onClose).not.toHaveBeenCalled();
+    after(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("vanishes when it is left hidden for a minute", () => {
+    const onClose = open({ text: "word ".repeat(300), attachment: "" });
+    setVisible(false);
+    after(59);
+    expect(onClose).not.toHaveBeenCalled();
+    after(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts the time when the photo has loaded, and offers to retry", () => {
+    const onClose = open({ text: "", attachment: "https://x.test/p.jpg" });
+    after(25);
+    expect(screen.getByText("Time starts when the photo loads")).toBeInTheDocument();
+    fireEvent.error(screen.getByAltText("Secure attachment"));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.load(screen.getByAltText("Secure attachment"));
+    after(17);
+    expect(onClose).not.toHaveBeenCalled();
+    after(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up on a photo that never loads instead of staying open", () => {
+    const onClose = open({ text: "", attachment: "https://x.test/p.jpg" });
+    after(31);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    after(19);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps clicks and the keyboard inside the popup", () => {
+    const behind = jest.fn();
+    render(
+      <div onClick={behind}>
+        <SecureMessageViewer content={{ text: "hi", attachment: "" }} onClose={() => {}} />
+      </div>,
+    );
+    fireEvent.click(screen.getByText("hi"));
+    expect(behind).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
   });
 });
