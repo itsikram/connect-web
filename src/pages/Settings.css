@@ -783,3 +783,101 @@ body:has(.set-savebar) .enable-push-banner {
 .react-confirm-alert-body h1 {
     color: #000 !important;
 }
+
+/* ---- Feed: topic chips and the list of snoozed people ---- */
+
+.setting-page .set-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.setting-page .set-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 14px;
+    border: 1px solid var(--set-border);
+    border-radius: 999px;
+    background: var(--set-fill);
+    color: var(--set-text);
+    font-size: 0.9rem;
+    font-weight: 550;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.setting-page .set-chip:hover {
+    background: var(--set-fill-strong);
+}
+
+.setting-page .set-chip.active {
+    border-color: var(--set-accent);
+    background: var(--set-accent-soft);
+    color: var(--set-accent);
+}
+
+.setting-page .set-chip i {
+    font-size: 0.72rem;
+}
+
+.setting-page .set-chip:focus-visible {
+    outline: 2px solid var(--set-accent);
+    outline-offset: 2px;
+}
+
+.setting-page .set-people {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.setting-page .set-people li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+}
+
+.setting-page .set-people li + li {
+    border-top: 1px solid var(--set-border);
+}
+
+.setting-page .set-people img,
+.setting-page .set-person-blank {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.setting-page .set-person-blank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--set-fill);
+    color: var(--set-muted);
+}
+
+.setting-page .set-person-text {
+    flex: 1 1 0;
+    min-width: 0;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+}
+
+.setting-page .set-person-text small {
+    display: block;
+    color: var(--set-muted);
+    font-size: 0.82rem;
+    font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .setting-page .set-chip {
+        transition: none;
+    }
+}

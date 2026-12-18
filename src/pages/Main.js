@@ -184,6 +184,7 @@ const AccountSetting = lazy(() => import("../components/setting/AccountSetting.j
 const PrivacySetting = lazy(() => import("../components/setting/PrivacySetting.js"));
 const NotificationSetting = lazy(() => import("../components/setting/NotificationSetting.js"));
 const StorageSetting = lazy(() => import("../components/setting/StorageSetting"));
+const FeedSetting = lazy(() => import("../components/setting/FeedSetting"));
 const MessageSetting = lazy(() => import("../components/setting/MessageSetting.js"));
 const PreferenceSetting = lazy(() => import("../components/setting/PreferenceSetting.js"));
 const PermissionsSetting = lazy(() => import("../components/setting/PermissionsSetting.js"));
@@ -3002,6 +3003,7 @@ const Main = () => {
               <Route path="preference" element={<PreferenceSetting />} />
               <Route path="sound" element={<Navigate to="/settings/preference" replace />} />
               <Route path="storage" element={<StorageSetting />} />
+              <Route path="feed" element={<FeedSetting />} />
               <Route path="cache" element={<Navigate to="/settings/storage" replace />} />
               <Route path="permissions" element={<PermissionsSetting />} />
               <Route path="expressions" element={<ExpressionTestSetting />} />

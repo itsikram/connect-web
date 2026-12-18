@@ -1,0 +1,210 @@
+/* The reason line on a suggested post, the card left behind by a hidden
+   post, and the "Why am I seeing this?" dialog. Colours come from the post
+   card's own variables (PostCard.css), so light and dark both follow. */
+
+.post-feed-reason {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--post-text-muted, #a8b0bb);
+}
+
+.post-feed-reason i {
+  flex: none;
+  font-size: 11px;
+  color: var(--post-accent, #12c8ea);
+}
+
+.post-feed-reason span {
+  overflow-wrap: anywhere;
+}
+
+.nf-post.feed-hidden-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px var(--post-pad-x, 16px);
+  color: var(--post-text, #f2f6f7);
+}
+
+.feed-hidden-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1 1 240px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.feed-hidden-text i {
+  margin-top: 3px;
+  color: var(--post-text-muted, #a8b0bb);
+}
+
+.feed-hidden-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feed-hidden-actions button,
+.feed-why-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--post-border, rgba(255, 255, 255, 0.08));
+  border-radius: 999px;
+  background: var(--post-hover, rgba(255, 255, 255, 0.06));
+  color: var(--post-text, #f2f6f7);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.feed-hidden-actions button:first-child {
+  border-color: transparent;
+  background: var(--post-accent-soft, rgba(18, 200, 234, 0.14));
+  color: var(--post-accent, #12c8ea);
+}
+
+.feed-hidden-actions button:hover:not(:disabled),
+.feed-why-btn:hover {
+  background: var(--post-accent-soft, rgba(18, 200, 234, 0.14));
+}
+
+.feed-hidden-actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.feed-hidden-actions button:focus-visible,
+.feed-why-btn:focus-visible,
+.feed-why-link:focus-visible {
+  outline: 2px solid var(--post-accent, #12c8ea);
+  outline-offset: 2px;
+}
+
+.feed-why {
+  color: var(--post-text, inherit);
+}
+
+.feed-why-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feed-why-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.feed-why-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--post-accent-soft, rgba(18, 200, 234, 0.14));
+  color: var(--post-accent, #12c8ea);
+  font-size: 14px;
+}
+
+.feed-why-plain,
+.feed-why-note {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.75;
+}
+
+.feed-why-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.feed-why-link {
+  margin-left: auto;
+  padding: 6px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--post-accent, #12c8ea);
+}
+
+/* The topic prompt above the feed for someone the feed knows nothing about. */
+.feed-topics-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--post-border, rgba(255, 255, 255, 0.08));
+  border-radius: 16px;
+  background: var(--post-bg, rgba(20, 27, 30, 0.96));
+  color: var(--post-text, #f2f6f7);
+}
+
+.feed-topics-prompt p {
+  margin: 0;
+  flex: 1 1 220px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.feed-topics-prompt p b {
+  display: block;
+  font-size: 15px;
+}
+
+.feed-topics-prompt-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.feed-topics-prompt a {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--post-accent, #12c8ea);
+  color: var(--post-cta-text, #04222a);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.feed-topics-prompt button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--post-text-muted, #a8b0bb);
+  cursor: pointer;
+}
+
+.feed-topics-prompt button:hover {
+  background: var(--post-hover, rgba(255, 255, 255, 0.06));
+}
+
+/* The menu holds longer lines now ("Snooze Rahim for 30 days"). */
+.nf-post .header .author-info .right .options-dropdown .post-option-menu {
+  width: max-content;
+  max-width: min(280px, 80vw);
+}

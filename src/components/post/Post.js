@@ -33,6 +33,7 @@ import config from "../../config/config.json";
 import OptionsDropdown from "./OptionsDropdown";
 import ReportModal from "../modal/ReportModal";
 import { AuthorDisplayName } from "../feed/OfficialBadge";
+import { usePostFeed } from "../feed/PostFeedControls";
 import "./CommentStyles.css";
 import "./PostCard.css";
 import "./SharePostModal.css";
@@ -59,6 +60,9 @@ let getLastPostId = () => {
 let setVisitedPost = (id) => {
   localStorage.setItem("lastPostId", id);
 };
+
+/** How long a post must stay on screen to count as seen. */
+const SEEN_AFTER_MS = 1000;
 
 const Post = React.memo(
   ({ data, postContainer, index, onPostDeleted, onPostUpdated }) => {
@@ -139,6 +143,7 @@ const Post = React.memo(
     let displayedPost = useRef();
     let reactButtonsRef = useRef(null);
     let reactLockRef = useRef(false);
+    let hideFromFeedRef = useRef(null);
     let longPressTimerRef = useRef(null);
     let longPressTriggeredRef = useRef(false);
     let pressStartRef = useRef({ x: 0, y: 0 });
@@ -238,6 +243,8 @@ const Post = React.memo(
               },
             ],
           });
+        } else if (hideFromFeedRef.current) {
+          hideFromFeedRef.current();
         } else {
           $(target).parents(".nf-post").hide();
         }
@@ -527,6 +534,11 @@ const Post = React.memo(
       setIsPostOption((prev) => !prev);
     }, []);
 
+    // "Show more / fewer like this", "Snooze", "Why am I seeing this?" and
+    // the reason line of a suggested post.
+    const feed = usePostFeed(post, { isAuth, onAction: closePostOption });
+    hideFromFeedRef.current = feed.hide;
+
     let editAudienceClick = useCallback(
       (e) => {
         setIsEditAudienceModal(true);
@@ -585,36 +597,47 @@ const Post = React.memo(
     //     });
     // }, [])
 
-    const triggeredSet = useRef(new Set()); // Keeps track of already-triggered items
+    // A post counts as seen once half of it (or, for a tall post, most of
+    // the screen) has stayed in view for a second. The screen is the frame:
+    // the feed's own container does not scroll, so measured against it every
+    // post counted as seen the moment it was drawn, read or not.
+    const seenSentRef = useRef(false);
+    const isFeedHidden = feed.isHidden;
     useEffect(() => {
-      const handleVisible = (postId) => {
-        socket.emit("viewPost", { visitorId: myProfileId, postId });
-        // Place your custom logic here (e.g. animation, API call, etc.)
-      };
+      const el = nfPosts.current[index];
+      if (!el || !post._id || !myProfileId || isFeedHidden || seenSentRef.current) return undefined;
+      if (typeof IntersectionObserver === "undefined") return undefined;
 
+      let timer = null;
       const observer = new IntersectionObserver(
-        (entries, obs) => {
-          entries.forEach((entry) => {
-            const index = Number(entry.target.dataset.index);
-            if (entry.isIntersecting && !triggeredSet.current.has(index)) {
-              triggeredSet.current.add(index);
-              handleVisible(entry.target.dataset.id);
-              obs.unobserve(entry.target); // Stop observing this element
-            }
-          });
+        ([entry]) => {
+          const inView =
+            entry.isIntersecting &&
+            (entry.intersectionRatio >= 0.5 ||
+              entry.intersectionRect.height >= window.innerHeight * 0.6);
+          if (inView && !timer) {
+            timer = setTimeout(() => {
+              timer = null;
+              // A tab left open in the background is not being read.
+              if (document.visibilityState !== "visible") return;
+              seenSentRef.current = true;
+              socket.emit("viewPost", { visitorId: myProfileId, postId: post._id });
+              observer.disconnect();
+            }, SEEN_AFTER_MS);
+          } else if (!inView && timer) {
+            clearTimeout(timer);
+            timer = null;
+          }
         },
-        {
-          root: postContainer.current,
-          threshold: 0.5,
-        },
+        { threshold: [0, 0.25, 0.5, 0.75, 1] },
       );
-
-      nfPosts.current.forEach((el) => el && observer.observe(el));
+      observer.observe(el);
 
       return () => {
+        clearTimeout(timer);
         observer.disconnect();
       };
-    }, []);
+    }, [index, post._id, myProfileId, isFeedHidden]);
 
     const PostContent = useMemo(() => {
       switch (type) {
@@ -661,6 +684,7 @@ const Post = React.memo(
                       <span className="post-time">
                         <Momemt fromNow>{post.createdAt}</Momemt>
                       </span>
+                      {feed.reasonLine}
                     </div>
                   </div>
                   <div className="right">
@@ -681,7 +705,10 @@ const Post = React.memo(
                             </>
                           )}
                           {!isAuth && (
-                            <li onClick={openReportModal}>Report This Post</li>
+                            <>
+                              {feed.menuItems}
+                              <li onClick={openReportModal}>Report This Post</li>
+                            </>
                           )}
                         </ul>
                       </OptionsDropdown>
@@ -1027,6 +1054,7 @@ const Post = React.memo(
                       <span className="post-time">
                         <Momemt fromNow>{post.createdAt}</Momemt>
                       </span>
+                      {feed.reasonLine}
                     </div>
                   </div>
                   <div className="right">
@@ -1044,8 +1072,11 @@ const Post = React.memo(
                           </>
                         )}
                         {!isAuth && (
-                          <li onClick={openReportModal}>Report This Post</li>
-                        )}
+                            <>
+                              {feed.menuItems}
+                              <li onClick={openReportModal}>Report This Post</li>
+                            </>
+                          )}
                       </ul>
                     </OptionsDropdown>
 
@@ -1286,6 +1317,8 @@ const Post = React.memo(
       postOptionClick,
       closePostOption,
       openReportModal,
+      feed.menuItems,
+      feed.reasonLine,
       gotoEdit,
       displayedPost,
       likeBtnOnClick,
@@ -1313,7 +1346,8 @@ const Post = React.memo(
 
     return (
       <>
-        {PostContent}
+        {feed.hiddenCard || PostContent}
+        {feed.whyModal}
         {isReportModal && post?._id && (
           <ReportModal
             isOpen={isReportModal}
