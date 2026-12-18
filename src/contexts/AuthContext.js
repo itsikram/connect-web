@@ -20,6 +20,7 @@ import ProfileCacheManager from "../utils/profileCacheManager";
 import MessageCacheManager from "../utils/messageCacheManager";
 import ContactCacheManager from "../utils/contactCacheManager";
 import { getServerAddress } from "../utils/offlineUtils";
+import { forgetRecentUnlock } from "../utils/deviceUnlock";
 // Import socket lazily to avoid circular dependency at module load time
 const getSocket = () => {
   // Dynamic import to break circular dependency
@@ -390,6 +391,7 @@ export const AuthProvider = ({ children }) => {
   // Handle logout
   const handleLogout = useCallback(() => {
     console.log("🚪 Logging out user...");
+    forgetRecentUnlock();
 
     // Remove web push + browser registration so this device stops getting alerts
     try {

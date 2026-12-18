@@ -5,6 +5,9 @@ import { showErrorToast } from "../../utils/toastUtils";
 import { requireDeviceUnlock } from "../../utils/deviceUnlock";
 import "./SecureMessage.css";
 
+// Reading two secure messages back to back needs one unlock.
+const UNLOCK_REUSE_MS = 30 * 1000;
+
 export const SECURE_MESSAGE_TYPE = "secure";
 export const SECURE_PLACEHOLDER = "🔒 Secure message";
 
@@ -173,7 +176,7 @@ export const SecureMessageBubble = ({ msg, isMine, senderName, onStateChange }) 
     try {
       // The device's own lock (Windows Hello, Touch ID, fingerprint, PIN)
       // comes first, so a borrowed or unattended device can't open it.
-      await requireDeviceUnlock();
+      await requireDeviceUnlock({ reuseWithinMs: UNLOCK_REUSE_MS });
     } catch (error) {
       if (error?.code !== "cancelled") {
         showErrorToast(error?.message || "Couldn't verify it's you on this device");

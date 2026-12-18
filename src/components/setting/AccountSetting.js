@@ -13,8 +13,10 @@ import { SettingCard, SettingRow, SwitchRow, TextRow } from "./settingUi";
 import {
   confirmWithDeviceLock,
   getAppLockEnabled,
+  getDeviceLockEnabled,
   isDeviceUnlockAvailable,
   setAppLockEnabled,
+  setDeviceLockEnabled,
   subscribeAppLock,
 } from "../../utils/deviceUnlock";
 
@@ -175,6 +177,25 @@ const AccountSetting = () => {
       unsubscribe();
     };
   }, []);
+
+  const [deviceLockOn, setDeviceLockOn] = useState(getDeviceLockEnabled);
+  const handleDeviceLockToggle = async (next) => {
+    if (appLockBusy) return;
+    setAppLockBusy(true);
+    try {
+      await setDeviceLockEnabled(next);
+      setDeviceLockOn(next);
+      showSuccessToast(
+        next ? "Connect uses this device's lock" : "Connect no longer uses this device's lock in this browser",
+      );
+    } catch (error) {
+      if (error?.code !== "cancelled") {
+        showErrorToast(error?.message || "Couldn't verify it's you on this device");
+      }
+    } finally {
+      setAppLockBusy(false);
+    }
+  };
 
   const handleAppLockToggle = useCallback(async (next) => {
     if (appLockBusy) return;
@@ -419,16 +440,28 @@ const AccountSetting = () => {
       </SettingCard>
 
       <SettingCard title="This device">
+        {appLockAvailable ? (
+          <SwitchRow
+            id="device-lock-toggle"
+            label="Use this device's lock"
+            tip="Asks for your fingerprint, face or PIN before secure messages and account changes. Websites can only do this through your browser's own passkey window. The Connect app for Android goes straight to your fingerprint. Turn this off to skip that window in this browser."
+            checked={deviceLockOn}
+            disabled={appLockBusy}
+            onChange={handleDeviceLockToggle}
+          />
+        ) : null}
         <SwitchRow
           id="app-lock-toggle"
           label="Lock Connect"
           tip={
-            appLockAvailable
-              ? "Connect asks for this device's own lock (fingerprint, face or PIN) each time it opens."
-              : "This browser has no fingerprint, face or PIN lock that Connect can use, so this can't be turned on here."
+            !appLockAvailable
+              ? "This browser has no fingerprint, face or PIN lock that Connect can use, so this can't be turned on here."
+              : deviceLockOn
+                ? "Connect asks for this device's own lock (fingerprint, face or PIN) each time it opens."
+                : "Turn on “Use this device's lock” first."
           }
           checked={appLockOn}
-          disabled={!appLockAvailable || appLockBusy}
+          disabled={!appLockAvailable || !deviceLockOn || appLockBusy}
           onChange={handleAppLockToggle}
         />
       </SettingCard>

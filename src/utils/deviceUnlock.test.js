@@ -1,4 +1,13 @@
-import { DeviceUnlockError, isDeviceUnlockAvailable, requireDeviceUnlock } from "./deviceUnlock";
+import {
+  DeviceUnlockError,
+  forgetRecentUnlock,
+  getAppLockEnabled,
+  getDeviceLockEnabled,
+  isDeviceUnlockAvailable,
+  requireDeviceUnlock,
+  setAppLockEnabled,
+  setDeviceLockEnabled,
+} from "./deviceUnlock";
 
 // authenticatorData with the UV flag set (or not) at byte 32.
 const authData = (uv) => {
@@ -24,6 +33,7 @@ const setup = ({ available = true, secure = true } = {}) => {
 };
 
 afterEach(() => {
+  forgetRecentUnlock();
   window.localStorage.clear();
   delete window.PublicKeyCredential;
 });
@@ -79,4 +89,71 @@ it("reports a dismissed prompt as cancelled and re-registers after repeated fail
 
   await expect(requireDeviceUnlock()).rejects.toMatchObject({ code: "cancelled" });
   expect(window.localStorage.getItem("connect.deviceUnlock.credentialId")).toBeNull();
+});
+
+describe("asking less often", () => {
+  const uv = { response: { authenticatorData: authData(true) } };
+  const ready = () => {
+    const credentials = setup();
+    window.localStorage.setItem("connect.deviceUnlock.credentialId", "AQID");
+    credentials.get.mockResolvedValue(uv);
+    return credentials;
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  it("opens the second secure message without a prompt, until the page is left", async () => {
+    const credentials = ready();
+    await requireDeviceUnlock({ reuseWithinMs: 30000 });
+    await requireDeviceUnlock({ reuseWithinMs: 30000 });
+    expect(credentials.get).toHaveBeenCalledTimes(1);
+
+    jest.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    await requireDeviceUnlock({ reuseWithinMs: 30000 });
+    expect(credentials.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks again for account changes and once the time is up", async () => {
+    const credentials = ready();
+    await requireDeviceUnlock();
+    await requireDeviceUnlock();
+    expect(credentials.get).toHaveBeenCalledTimes(2);
+    const now = Date.now();
+    jest.spyOn(Date, "now").mockReturnValue(now + 31000);
+    await requireDeviceUnlock({ reuseWithinMs: 30000 });
+    expect(credentials.get).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not remember a cancelled prompt as an unlock", async () => {
+    const credentials = ready();
+    credentials.get.mockRejectedValueOnce(Object.assign(new Error("no"), { name: "NotAllowedError" }));
+    await expect(requireDeviceUnlock({ reuseWithinMs: 30000 })).rejects.toMatchObject({ code: "cancelled" });
+    await requireDeviceUnlock({ reuseWithinMs: 30000 });
+    expect(credentials.get).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("turning the device lock off for this browser", () => {
+  it("asks first, then no longer prompts, and turns the app lock off too", async () => {
+    const credentials = setup();
+    window.localStorage.setItem("connect.deviceUnlock.credentialId", "AQID");
+    setAppLockEnabled(true);
+    credentials.get.mockRejectedValueOnce(Object.assign(new Error("no"), { name: "NotAllowedError" }));
+    await expect(setDeviceLockEnabled(false)).rejects.toMatchObject({ code: "cancelled" });
+    expect(getDeviceLockEnabled()).toBe(true);
+    expect(getAppLockEnabled()).toBe(true);
+
+    credentials.get.mockResolvedValue({ response: { authenticatorData: authData(true) } });
+    await setDeviceLockEnabled(false);
+    expect(getDeviceLockEnabled()).toBe(false);
+    expect(getAppLockEnabled()).toBe(false);
+    await expect(requireDeviceUnlock()).resolves.toBe(true);
+    expect(credentials.get).toHaveBeenCalledTimes(2);
+
+    // Turning it back on shows the prompt, though it is still off at that point.
+    await setDeviceLockEnabled(true);
+    expect(credentials.get).toHaveBeenCalledTimes(3);
+    await requireDeviceUnlock();
+    expect(credentials.get).toHaveBeenCalledTimes(4);
+  });
 });

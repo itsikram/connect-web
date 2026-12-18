@@ -4,7 +4,10 @@
 // Uses a WebAuthn platform credential that lives only on this device; the
 // browser shows its native prompt and we check that the user was verified
 // (UV flag). This is a local gate: it proves someone unlocked *this device*,
-// it is not a sign-in and nothing is sent to the server.
+// it is not a sign-in and nothing is sent to the server. A web page has no
+// other way to reach the fingerprint or face reader (the phone app uses the
+// phone's own prompt), so whoever dislikes the browser's window can turn the
+// lock off for this browser in Settings → Account.
 //
 // When the browser or device has no platform authenticator (e.g. most Linux
 // desktops, insecure origins) there is nothing to check against, so the call
@@ -16,6 +19,8 @@ const FAILS_KEY = "connect.deviceUnlock.fails";
 // gone (removed from the device) and a new one is set up on the next try.
 const MAX_FAILS = 2;
 const UV_FLAG = 0x04;
+// "Use this device's lock" (Settings → Account), on unless turned off here.
+const OFF_KEY = "connect.deviceUnlock.off";
 
 export class DeviceUnlockError extends Error {
   constructor(code, message) {
@@ -77,8 +82,13 @@ const userVerified = (authenticatorData) => {
   return bytes.length > 32 && (bytes[32] & UV_FLAG) === UV_FLAG;
 };
 
+// Remembered once it is yes, so the prompt opens without asking the browser
+// again first. A no is asked again: a lock can be added at any time.
+let knownAvailable = false;
+
 /** True when this browser can show a device-lock prompt. */
 export const isDeviceUnlockAvailable = async () => {
+  if (knownAvailable) return true;
   try {
     if (typeof window === "undefined" || !window.isSecureContext) return false;
     const PKC = window.PublicKeyCredential;
@@ -86,7 +96,8 @@ export const isDeviceUnlockAvailable = async () => {
       return false;
     }
     if (!navigator.credentials?.create || !navigator.credentials?.get) return false;
-    return Boolean(await PKC.isUserVerifyingPlatformAuthenticatorAvailable());
+    knownAvailable = Boolean(await PKC.isUserVerifyingPlatformAuthenticatorAvailable());
+    return knownAvailable;
   } catch {
     return false;
   }
@@ -111,6 +122,8 @@ const register = async () => {
         userVerification: "required",
         residentKey: "discouraged",
       },
+      // This device's own reader; no choosing between phones and USB keys.
+      hints: ["client-device"],
       attestation: "none",
       timeout: 60000,
     },
@@ -133,6 +146,7 @@ const verify = async (credentialId) => {
         { type: "public-key", id: fromBase64Url(credentialId), transports: ["internal"] },
       ],
       userVerification: "required",
+      hints: ["client-device"],
       timeout: 60000,
     },
   });
@@ -142,14 +156,36 @@ const verify = async (credentialId) => {
   }
 };
 
-let pending = null;
+export const getDeviceLockEnabled = () => storage.get(OFF_KEY) !== "1";
+
+// One unlock covers the next few secure actions, as in the app. Leaving the
+// page ends it.
+let lastUnlockAt = 0;
+export const forgetRecentUnlock = () => {
+  lastUnlockAt = 0;
+};
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") forgetRecentUnlock();
+  });
+}
 
 /**
  * Resolves true once the device owner is verified (or when the device has no
- * lock to check). Rejects with DeviceUnlockError when the prompt is cancelled
- * or fails. Concurrent calls share one prompt.
+ * lock to check, or its lock is turned off for this browser). Rejects with
+ * DeviceUnlockError when the prompt is cancelled or fails. `reuseWithinMs`
+ * skips the prompt when the user unlocked that recently on this page.
  */
-export const requireDeviceUnlock = () => {
+export const requireDeviceUnlock = async ({ reuseWithinMs = 0 } = {}) => {
+  if (!getDeviceLockEnabled()) return true;
+  if (reuseWithinMs > 0 && Date.now() - lastUnlockAt < reuseWithinMs) return true;
+  return askDevice();
+};
+
+let pending = null;
+
+/** The prompt itself. Concurrent calls share one. */
+const askDevice = () => {
   if (pending) return pending;
   pending = (async () => {
     if (!(await isDeviceUnlockAvailable())) return true;
@@ -158,6 +194,7 @@ export const requireDeviceUnlock = () => {
       if (saved) await verify(saved);
       else await register();
       storage.remove(FAILS_KEY);
+      lastUnlockAt = Date.now();
       return true;
     } catch (error) {
       if (saved) {
@@ -210,6 +247,21 @@ export const setAppLockEnabled = (enabled) => {
   if (enabled) storage.set(APP_LOCK_KEY, "1");
   else storage.remove(APP_LOCK_KEY);
   appLockListeners.forEach((listener) => listener(Boolean(enabled)));
+};
+
+/**
+ * Turns the device lock on or off for this browser, after asking for it: only
+ * its owner may stop it, and turning it on shows that it works. Off also turns
+ * off the app lock, which has nothing left to ask for.
+ */
+export const setDeviceLockEnabled = async (enabled) => {
+  await askDevice();
+  if (enabled) storage.remove(OFF_KEY);
+  else {
+    storage.set(OFF_KEY, "1");
+    forgetRecentUnlock();
+    if (getAppLockEnabled()) setAppLockEnabled(false);
+  }
 };
 
 export const subscribeAppLock = (listener) => {
