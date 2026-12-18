@@ -119,6 +119,7 @@ import { speakMessageText } from "../utils/speakMessage";
 import { isCallBusy, onCallBusyChange } from "../utils/callSession";
 import useShakeDetector from "../hooks/useShakeDetector";
 import { clearLocalStoragePreservingDevicePrefs } from "../utils/storageUtils";
+import { otherUsableAccounts, updateAccount, activeUserId } from "../utils/accountVault";
 import MobileBottomNav from "../partials/MobileBottomNav/MobileBottomNav";
 import OfflineBanner from "../components/OfflineBanner/OfflineBanner";
 import useOnlineStatus from "../hooks/useOnlineStatus";
@@ -2290,6 +2291,29 @@ const Main = () => {
     return () => window.clearTimeout(timer);
   }, [isAuthenticated, profileId]);
 
+  // The account switcher shows this account with its current name and picture.
+  useEffect(() => {
+    if (!isAuthenticated || !myProfile?._id || String(myProfile._id) !== String(profileId)) return;
+    updateAccount(activeUserId(), {
+      name:
+        myProfile.fullName ||
+        [myProfile.user?.firstName, myProfile.user?.surname].filter(Boolean).join(" ") ||
+        "",
+      username: myProfile.username || "",
+      avatar: myProfile.profilePic || "",
+      profileId: String(myProfile._id),
+    });
+  }, [
+    isAuthenticated,
+    profileId,
+    myProfile?._id,
+    myProfile?.fullName,
+    myProfile?.username,
+    myProfile?.profilePic,
+    myProfile?.user?.firstName,
+    myProfile?.user?.surname,
+  ]);
+
   // Listen for auth logout events from API interceptor
   useEffect(() => {
     // Clear browser storage, caches, indexedDB and service workers
@@ -2367,7 +2391,10 @@ const Main = () => {
           // ignore
         }
 
-        await clearAllClientCaches();
+        // Other accounts are signed in here: their sessions, saved videos and
+        // notifications must survive this one's end. logout() below still
+        // removes the cached messages and profile.
+        if (otherUsableAccounts().length === 0) await clearAllClientCaches();
 
         // Clear in-memory deduplication caches
         try {
@@ -2389,7 +2416,7 @@ const Main = () => {
 
       if (logout) {
         try {
-          logout();
+          logout({ expired: true });
         } catch (e) {
           console.warn("logout() threw an error:", e);
         }

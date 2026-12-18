@@ -4,6 +4,7 @@ import api, { invalidateGetCache } from "../../api/api";
 import { showSuccessToast, showErrorToast } from "../../utils/toastUtils";
 import { getProfileSuccess } from "../../services/actions/profileActions";
 import FaceCapture from "../face/FaceCapture";
+import AccountsCard from "./AccountsCard";
 import { AuthContext } from "../../contexts/AuthContext";
 import {
   getUserFromStorage,
@@ -310,8 +311,7 @@ const AccountSetting = () => {
       const deletedAccountRes = await api.post("auth/delete");
       if (deletedAccountRes.status === 200) {
         showSuccessToast(deletedAccountRes.data.message || "Account deleted");
-        logout();
-        window.location.href = "/";
+        if (!logout()?.switchedTo) window.location.href = "/";
       }
     } catch (error) {
       console.error("Delete account error:", error);
@@ -340,6 +340,8 @@ const AccountSetting = () => {
 
   return (
     <>
+      <AccountsCard />
+
       <SettingCard title="Sign in">
         {editEmail ? (
           <form className="set-form" onSubmit={saveEmail}>

@@ -1,0 +1,375 @@
+/* Account switcher: rows, the sheet, the login page list and the screen shown
+   while another account opens. Colours come from liquid-glass.css. */
+
+.acc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acc-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acc-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--lg-text, #e5edf0);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.acc-row:hover:not(:disabled) {
+  background: var(--lg-fill-strong, rgba(255, 255, 255, 0.14));
+}
+
+.acc-row:focus-visible,
+.acc-close:focus-visible,
+.acc-remove:focus-visible,
+.acc-manage:focus-visible {
+  outline: none;
+  box-shadow: var(--lg-focus-ring, 0 0 0 3px rgba(18, 200, 234, 0.4));
+}
+
+.acc-row:disabled {
+  cursor: default;
+}
+
+.acc-row.is-active {
+  background: var(--lg-accent-fill, rgba(18, 200, 234, 0.16));
+}
+
+.acc-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--lg-fill, rgba(255, 255, 255, 0.08));
+}
+
+.acc-row.is-expired .acc-avatar {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.acc-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.acc-copy > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acc-copy strong {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.acc-copy span {
+  color: var(--lg-text-muted, #a8b9c0);
+  font-size: 13px;
+}
+
+.acc-check {
+  flex: none;
+  color: var(--lg-accent-text, #12c8ea);
+  font-size: 20px;
+}
+
+.acc-badge {
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  background: #e0281f;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+}
+
+/* On the header's picture: something new in another account. */
+.sh-avatar {
+  position: relative;
+}
+
+.acc-dot {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--lg-solid, #192225);
+  border-radius: 50%;
+  background: #ff3b30;
+}
+
+.acc-add {
+  color: var(--lg-text, #e5edf0);
+  font-weight: 600;
+}
+
+.acc-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.acc-add-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--lg-fill, rgba(255, 255, 255, 0.08));
+  font-size: 16px;
+}
+
+.acc-note {
+  margin: 4px 12px 8px;
+  color: var(--lg-text-muted, #a8b9c0);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* ---------- In the header's profile menu ---------- */
+
+.acc-header {
+  margin-top: 4px;
+}
+
+.acc-header .acc-row,
+.acc-header .acc-add {
+  min-height: 52px;
+  padding: 6px 12px;
+}
+
+.acc-header .acc-avatar,
+.acc-header .acc-add-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.menu-row-icon.is-accounts {
+  font-size: 18px;
+}
+
+/* ---------- The sheet ---------- */
+
+.acc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10090;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  background: rgba(0, 0, 0, 0.5);
+  animation: acc-fade 160ms ease-out backwards;
+}
+
+.acc-sheet {
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--lg-border, rgba(255, 255, 255, 0.12));
+  border-radius: var(--lg-radius-sheet, 28px);
+  background: var(--lg-surface-menu, #192225);
+  color: var(--lg-text, #e5edf0);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  animation: acc-up 260ms ease-out both;
+}
+
+/* Focused by the app when it opens, so it needs no focus ring of its own. */
+.acc-backdrop .acc-sheet:focus,
+.acc-backdrop .acc-sheet:focus-visible {
+  outline: none;
+  border-radius: var(--lg-radius-sheet, 28px);
+}
+
+.acc-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 4px 10px 12px;
+}
+
+.acc-sheet-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: inherit;
+}
+
+.acc-close,
+.acc-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lg-text-muted, #a8b9c0);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.acc-close:hover,
+.acc-remove:hover {
+  background: var(--lg-fill-strong, rgba(255, 255, 255, 0.14));
+}
+
+.acc-manage {
+  display: block;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  color: var(--lg-accent-text, #12c8ea);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+@media (min-width: 640px) {
+  .acc-backdrop {
+    align-items: center;
+  }
+}
+
+/* ---------- Login page (always dark) ---------- */
+
+.acc-saved {
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.acc-saved .acc-row {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f3f7f9;
+}
+
+.acc-saved .acc-row:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.acc-saved .acc-copy span,
+.acc-saved .acc-remove,
+.acc-or {
+  color: #9aa0a6;
+}
+
+.acc-or {
+  margin: 16px 0 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.acc-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -12px 0 4px -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #58d8f0;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Settings ---------- */
+
+.acc-settings {
+  padding: 8px 0;
+}
+
+.acc-settings .acc-row {
+  padding: 6px 8px;
+}
+
+/* ---------- While another account opens ---------- */
+
+.acc-switching {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--lg-page-base, #0a0e0f);
+  color: var(--lg-text, #e5edf0);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.acc-switching p {
+  margin: 0;
+}
+
+.acc-switching .acc-avatar {
+  width: 88px;
+  height: 88px;
+  animation: acc-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes acc-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes acc-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes acc-pulse {
+  50% {
+    transform: scale(0.94);
+    opacity: 0.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acc-backdrop,
+  .acc-sheet,
+  .acc-switching .acc-avatar {
+    animation: none;
+  }
+}

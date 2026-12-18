@@ -6,6 +6,7 @@ import { register as registerServiceWorker } from './serviceWorkerRegistration';
 import { startServerConfigSync } from './utils/offlineUtils';
 import { hasStoredSession, isPublicPath } from './publicRoutes';
 import { isAdPage, loadAdSense } from './utils/adsense';
+import { prepareAccount } from './utils/accountBoot';
 
 // Follow the server list set in the admin panel (Settings → Servers).
 startServerConfigSync();
@@ -28,19 +29,19 @@ startServerConfigSync();
 // Logged-out visitors on /, /about and /:username get the small public
 // bundle (PublicApp); everyone else loads the full app (FullApp). Both are
 // separate chunks so neither pays for the other.
-const usePublicApp =
-  navigator.onLine !== false && !hasStoredSession() && isPublicPath(window.location.pathname);
-const importRoot = () =>
+const importRoot = (usePublicApp) =>
   usePublicApp
     ? import(/* webpackChunkName: "public-app" */ './PublicApp')
     : import(/* webpackChunkName: "full-app" */ './FullApp');
 
 // One file that does not arrive (weak connection) used to leave the page
 // blank, so the app asks for it again before giving up.
-const loadRoot = (triesLeft = 2) =>
-  importRoot().catch((error) => {
+const loadRoot = (usePublicApp, triesLeft = 2) =>
+  importRoot(usePublicApp).catch((error) => {
     if (triesLeft <= 0) throw error;
-    return new Promise((resolve) => setTimeout(resolve, 1500)).then(() => loadRoot(triesLeft - 1));
+    return new Promise((resolve) => setTimeout(resolve, 1500)).then(() =>
+      loadRoot(usePublicApp, triesLeft - 1)
+    );
   });
 
 // server.js starts this script from the <head> of the home page for people who
@@ -51,18 +52,29 @@ const pageReady =
     ? new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
     : Promise.resolve();
 
-Promise.all([loadRoot(), pageReady]).then(([{ default: Root }]) => {
-  // server.js pre-renders / and /about; hydrating keeps that DOM (no repaint).
-  const prerendered = document.querySelector('#root > [data-prerender="hydrate"]');
-  if (usePublicApp && prerendered) {
-    ReactDOM.hydrateRoot(prerendered, <Root />);
-  } else {
-    ReactDOM.createRoot(document.getElementById('root')).render(<Root />);
-  }
+const start = () => {
+  const usePublicApp =
+    navigator.onLine !== false && !hasStoredSession() && isPublicPath(window.location.pathname);
 
-  // Logged-out public pages and content pages (portfolio, about, legal) only.
-  if (isAdPage(window.location.pathname, { publicApp: usePublicApp })) loadAdSense();
-});
+  Promise.all([loadRoot(usePublicApp), pageReady]).then(([{ default: Root }]) => {
+    // server.js pre-renders / and /about; hydrating keeps that DOM (no repaint).
+    const prerendered = document.querySelector('#root > [data-prerender="hydrate"]');
+    if (usePublicApp && prerendered) {
+      ReactDOM.hydrateRoot(prerendered, <Root />);
+    } else {
+      ReactDOM.createRoot(document.getElementById('root')).render(<Root />);
+    }
+
+    // Logged-out public pages and content pages (portfolio, about, legal) only.
+    if (isAdPage(window.location.pathname, { publicApp: usePublicApp })) loadAdSense();
+  });
+};
+
+// Which account this is for has to be settled before the app's code loads.
+// Only a tapped notification of another account makes it wait.
+const accountReady = prepareAccount();
+if (accountReady?.then) accountReady.then(start, start);
+else start();
 
 
 // If you want to start measuring performance in your app, pass a function

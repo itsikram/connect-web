@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { otherUsableAccounts } from "../../utils/accountVault";
 import "./ConfirmLogoutDialog.css";
 
 // Logging out by mistake is costly for someone who cannot type a password
@@ -24,6 +25,9 @@ const ConfirmLogoutDialog = ({ open, onConfirm, onCancel }) => {
 
   if (!open || typeof document === "undefined") return null;
 
+  // Where logging out leads: to the account used before this one, if any.
+  const next = otherUsableAccounts()[0];
+
   return createPortal(
     <div className="logout-confirm-backdrop" role="presentation" onClick={onCancel}>
       <div
@@ -41,7 +45,9 @@ const ConfirmLogoutDialog = ({ open, onConfirm, onCancel }) => {
           Log out?
         </h2>
         <p className="logout-confirm-desc" id="logout-confirm-desc">
-          You will have to log in again to use Connect.
+          {next
+            ? `You will have to log in again to use this account. Connect then opens as ${next.name || "your other account"}.`
+            : "You will have to log in again to use Connect."}
         </p>
         <div className="logout-confirm-actions">
           <button

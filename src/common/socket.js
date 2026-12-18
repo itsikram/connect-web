@@ -13,6 +13,7 @@ import {
     isFallbackOnly,
 } from '../utils/offlineUtils';
 import { getUserFromStorage } from '../utils/storageUtils';
+import { isForeignSession } from '../utils/sessionGuard';
 
 let socketInstance = null;
 let socketProxy = null;
@@ -181,6 +182,7 @@ const syncSocketIdentity = () => {
 
     const currentProfileId = readStoredProfileId();
     if (!currentProfileId) return; // logged out: leave the socket as logout left it
+    if (isForeignSession()) return; // another tab switched accounts: this page is about to reload
 
     if (currentProfileId !== socketProfileId) {
         socketProfileId = currentProfileId;

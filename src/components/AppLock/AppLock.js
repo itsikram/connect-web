@@ -14,6 +14,7 @@ import {
   requireDeviceUnlock,
   subscribeAppLock,
 } from "../../utils/deviceUnlock";
+import { isUnlockedSwitch } from "../../utils/accountNotice";
 import "./AppLock.css";
 
 // Coming back sooner than this doesn't lock again.
@@ -30,7 +31,9 @@ const AppLock = () => {
   const [unlocking, setUnlocking] = useState(false);
   const [error, setError] = useState("");
   const hiddenAt = useRef(null);
-  const lockedOnce = useRef(false);
+  // Switching accounts loads the page again; whoever did it was already past
+  // this lock.
+  const lockedOnce = useRef(isUnlockedSwitch());
 
   useEffect(() => {
     let alive = true;

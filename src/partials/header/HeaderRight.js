@@ -14,6 +14,8 @@ import NotificationMenu from "../../components/notification/NotificationMenu";
 import ConfirmLogoutDialog from "../../components/ConfirmLogout/ConfirmLogoutDialog";
 import config from "../../config/config.json";
 import { useAuth } from "../../hooks/useAuth";
+import { useAccounts } from "../../hooks/useAccounts";
+import { HeaderAccounts } from "../../components/accounts/AccountSwitcher";
 import { loadSettings } from "../../services/actions/settingsActions";
 import { applyThemeMode } from "../../utils/applyThemeMode";
 import { getProfilePath } from "../../utils/profilePath";
@@ -140,6 +142,7 @@ const HeaderRight = ({
   const totalNotifications = useSelector(selectUnseenNotificationCount);
   const totalMessages = useSelector(selectUnreadMessageCount);
   const isMobile = useIsMobile();
+  const { unreadElsewhere } = useAccounts();
 
   // Which menu is open: null, "messages", "notifications" or "profile".
   const [openMenu, setOpenMenu] = useState(null);
@@ -189,8 +192,7 @@ const HeaderRight = ({
   };
   const confirmLogoutNow = useCallback(() => {
     setConfirmLogout(false);
-    logout();
-    navigate("/login");
+    if (!logout()?.switchedTo) navigate("/login");
   }, [logout, navigate]);
 
   if (!isAuthenticated) return null;
@@ -263,12 +265,13 @@ const HeaderRight = ({
         <button
           {...triggerProps("profile")}
           className={`${buttonClass("profile")} sh-avatar`}
-          aria-label="Your profile, settings and log out"
+          aria-label={withCount("Your profile, accounts, settings and log out", unreadElsewhere)}
           title={profileName}
           data-speak="Your profile, settings and log out."
           data-speak-bn="আপনার প্রোফাইল, সেটিংস আর লগ আউট।"
         >
           <img src={avatar} alt="" referrerPolicy={PROFILE_IMG_REFERRER_POLICY} />
+          {unreadElsewhere > 0 && <span className="acc-dot" aria-hidden="true" />}
         </button>
 
         {openMenu === "messages" && (
@@ -310,6 +313,7 @@ const HeaderRight = ({
               </span>
               <i className="far fa-chevron-right" aria-hidden="true" />
             </Link>
+            <HeaderAccounts onDone={closeMenu} />
             <ThemeSwitch />
             <Link to="/wallet" className="sh-row">
               <i className="far fa-wallet" aria-hidden="true" />
