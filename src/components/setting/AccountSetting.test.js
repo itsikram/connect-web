@@ -18,6 +18,7 @@ jest.mock("../../api/api", () => ({
 jest.mock("../../utils/toastUtils", () => ({ showSuccessToast: jest.fn(), showErrorToast: jest.fn() }));
 jest.mock("../../services/actions/profileActions", () => ({ getProfileSuccess: (x) => x }));
 jest.mock("../face/FaceCapture", () => () => null);
+jest.mock("./AccountsCard", () => () => null); // has its own test
 jest.mock("../../utils/storageUtils", () => ({ getUserFromStorage: jest.fn(), setUserInStorage: jest.fn() }));
 jest.mock("../../contexts/AuthContext", () => ({
   AuthContext: require("react").createContext({ user: {}, updateUser: () => {}, logout: () => {} }),

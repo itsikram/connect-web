@@ -11,6 +11,9 @@ import {
   setUserInStorage,
   removeStorageItem,
 } from "../utils/storageUtils";
+import { markExpired, sessionIds } from "../utils/accountVault";
+import { isForeignSession } from "../utils/sessionGuard";
+import { leavePage } from "../utils/pageNavigation";
 import { jwtDecode } from "jwt-decode";
 import { normalizeCloudinaryUrl } from "../utils/profileImage";
 
@@ -312,6 +315,13 @@ api.interceptors.request.use(
         }
       }
 
+      // Another tab switched accounts: this page must not act in the new
+      // account's name. It loads again for that account instead.
+      if (isForeignSession()) {
+        leavePage("/");
+        return new Promise(() => {});
+      }
+
       const userData = getUserFromStorage();
       const token = userData?.accessToken;
 
@@ -442,10 +452,17 @@ api.interceptors.response.use(
       try {
         const userData = getUserFromStorage();
         const refreshToken = userData?.refreshToken;
+        const sentToken = originalRequest.headers?.Authorization;
 
         if (!userData?.accessToken) {
           // Already signed out (e.g. a request that finished after logout):
           // nothing to clear, and auth:logout would wipe this device's data.
+        } else if (sentToken && sentToken !== userData.accessToken) {
+          // A late answer for a token that has been replaced since. It says
+          // nothing about the current session; the same account tries again.
+          if (sessionIds({ accessToken: sentToken }).userId === sessionIds(userData).userId) {
+            return api(originalRequest);
+          }
         } else if (refreshToken && !isRefreshing) {
           isRefreshing = true;
 
@@ -480,6 +497,7 @@ api.interceptors.response.use(
 
             // Refresh failed - clear auth and redirect to login
             console.error("Token refresh failed, clearing auth:", refreshError);
+            markExpired(userData.accessToken);
             removeStorageItem("user");
 
             // Dispatch logout event or redirect
@@ -488,6 +506,7 @@ api.interceptors.response.use(
         } else if (!refreshToken) {
           // No refresh token available - clear auth
           console.warn("No refresh token available, clearing auth");
+          markExpired(userData.accessToken);
           removeStorageItem("user");
           window.dispatchEvent(new CustomEvent("auth:logout"));
         }

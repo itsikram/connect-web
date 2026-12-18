@@ -7,7 +7,17 @@
 // Per-device answers (e.g. the iOS motion permission prompt) that must survive
 // quota cleanup and logout, otherwise the user gets asked again.
 export const DEVICE_PREFERENCE_KEYS = ['connect.motionPermission'];
-const PRIORITY_KEYS = ['user', 'connect_browser_id', ...DEVICE_PREFERENCE_KEYS];
+// The accounts signed in on this browser (utils/accountVault.js), and what each
+// of them keeps only in this browser (utils/accountData.js).
+export const ACCOUNTS_STORAGE_KEY = 'connect.accounts.v1';
+export const ACCOUNT_DATA_PREFIX = 'connect.accountData.';
+const PRIORITY_KEYS = [
+  'user',
+  'connect_browser_id',
+  ACCOUNTS_STORAGE_KEY,
+  `${ACCOUNT_DATA_PREFIX}owner`,
+  ...DEVICE_PREFERENCE_KEYS,
+];
 
 /**
  * Clear localStorage but keep per-device preferences.

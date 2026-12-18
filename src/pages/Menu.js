@@ -4,6 +4,8 @@ import { shallowEqual, useSelector } from "react-redux";
 import { MENU_APPS } from "../constants/menuApps";
 import useFeatureFlags, { filterByFeatureFlags } from "../hooks/useFeatureFlags";
 import { useAuth } from "../hooks/useAuth";
+import { openAccountSwitcher } from "../components/accounts/AccountSwitcher";
+import { useAccounts } from "../hooks/useAccounts";
 import ConfirmLogoutDialog from "../components/ConfirmLogout/ConfirmLogoutDialog";
 import config from "../config/config.json";
 import {
@@ -209,6 +211,7 @@ const Menu = () => {
   const flags = useFeatureFlags();
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const { others, unreadElsewhere } = useAccounts();
   const profile = useSelector(selectMenuProfile, shallowEqual);
   const unreadMessages = useSelector(selectUnreadMessageCount);
   const lang = useVoiceLang();
@@ -280,8 +283,7 @@ const Menu = () => {
 
   const doLogout = useCallback(() => {
     setConfirmLogout(false);
-    logout();
-    navigate("/login");
+    if (!logout()?.switchedTo) navigate("/login");
   }, [logout, navigate]);
 
   const cancelLogout = useCallback(() => setConfirmLogout(false), []);
@@ -428,6 +430,26 @@ const Menu = () => {
               <i className="fas fa-chevron-right menu-row-go" aria-hidden="true" />
             </button>
           )}
+          <button
+            type="button"
+            className="menu-row"
+            onClick={openAccountSwitcher}
+            data-speak={others.length ? "Switch account" : "Add another account"}
+            data-speak-bn={others.length ? "অ্যাকাউন্ট বদলান" : "আরেকটি অ্যাকাউন্ট যোগ করুন"}
+          >
+            <span className="menu-row-icon is-accounts" aria-hidden="true">
+              <i className="fas fa-user-friends" />
+            </span>
+            <span className="menu-row-label">
+              {others.length ? "Switch account" : "Add another account"}
+            </span>
+            {unreadElsewhere > 0 && (
+              <span className="acc-badge" aria-label={`${unreadElsewhere} new in your other accounts`}>
+                {formatBadgeCount(unreadElsewhere)}
+              </span>
+            )}
+            <i className="fas fa-chevron-right menu-row-go" aria-hidden="true" />
+          </button>
           <button
             type="button"
             className="menu-row is-danger"

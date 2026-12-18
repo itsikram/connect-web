@@ -21,6 +21,27 @@ import MessageCacheManager from "../utils/messageCacheManager";
 import ContactCacheManager from "../utils/contactCacheManager";
 import { getServerAddress } from "../utils/offlineUtils";
 import { forgetRecentUnlock } from "../utils/deviceUnlock";
+import { isCallBusy } from "../utils/callSession";
+import { leavePage } from "../utils/pageNavigation";
+import { claimAccountData } from "../utils/accountData";
+import { leaveSwitchNotice } from "../utils/accountNotice";
+import { publishAccounts } from "../utils/accountWorker";
+import { isForeignSession, setTabAccount } from "../utils/sessionGuard";
+import {
+  ACCOUNTS_CHANGED_EVENT,
+  MAX_ACCOUNTS,
+  activateAccount,
+  activeUserId,
+  findAccount,
+  forgetAccount,
+  hasRoomFor,
+  markExpired,
+  otherUsableAccounts,
+  readAccounts,
+  rememberSession,
+  sessionIds,
+} from "../utils/accountVault";
+import { endAccountNotifications } from "../services/accountSessions";
 // Import socket lazily to avoid circular dependency at module load time
 const getSocket = () => {
   // Dynamic import to break circular dependency
@@ -30,6 +51,12 @@ const getSocket = () => {
 export const AuthContext = createContext(null);
 
 const AUTH_STORAGE_KEY = "user";
+// Logging one account out while others stay: how long the page waits for the
+// server to stop that account's notifications before it opens the next one.
+const LOGOUT_WAIT_MS = 2500;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const TOO_MANY_ACCOUNTS = `You can stay logged in to ${MAX_ACCOUNTS} accounts here. Log out of one first.`;
 
 export const AuthProvider = ({ children }) => {
   const dispatch = useDispatch();
@@ -40,6 +67,10 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authError, setAuthError] = useState(null);
   const tokenRefreshTimeoutRef = useRef(null);
+  // The account being opened, while the page is about to load again for it.
+  const [switchingTo, setSwitchingTo] = useState(null);
+  const isAuthenticatedRef = useRef(false);
+  isAuthenticatedRef.current = isAuthenticated;
 
   // Initialize auth state from localStorage
   useEffect(() => {
@@ -58,9 +89,14 @@ export const AuthProvider = ({ children }) => {
           setUser(userData);
           setIsAuthenticated(true);
           scheduleTokenRefresh(userData.accessToken);
+          // Also how a session from before there were several accounts, or a
+          // token another tab renewed, gets into the list.
+          rememberSession(userData);
+          setTabAccount(sessionIds(userData).userId);
         } else {
           // Token expired, try to refresh or logout
           console.log("Token expired on initialization");
+          markExpired(userData.accessToken);
           // handleLogout();
         }
       }
@@ -154,6 +190,49 @@ export const AuthProvider = ({ children }) => {
     }
   }, [refreshToken, user]);
 
+  // Disconnects first, so nothing more arrives for the account being left.
+  const openAccount = useCallback((account, url = "/", { unlocked = true } = {}) => {
+    setSwitchingTo(account);
+    forgetRecentUnlock();
+    try {
+      getSocket().disconnect();
+    } catch (error) {
+      console.warn("Could not disconnect before switching:", error);
+    }
+    leaveSwitchNotice(account.name, { unlocked });
+    return leavePage(url);
+  }, []);
+
+  // Every way to sign in ends here. Signing in to another account while one is
+  // in use adds it and opens it; the one in use stays signed in.
+  const startSession = useCallback(
+    async (userData) => {
+      const { userId } = sessionIds(userData);
+      const currentId = activeUserId();
+      if (!hasRoomFor(userId)) {
+        setAuthError(TOO_MANY_ACCOUNTS);
+        return { success: false, error: TOO_MANY_ACCOUNTS };
+      }
+      rememberSession(userData);
+      if (currentId && currentId !== userId && isAuthenticatedRef.current) {
+        if (activateAccount(userId)) await openAccount(findAccount(userId));
+      }
+
+      if (!setUserInStorage(userData)) {
+        console.error("Error storing user data in storage");
+      }
+      claimAccountData(userId);
+      setTabAccount(userId);
+      setToken(userData.accessToken);
+      setRefreshToken(userData.refreshToken);
+      setUser(userData);
+      setIsAuthenticated(true);
+      scheduleTokenRefresh(userData.accessToken);
+      return { success: true, data: userData };
+    },
+    [openAccount, scheduleTokenRefresh],
+  );
+
   // Handle login
   const handleLogin = useCallback(async (credentials) => {
     setLoading(true);
@@ -166,43 +245,7 @@ export const AuthProvider = ({ children }) => {
       );
 
       if (response.status === 202 && response.data.accessToken) {
-        const userData = response.data;
-
-        console.log("📦 Login response data:", {
-          hasAccessToken: !!userData.accessToken,
-          hasProfile: !!userData.profile,
-          tokenLength: userData.accessToken?.length,
-        });
-
-        // Store in storage with fallback
-        const stored = setUserInStorage(userData);
-        if (stored) {
-          // Immediate verification
-          const verification = getUserFromStorage();
-
-          console.log("✅ Login Success - Stored in storage");
-          console.log(
-            "✅ Token:",
-            userData.accessToken?.substring(0, 30) + "...",
-          );
-          console.log("✅ Can read back:", !!verification);
-          console.log(
-            "✅ Parsed token matches:",
-            verification?.accessToken === userData.accessToken,
-          );
-        } else {
-          console.error("❌ Error storing user data in storage");
-        }
-
-        // Update context state
-        setToken(userData.accessToken);
-        setRefreshToken(userData.refreshToken);
-        setUser(userData);
-        setIsAuthenticated(true);
-        setLoading(false);
-        scheduleTokenRefresh(userData.accessToken);
-
-        return { success: true, data: userData };
+        return await startSession(response.data);
       } else {
         const errorMsg = response.data.message || "Login failed";
         setAuthError(errorMsg);
@@ -217,7 +260,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [startSession]);
 
   const handleFaceLogin = useCallback(async (frames) => {
     setLoading(true);
@@ -230,14 +273,7 @@ export const AuthProvider = ({ children }) => {
       );
 
       if (response.status === 202 && response.data.accessToken) {
-        const userData = response.data;
-        setUserInStorage(userData);
-        setToken(userData.accessToken);
-        setRefreshToken(userData.refreshToken);
-        setUser(userData);
-        setIsAuthenticated(true);
-        scheduleTokenRefresh(userData.accessToken);
-        return { success: true, data: userData };
+        return await startSession(response.data);
       }
 
       const errorMsg = response.data.message || "Face login failed";
@@ -255,7 +291,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, [scheduleTokenRefresh]);
+  }, [startSession]);
 
   // Handle Google OAuth login
   const handleGoogleLogin = useCallback(async (googleData) => {
@@ -272,16 +308,7 @@ export const AuthProvider = ({ children }) => {
         (response.status === 201 || response.status === 202) &&
         response.data.accessToken
       ) {
-        const userData = response.data;
-
-        setUserInStorage(userData);
-        setToken(userData.accessToken);
-        setRefreshToken(userData.refreshToken);
-        setUser(userData);
-        setIsAuthenticated(true);
-        scheduleTokenRefresh(userData.accessToken);
-
-        return { success: true, data: userData };
+        return await startSession(response.data);
       } else {
         const errorMsg = response.data.message || "Google sign-in failed";
         setAuthError(errorMsg);
@@ -297,7 +324,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [startSession]);
 
   // Handle signup
   const handleSignup = useCallback(async (signupData) => {
@@ -311,16 +338,7 @@ export const AuthProvider = ({ children }) => {
       );
 
       if (response.status === 201 && response.data.accessToken) {
-        const userData = response.data;
-
-        setUserInStorage(userData);
-        setToken(userData.accessToken);
-        setRefreshToken(userData.refreshToken);
-        setUser(userData);
-        setIsAuthenticated(true);
-        scheduleTokenRefresh(userData.accessToken);
-
-        return { success: true, data: userData };
+        return await startSession(response.data);
       } else {
         const errorMsg = response.data.message || "Signup failed";
         setAuthError(errorMsg);
@@ -335,7 +353,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [startSession]);
 
   const handleForgotPassword = useCallback(async (email) => {
     setAuthError(null);
@@ -388,10 +406,27 @@ export const AuthProvider = ({ children }) => {
     [],
   );
 
-  // Handle logout
-  const handleLogout = useCallback(() => {
+  // Logs out of the account in use. When another one is signed in, that one is
+  // opened (the page loads again) and is returned as `switchedTo`; callers then
+  // must not navigate anywhere themselves. `all` logs out of every account.
+  // `expired`: the server ended this session, so nobody chose to leave. The
+  // login page then offers the other accounts instead of one just opening.
+  const handleLogout = useCallback(({ all = false, expired = false } = {}) => {
     console.log("🚪 Logging out user...");
     forgetRecentUnlock();
+    const session = getUserFromStorage() || user;
+    const { userId, profileId: ownProfileId } = sessionIds(session);
+    const others = otherUsableAccounts(userId);
+    const next = all || expired ? null : others[0] || null;
+    if (all) {
+      // Their notifications stop too. Not awaited: the tokens are read now.
+      others.forEach((account) => {
+        endAccountNotifications(account.session, account.profileId, null);
+      });
+      readAccounts().forEach((account) => forgetAccount(account.userId));
+    } else if (userId && !expired) {
+      forgetAccount(userId);
+    }
 
     // Remove web push + browser registration so this device stops getting alerts
     try {
@@ -409,9 +444,13 @@ export const AuthProvider = ({ children }) => {
         // requests go out.
         const accessToken =
           user?.accessToken || getUserFromStorage()?.accessToken || null;
-        webNotificationService
-          .cleanup(profileId, api, { removePush: true, token: accessToken })
-          .catch(() => {});
+        // With another account signed in, the browser keeps its push address
+        // and only this account is taken off it (see below).
+        if (all || others.length === 0) {
+          webNotificationService
+            .cleanup(profileId, api, { removePush: true, token: accessToken })
+            .catch(() => {});
+        }
       }
     } catch (error) {
       console.warn("Warning: Could not cleanup web notifications:", error);
@@ -448,6 +487,17 @@ export const AuthProvider = ({ children }) => {
       clearTimeout(tokenRefreshTimeoutRef.current);
     }
 
+    if (next && activateAccount(next.userId)) {
+      setSwitchingTo(next);
+      const browserId = require("../services/webNotificationService").default.getBrowserId();
+      Promise.race([
+        endAccountNotifications(session, ownProfileId, browserId),
+        wait(LOGOUT_WAIT_MS),
+      ]).finally(() => openAccount(next));
+      return { switchedTo: next };
+    }
+    setTabAccount("");
+
     // Clear all Redux state
     dispatch(clearAllState());
 
@@ -472,7 +522,76 @@ export const AuthProvider = ({ children }) => {
     console.log(
       "✅ User logged out successfully - All data cleared from Redux store",
     );
-  }, [dispatch, user]);
+    return { switchedTo: null };
+  }, [dispatch, openAccount, user]);
+
+  // Opens another account that is signed in on this browser.
+  const switchAccount = useCallback(
+    async (userId, { to = "/" } = {}) => {
+      if (isCallBusy()) {
+        return { success: false, code: "call", error: "Finish your call before switching accounts." };
+      }
+      const target = findAccount(userId);
+      if (!target || target.expired) {
+        return { success: false, code: "expired", error: "Log in again to use this account." };
+      }
+      if (!activateAccount(target.userId)) {
+        return { success: false, code: "storage", error: "Couldn't switch accounts. Please try again." };
+      }
+      return openAccount(target, to);
+    },
+    [openAccount],
+  );
+
+  // Logs out of an account that is not in use. The one in use: logout().
+  const removeAccount = useCallback((userId) => {
+    const account = findAccount(userId);
+    if (!account || account.userId === activeUserId()) return false;
+    if (!account.expired) {
+      const browserId = require("../services/webNotificationService").default.getBrowserId();
+      endAccountNotifications(account.session, account.profileId, browserId);
+    }
+    return forgetAccount(account.userId);
+  }, []);
+
+  // Another tab may switch accounts or log out, and the Back button may bring
+  // back a page of the account used before. This page is then out of date.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const followSession = () => {
+      if (isForeignSession()) leavePage("/");
+    };
+    const onStorage = (event) => {
+      if (event.key !== AUTH_STORAGE_KEY && event.key !== null) return;
+      if (!activeUserId()) leavePage("/login"); // logged out in another tab
+      else followSession();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", followSession);
+    document.addEventListener("visibilitychange", followSession);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", followSession);
+      document.removeEventListener("visibilitychange", followSession);
+    };
+  }, [isAuthenticated]);
+
+  // A stored token was renewed, or an account came or went.
+  useEffect(() => {
+    const onAccountsChanged = () => {
+      publishAccounts();
+      const stored = getUserFromStorage();
+      if (!stored?.accessToken || isForeignSession()) return;
+      const { accessToken } = stored;
+      setToken((current) => (current ? accessToken : current));
+      setUser((current) =>
+        current && current.accessToken !== accessToken ? { ...current, accessToken } : current,
+      );
+    };
+    onAccountsChanged();
+    window.addEventListener(ACCOUNTS_CHANGED_EVENT, onAccountsChanged);
+    return () => window.removeEventListener(ACCOUNTS_CHANGED_EVENT, onAccountsChanged);
+  }, [isAuthenticated]);
 
   // Update user data (for profile updates, etc.)
   const updateUser = useCallback((userData) => {
@@ -481,6 +600,7 @@ export const AuthProvider = ({ children }) => {
       const updatedUser = { ...currentUser, ...userData };
 
       setUserInStorage(updatedUser);
+      rememberSession(updatedUser);
       setUser(updatedUser);
 
       return { success: true };
@@ -531,6 +651,9 @@ export const AuthProvider = ({ children }) => {
     forgotPassword: handleForgotPassword,
     resetPassword: handleResetPassword,
     logout: handleLogout,
+    switchAccount,
+    removeAccount,
+    switchingTo,
     updateUser,
     getToken,
     checkAuth,

@@ -9,6 +9,14 @@ const IMAGE_CACHE_MAX_ENTRIES = 500;
 // (src/utils/mediaThumbnails.js), so they also show offline.
 const THUMBNAIL_CACHE_NAME = "connect-thumbnails-v1";
 const ASSET_MANIFEST_URL = "/asset-manifest.json";
+// The accounts signed in on this browser, written by the page. Same names as in
+// src/utils/accountWorker.js.
+const SESSION_CACHE_NAME = "connect-session-v1";
+const ACCOUNTS_URL = "/__accounts";
+const ACCOUNT_TICKET_URL = "/__account-ticket";
+const ACCOUNT_TICKET_PARAM = "account_ticket";
+// An open page answers at once; one that does not is loading or logged out.
+const PAGE_ANSWER_MS = 1200;
 // Where the worker notes which version of the app it has stored.
 const STORED_VERSION_KEY = "/__stored-app-version";
 
@@ -59,6 +67,72 @@ async function focusOrOpenCallClient(urlToOpen, message) {
     return clients.openWindow(urlToOpen);
   }
   return null;
+}
+
+/**
+ * The account a notification is for, when that is a signed-in account other
+ * than the one in use. Null for everything else, which is handled the way it
+ * always was.
+ */
+async function otherAccountFor(data) {
+  const accountId = data && data.accountId ? String(data.accountId) : "";
+  if (!accountId) return null;
+  try {
+    const cache = await caches.open(SESSION_CACHE_NAME);
+    const saved = await cache.match(ACCOUNTS_URL);
+    if (!saved) return null;
+    const { active, names } = await saved.json();
+    if (accountId === active || !names || !(accountId in names)) return null;
+    return { id: accountId, name: names[accountId] || "another account" };
+  } catch (_) {
+    return null;
+  }
+}
+
+function askPage(client, message) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(false), PAGE_ANSWER_MS);
+    channel.port1.onmessage = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    client.postMessage(message, [channel.port2]);
+  });
+}
+
+/**
+ * Opens a notification of another account. The address carries the number of a
+ * one-time ticket; the page switches accounts only when it finds that ticket,
+ * so a link from elsewhere can't do the same.
+ */
+async function openForAccount(account, path) {
+  const target = new URL(path, self.location.origin);
+  if (target.origin !== self.location.origin) {
+    return focusOrOpenCallClient(path, null);
+  }
+  const ticket = self.crypto.randomUUID();
+  const cache = await caches.open(SESSION_CACHE_NAME);
+  await cache.put(
+    ACCOUNT_TICKET_URL,
+    new Response(JSON.stringify({ ticket, accountId: account.id, at: Date.now() })),
+  );
+  target.searchParams.set(ACCOUNT_TICKET_PARAM, ticket);
+
+  const clientList = await clients.matchAll({
+    type: "window",
+    includeUncontrolled: true,
+  });
+  const client = clientList.find((entry) => "focus" in entry);
+  if (client) {
+    try {
+      await client.focus();
+      // The page decides: it may be in a call, which a switch would end.
+      if (await askPage(client, { type: "OPEN_FOR_ACCOUNT", url: target.href })) return client;
+      if (client.navigate) return await client.navigate(target.href);
+    } catch (_) {}
+  }
+  return clients.openWindow ? clients.openWindow(target.href) : null;
 }
 
 async function focusExistingCallClient() {
@@ -447,7 +521,8 @@ self.addEventListener("activate", (event) => {
               cacheName !== CACHE_NAME &&
               cacheName !== STATIC_CACHE_NAME &&
               cacheName !== IMAGE_CACHE_NAME &&
-              cacheName !== THUMBNAIL_CACHE_NAME
+              cacheName !== THUMBNAIL_CACHE_NAME &&
+              cacheName !== SESSION_CACHE_NAME
             ) {
               console.log("Service Worker: Deleting old cache:", cacheName);
               return caches.delete(cacheName);
@@ -613,9 +688,19 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil(
     (async () => {
+      // For an account that is signed in here but not in use: the open pages
+      // show someone else's account, so they don't handle it and it always
+      // gets a notification that says who it is for.
+      const otherAccount = await otherAccountFor(payloadData);
+      if (otherAccount) {
+        options.tag = `${options.tag}:${otherAccount.id}`;
+        // Declining needs that account's session; not answering does the same.
+        if (isCall) options.actions = [{ action: "accept_call", title: "Switch and accept" }];
+      }
+
       // Best-effort: focus an existing app tab first so in-page ringtone can start sooner.
       // Browsers may still ignore this when there is no user activation.
-      if (isBump) {
+      if (isBump && !otherAccount) {
         try {
           const clientList = await clients.matchAll({
             type: "window",
@@ -643,7 +728,7 @@ self.addEventListener("push", (event) => {
       // in-app toast (or nothing, if that chat is open), so a second OS
       // notification is a duplicate. Safari / iOS require every push to show
       // a notification (or they revoke the subscription), so always show there.
-      if (payloadData.type === "message" || payloadData.type === "chat") {
+      if (!otherAccount && (payloadData.type === "message" || payloadData.type === "chat")) {
         const ua = (self.navigator && self.navigator.userAgent) || "";
         const mustAlwaysShow =
           /iPhone|iPad|iPod/i.test(ua) ||
@@ -661,7 +746,7 @@ self.addEventListener("push", (event) => {
         }
       }
 
-      if (isCall) {
+      if (isCall && !otherAccount) {
         try {
           await focusExistingCallClient();
         } catch (_) {}
@@ -679,8 +764,9 @@ self.addEventListener("push", (event) => {
           });
         } catch (_) {}
       }
+      const title = data.title || "Connect App";
       await self.registration.showNotification(
-        data.title || "Connect App",
+        otherAccount ? `${title} (for ${otherAccount.name})` : title,
         options,
       );
       if (isCall) {
@@ -708,64 +794,68 @@ self.addEventListener("notificationclick", (event) => {
   const isCall = data.type === "incoming_call";
   const action = event.action || "";
 
+  event.waitUntil(
+    (async () => {
+      const otherAccount = await otherAccountFor(data);
+      if (!otherAccount) return openNotification(data, isCall, action);
+      return openForAccount(
+        otherAccount,
+        isCall
+          ? buildCallOpenUrl(data, action === "accept_call" ? "accept" : "")
+          : data.url || data.link || "/",
+      );
+    })(),
+  );
+});
+
+// For the account in use, or with only one account.
+async function openNotification(data, isCall, action) {
   if (!isCall) {
-    const urlToOpen = data.url || data.link || "/";
-    event.waitUntil(focusOrOpenCallClient(urlToOpen, null));
-    return;
+    return focusOrOpenCallClient(data.url || data.link || "/", null);
   }
 
   // Reject from notification action — notify open clients + open with reject if needed
   if (action === "reject_call") {
-    const urlToOpen = buildCallOpenUrl(data, "reject");
-    event.waitUntil(
-      (async () => {
-        const clientList = await clients.matchAll({
-          type: "window",
-          includeUncontrolled: true,
-        });
-        if (clientList.length) {
-          for (const client of clientList) {
-            try {
-              client.postMessage({
-                type: "INCOMING_CALL_ACTION",
-                action: "reject",
-                data,
-              });
-            } catch (_) {}
-          }
-          const focused = clientList.find((c) => "focus" in c);
-          if (focused) await focused.focus();
-          return;
-        }
-        await focusOrOpenCallClient(urlToOpen, {
-          type: "INCOMING_CALL_ACTION",
-          action: "reject",
-          data,
-        });
-      })(),
-    );
-    return;
+    const clientList = await clients.matchAll({
+      type: "window",
+      includeUncontrolled: true,
+    });
+    if (clientList.length) {
+      for (const client of clientList) {
+        try {
+          client.postMessage({
+            type: "INCOMING_CALL_ACTION",
+            action: "reject",
+            data,
+          });
+        } catch (_) {}
+      }
+      const focused = clientList.find((c) => "focus" in c);
+      if (focused) await focused.focus();
+      return focused;
+    }
+    return focusOrOpenCallClient(buildCallOpenUrl(data, "reject"), {
+      type: "INCOMING_CALL_ACTION",
+      action: "reject",
+      data,
+    });
   }
 
   // Accept from notification action — open app and auto-answer
   if (action === "accept_call") {
-    const urlToOpen = buildCallOpenUrl(data, "accept");
-    event.waitUntil(
-      focusOrOpenCallClient(urlToOpen, {
-        type: "INCOMING_CALL_ACTION",
-        action: "accept",
-        data,
-      }),
-    );
-    return;
+    return focusOrOpenCallClient(buildCallOpenUrl(data, "accept"), {
+      type: "INCOMING_CALL_ACTION",
+      action: "accept",
+      data,
+    });
   }
 
   // Body tap — open incoming call UI (ringtone continues in-app)
-  const urlToOpen = buildCallOpenUrl(data);
-  event.waitUntil(
-    focusOrOpenCallClient(urlToOpen, { type: "INCOMING_CALL_PUSH", data }),
-  );
-});
+  return focusOrOpenCallClient(buildCallOpenUrl(data), {
+    type: "INCOMING_CALL_PUSH",
+    data,
+  });
+}
 
 // Background sync for offline notifications
 self.addEventListener("sync", (event) => {

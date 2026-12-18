@@ -3,6 +3,7 @@ import { showSuccessToast, showErrorToast } from '../../utils/toastUtils';
 import { SAVED_VIDEO_DB_NAME } from '../../utils/useSavedVideos';
 import { THUMBNAIL_CACHE_NAME } from '../../utils/mediaThumbnails';
 import { LOCAL_VIDEO_DB_NAME } from '../../utils/localVideoStore';
+import { SESSION_CACHE } from '../../utils/accountWorker';
 import { SettingCard, SettingRow } from './settingUi';
 
 // Databases holding the user's own content, not cache. Never cleared here:
@@ -31,9 +32,10 @@ const CacheSetting = () => {
             if ('caches' in window) {
                 const cacheNames = await caches.keys();
                 await Promise.all(
-                    // The pictures of saved videos stay, like the videos.
+                    // The pictures of saved videos stay, like the videos, and
+                    // so does the list of accounts notifications can be for.
                     cacheNames
-                        .filter(cacheName => cacheName !== THUMBNAIL_CACHE_NAME)
+                        .filter(cacheName => cacheName !== THUMBNAIL_CACHE_NAME && cacheName !== SESSION_CACHE)
                         .map(cacheName => caches.delete(cacheName))
                 );
             }

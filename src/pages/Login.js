@@ -2,23 +2,35 @@ import React, { Fragment, useState, useCallback, useEffect, useRef } from "react
 import SignUP from "./SignUp";
 import $ from 'jquery'
 import { useAuth } from '../hooks/useAuth';
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import SavedAccounts from "../components/accounts/SavedAccounts";
+import { accountName } from "../components/accounts/AccountRow";
 import BrandLogo from '../partials/header/BrandLogo';
 import FaceCapture from "../components/face/FaceCapture";
 let Login = (props) => {
 
     let navigate = useNavigate();
+    const location = useLocation();
     const { login, faceLogin, googleLogin, isAuthenticated, authError, clearError } = useAuth();
+    // Adding an account: someone is signed in and stays so (account switcher).
+    const isAdding = isAuthenticated && new URLSearchParams(location.search).has('add');
+    const emailRef = useRef(null);
+    // The account that has to sign in again, when that is why we are here.
+    const [signInAs, setSignInAs] = useState(location.state?.signInAs || '');
+    const signInAgain = useCallback((account) => {
+        setSignInAs(accountName(account));
+        emailRef.current?.focus();
+    }, []);
 
     useEffect(() => {
         // Redirect if already authenticated
-        if (isAuthenticated) {
+        if (isAuthenticated && !isAdding) {
             navigate('/');
         }
-    }, [isAuthenticated, navigate]);
+    }, [isAuthenticated, isAdding, navigate]);
     
     let showSignup = (e) => {
-        return navigate('/signup')
+        return navigate(isAdding ? '/signup?add=1' : '/signup')
     }
 
     let [inputs, setInputs] = useState({})
@@ -235,11 +247,25 @@ let Login = (props) => {
                         <BrandLogo />
                     </div>
                     <div id="login-form">
-                        <h1 className="text-center login-heading">Welcome back</h1>
-                        <p className="auth-subtitle text-center">Log in to continue to Connect</p>
+                        {isAdding && (
+                            <button type="button" className="acc-back" onClick={() => navigate('/')}>
+                                <i className="fas fa-arrow-left" aria-hidden="true"></i> Back
+                            </button>
+                        )}
+                        <h1 className="text-center login-heading">{isAdding ? 'Add an account' : 'Welcome back'}</h1>
+                        <p className="auth-subtitle text-center">
+                            {signInAs
+                                ? `Log in again as ${signInAs}`
+                                : isAdding
+                                    ? 'You stay logged in to your other accounts'
+                                    : 'Log in to continue to Connect'}
+                        </p>
+                        {!isAuthenticated && (
+                            <SavedAccounts onSignInAgain={signInAgain} disabled={isLoggingIn || isGoogleSigningIn} />
+                        )}
 
                         <div className="forms-container">
-                            <input onChange={handleChange} className="email" name="email" type="text" autoComplete="username" inputMode="email" aria-label="Email address or phone number" placeholder="Email address or phone number" disabled={isLoggingIn || isGoogleSigningIn} />
+                            <input ref={emailRef} onChange={handleChange} className="email" name="email" type="text" autoComplete="username" inputMode="email" aria-label="Email address or phone number" placeholder="Email address or phone number" disabled={isLoggingIn || isGoogleSigningIn} />
                             <input onChange={handleChange} type="password" name="password" className="password" autoComplete="current-password" aria-label="Password" placeholder="Password" disabled={isLoggingIn || isGoogleSigningIn} />
                             <p id="loginErrorMsg" className="auth-error" role="alert">{error.message || authError}</p>
                             <input 

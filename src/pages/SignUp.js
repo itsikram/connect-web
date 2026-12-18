@@ -1,7 +1,7 @@
 import React, { Fragment, useState, useCallback, useEffect, useRef } from "react";
 import $ from 'jquery'
 import { useAuth } from '../hooks/useAuth';
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import PasswordChecklist from "react-password-checklist"
 import isValidEmail from "../utils/isValidEmail";
 import DatePicker from "react-datepicker";
@@ -15,16 +15,19 @@ let SignUP = () => {
     let cnfmPass = useRef(null)
     const [selectedDate, setSelectedDate] = useState(null);
     let navigate = useNavigate();
+    const location = useLocation();
+    // Adding an account: someone is signed in and stays so (account switcher).
+    const isAdding = isAuthenticated && new URLSearchParams(location.search).has('add');
 
     useEffect(() => {
         // Redirect if already authenticated
-        if (isAuthenticated) {
+        if (isAuthenticated && !isAdding) {
             navigate('/');
         }
-    }, [isAuthenticated, navigate]);
+    }, [isAuthenticated, isAdding, navigate]);
     
     let closeSignup = (e) => {
-        return navigate('/login')
+        return navigate(isAdding ? '/login?add=1' : '/login')
     }
 
     let [inputs, setInputs] = useState({
@@ -221,6 +224,11 @@ let SignUP = () => {
             <div className="signup-container">
 
                 <div id="signup-form">
+                    {isAdding && (
+                        <button type="button" className="acc-back" onClick={() => navigate('/')}>
+                            <i className="fas fa-arrow-left" aria-hidden="true"></i> Back
+                        </button>
+                    )}
                     <h1 className="text-center login-heading">Create your account</h1>
                     <p className="auth-subtitle text-center">It&apos;s quick and easy.</p>
 
