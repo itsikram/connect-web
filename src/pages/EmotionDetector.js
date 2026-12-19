@@ -7,9 +7,10 @@ import {
   TRAIN_ORDER,
   buildFaceProfile,
   createGuidedRun,
+  ownMood,
   scoreCheck,
 } from "../utils/expressionClassifier";
-import { startOnDeviceExpressionDetection } from "../utils/onDeviceExpressions";
+import { preloadFaceLandmarker, startOnDeviceExpressionDetection } from "../utils/onDeviceExpressions";
 import {
   loadFaceProfile,
   loadLastCheck,
@@ -40,7 +41,8 @@ const FACE_HINTS = {
   Disgust: { name: "Disgusted", hint: "Wrinkle your nose, lift your top lip" },
 };
 // What people read for a label; Laughing and Speaking keep their own names.
-const nameOf = (label) => FACE_HINTS[label]?.name || label;
+const nameOf = (label) => FACE_HINTS[label]?.name || (label === "Unsure" ? "Not sure" : label);
+const emojiOf = (label) => EXPRESSION_EMOJI[label] || "🤔";
 
 const UI_REFRESH_MS = 125;
 const HISTORY_SIZE = 12;
@@ -101,6 +103,10 @@ const EmotionDetector = () => {
   const [callBusy, setCallBusy] = useState(isCallBusy);
 
   useEffect(() => onCallBusyChange((busy) => setCallBusy(Boolean(busy))), []);
+  // The model gets ready while the person reads the page, so Start is quick.
+  useEffect(() => {
+    preloadFaceLandmarker();
+  }, []);
 
   const drawOverlay = useCallback((frame) => {
     const canvas = canvasRef.current;
@@ -138,7 +144,7 @@ const EmotionDetector = () => {
   }, []);
 
   const countMood = useCallback((frame) => {
-    const label = frame.inspect?.face ? frame.result?.label : null;
+    const label = frame.inspect?.face ? ownMood(frame.result?.label, frame.inspect) : null;
     const last = moodAtRef.current;
     // A gap (tab hidden, nobody in view) is not time spent in a mood.
     if (last !== null && label && frame.at - last < 1000) {
@@ -231,19 +237,17 @@ const EmotionDetector = () => {
         ),
       );
       const detector = await startOnDeviceExpressionDetection(video, {
-        onChange: (out) =>
-          setHistory((items) =>
-            [{ at: Date.now(), label: out.label, expression: out.expression, emoji: out.emoji }, ...items].slice(
-              0,
-              HISTORY_SIZE,
-            ),
-          ),
+        retryNow: true,
         onFrame: (frame) => {
           latestRef.current = frame;
           framesRef.current.push({ at: frame.at, ms: frame.ms });
           countMood(frame);
           drawOverlay(frame);
           guidedRef.current?.run.add(frame.inspect, frame.at);
+          const { changed, label, expression } = frame.result;
+          if (!changed || !label) return;
+          const mood = ownMood(label, frame.inspect);
+          setHistory((items) => [{ at: Date.now(), label: mood, expression }, ...items].slice(0, HISTORY_SIZE));
         },
         onError: (error) => fail("Detection stopped", error?.message || String(error)),
       });
@@ -346,12 +350,29 @@ const EmotionDetector = () => {
         : inspect.reliable === false
           ? "Turn your face to the camera."
           : null;
+  // The big line under the camera. Not sure is said as it is, with what it
+  // leans to; "Relaxed" is only for a face that is.
+  const mood = trouble ? null : ownMood(result?.label, inspect);
+  const maybe = inspect?.maybe;
+  const leaning = mood === "Unsure" && maybe ? maybe : null;
+  const now = !mood
+    ? { label: running ? "Looking…" : "Not running", meta: trouble || (running ? "One moment" : "Press Start and look at the camera") }
+    : mood === "Unsure"
+      ? leaning
+        ? { emoji: emojiOf(leaning), label: `Maybe ${nameOf(leaning).toLowerCase()}`, meta: `${toPercent(inspect.probabilities[leaning])}% sure` }
+        : { emoji: emojiOf(mood), label: "Not sure", meta: "No clear mood on your face" }
+      : {
+          emoji: result.emoji,
+          label: `${nameOf(mood)}${result.expression && result.expression !== "none" ? ` • ${result.expression}` : ""}`,
+          meta: maybe
+            ? `Maybe ${nameOf(maybe).toLowerCase()}, ${toPercent(inspect.probabilities[maybe])}% sure`
+            : `${toPercent(result.confidence)}% sure`,
+        };
   const totalMs = Object.values(moods).reduce((sum, ms) => sum + ms, 0);
   const moodShare = Object.entries(moods)
     .map(([label, ms]) => ({ label, share: ms / (totalMs || 1) }))
     .filter((item) => item.share >= 0.01)
     .sort((a, b) => b.share - a.share);
-  const checkPercent = check ? Math.round((check.right / check.total) * 100) : 0;
   const ask = guided ? FACE_HINTS[guided.label] : null;
 
   return (
@@ -374,7 +395,7 @@ const EmotionDetector = () => {
                   {phase === "starting" ? (
                     <span>
                       <span className="emo-spinner" aria-hidden="true" />
-                      Starting the camera…
+                      Starting… The first time takes a little longer.
                     </span>
                   ) : (
                     <span className="emo-cover-icon" aria-hidden="true">
@@ -402,25 +423,14 @@ const EmotionDetector = () => {
 
             {!guided ? (
               <div className="emo-now" aria-live="polite">
-                <span className="emo-now-emoji" aria-hidden="true">
-                  {result?.label && !trouble ? result.emoji : "·"}
-                </span>
+                {now.emoji ? (
+                  <span className={`emo-now-emoji${mood === "Unsure" ? " is-unsure" : ""}`} aria-hidden="true">
+                    {now.emoji}
+                  </span>
+                ) : null}
                 <div>
-                  <div className="emo-now-label">
-                    {result?.label && !trouble
-                      ? `${nameOf(result.label)}${result.expression && result.expression !== "none" ? ` • ${result.expression}` : ""}`
-                      : running
-                        ? "Looking…"
-                        : "Not running"}
-                  </div>
-                  <div className="emo-now-meta">
-                    {trouble ||
-                      (inspect?.maybe
-                        ? `Maybe ${nameOf(inspect.maybe).toLowerCase()}, ${toPercent(inspect.probabilities[inspect.maybe])}% sure`
-                        : result?.label
-                          ? `${toPercent(result.confidence)}% sure`
-                          : "Press Start and look at the camera")}
-                  </div>
+                  <div className="emo-now-label">{now.label}</div>
+                  <div className="emo-now-meta">{now.meta}</div>
                 </div>
               </div>
             ) : null}
@@ -463,7 +473,7 @@ const EmotionDetector = () => {
                   key={label}
                   label={label}
                   value={running && !trouble ? inspect?.probabilities?.[label] : 0}
-                  active={running && !trouble && inspect?.emotion === label}
+                  active={running && !trouble && mood !== "Unsure" ? inspect?.emotion === label : label === leaning}
                 />
               ))}
             </section>
@@ -495,14 +505,17 @@ const EmotionDetector = () => {
               <h3>Accuracy check</h3>
               {check ? (
                 <div className="emo-check">
-                  <strong className="emo-check-score">{checkPercent}%</strong>
+                  <strong className="emo-check-score">
+                    {check.right} right · {check.wrong} wrong · {check.unsure} not sure
+                  </strong>
                   <span>
-                    {check.right} of {check.total} faces read right on {new Date(check.at).toLocaleDateString()}
+                    Of {check.total} faces on {new Date(check.at).toLocaleDateString()}
                     {check.trained ? "" : ", before teaching it your face"}.
+                    {check.unsure ? " Not sure means it said so instead of guessing: make the face bigger, with light on your face." : ""}
                   </span>
                 </div>
               ) : (
-                <p className="emo-note">It asks for 14 faces in a mixed order and counts how many it reads right.</p>
+                <p className="emo-note">It asks for 14 faces in a mixed order and counts what it reads right, wrong, and is not sure of.</p>
               )}
               {check && check.right < check.total ? (
                 <ul className="emo-misses">
@@ -512,7 +525,9 @@ const EmotionDetector = () => {
                       <li key={`${step.label}-${index}`}>
                         {EXPRESSION_EMOJI[step.label]} {nameOf(step.label)}:{" "}
                         {step.unsure
-                          ? "leaned that way, but not sure enough"
+                          ? step.leaned
+                            ? "leaned that way, but not sure enough"
+                            : "not sure"
                           : `read as ${step.seen ? `${EXPRESSION_EMOJI[step.seen]} ${nameOf(step.seen)}` : "nothing"}`}
                       </li>
                     ))}
@@ -541,7 +556,7 @@ const EmotionDetector = () => {
             <ul className="emo-share-list">
               {moodShare.map(({ label, share }) => (
                 <li key={label}>
-                  <span className={`emo-dot emo-mood-${label}`} aria-hidden="true" /> {EXPRESSION_EMOJI[label]}{" "}
+                  <span className={`emo-dot emo-mood-${label}`} aria-hidden="true" /> {emojiOf(label)}{" "}
                   {nameOf(label)} {toPercent(share)}%
                 </li>
               ))}
@@ -552,7 +567,7 @@ const EmotionDetector = () => {
                   <li key={`${item.at}-${index}`}>
                     <span>{clock(item.at)}</span>
                     <span>
-                      {item.emoji} {nameOf(item.label)}
+                      {emojiOf(item.label)} {nameOf(item.label)}
                       {item.expression && item.expression !== "none" ? ` • ${item.expression}` : ""}
                     </span>
                   </li>

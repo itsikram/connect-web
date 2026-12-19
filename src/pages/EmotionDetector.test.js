@@ -3,12 +3,15 @@ import { MemoryRouter } from "react-router-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const mockDetector = { options: null, stop: null, setFaceProfile: null };
-jest.mock("../utils/onDeviceExpressions", () => ({ startOnDeviceExpressionDetection: jest.fn() }));
+jest.mock("../utils/onDeviceExpressions", () => ({
+  preloadFaceLandmarker: jest.fn(),
+  startOnDeviceExpressionDetection: jest.fn(),
+}));
 
 // eslint-disable-next-line import/first
 import EmotionDetector from "./EmotionDetector";
 // eslint-disable-next-line import/first
-import { startOnDeviceExpressionDetection } from "../utils/onDeviceExpressions";
+import { preloadFaceLandmarker, startOnDeviceExpressionDetection } from "../utils/onDeviceExpressions";
 // eslint-disable-next-line import/first
 import { createExpressionClassifier } from "../utils/expressionClassifier";
 // eslint-disable-next-line import/first
@@ -45,7 +48,6 @@ const show = async (ms, faceOf) => {
       const at = performance.now();
       const frame = faceOf();
       const result = classifier.update(frame, at);
-      if (result.changed) mockDetector.options.onChange(result);
       mockDetector.options.onFrame({
         result,
         inspect: classifier.inspect(),
@@ -89,6 +91,8 @@ afterEach(() => {
 test("shows the mood live, counts the session, and releases the camera", async () => {
   const { unmount } = open();
   expect(screen.getByText("Not running")).toBeInTheDocument();
+  // The model gets ready at once; the camera waits for Start.
+  expect(preloadFaceLandmarker).toHaveBeenCalledTimes(1);
   expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
 
   await click("Start");
@@ -102,7 +106,11 @@ test("shows the mood live, counts the session, and releases the camera", async (
 
   // Not sure enough to show a friend, but the person sees what it leans to.
   await show(2000, () => averageFace("Fear", { strength: 0.4 }));
-  expect(document.querySelector(".emo-now-meta")).toHaveTextContent(/^Maybe scared, \d+% sure$/);
+  expect(document.querySelector(".emo-now-label")).toHaveTextContent(/^Maybe scared$/);
+  expect(document.querySelector(".emo-now-meta")).toHaveTextContent(/^\d+% sure$/);
+  expect(document.querySelector(".emo-bar.is-active")).toHaveTextContent("Scared");
+  expect(document.querySelector(".emo-share-list")).toHaveTextContent("Not sure");
+  expect(document.querySelector(".emo-history li")).toHaveTextContent("Not sure");
   await show(300, () => null);
   expect(screen.getByText("I can't see a face. Look at the camera.")).toBeInTheDocument();
 
@@ -141,8 +149,8 @@ test("learns the person's faces, checks itself, and can forget them", async () =
 
   await click("Check again");
   await finish(0.68);
-  expect(screen.getByText("100%", { selector: ".emo-check-score" })).toBeInTheDocument();
-  expect(loadLastCheck()).toMatchObject({ right: 14, total: 14, trained: true });
+  expect(document.querySelector(".emo-check-score")).toHaveTextContent("14 right · 0 wrong · 0 not sure");
+  expect(loadLastCheck()).toMatchObject({ right: 14, wrong: 0, unsure: 0, total: 14, trained: true });
 
   await click("Forget my face");
   expect(loadFaceProfile()).toBeNull();

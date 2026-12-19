@@ -149,12 +149,13 @@ async function createLandmarker() {
 
 /**
  * The shared landmarker. A failed load is retried only after a back-off
- * (offline, CDN blocked): until then this rejects at once.
+ * (offline, CDN blocked): until then this rejects at once, unless the person
+ * asked for it themself ('retryNow').
  */
-export function loadFaceLandmarker() {
+export function loadFaceLandmarker(retryNow = false) {
   if (landmarkerPromise) return landmarkerPromise;
   const now = Date.now();
-  if (now < retryAt) {
+  if (!retryNow && now < retryAt) {
     const error = new Error(
       `face model unavailable, next try in ${Math.ceil((retryAt - now) / 1000)} s: ${
         lastLoadError?.message || lastLoadError || "load failed"
@@ -188,7 +189,7 @@ export function loadFaceLandmarker() {
 
 /**
  * Gets the model ready before the camera is: call it when detection is about
- * to be needed (a chat with face mode on opens). Never throws, and the model
+ * to be needed (a chat with face mode on, or the emotion detector, opens). Never throws, and the model
  * is closed again if nothing uses it.
  */
 export function preloadFaceLandmarker() {
@@ -217,6 +218,7 @@ export function isOnDeviceExpressionDetectionRunning() {
  * `onFrame({ result, inspect, landmarks, blendshapes, ms, at, delegate,
  * width, height })` runs after every analysed frame (emotion detector and
  * heart rate pages only).
+ * `retryNow`: they pressed Start, so try even right after a failed load.
  * What the person taught about their own face (utils/faceProfile.js) is used.
  * Resolves to { stop, setFaceProfile } once the model is ready; rejects if it
  * cannot load.
@@ -224,7 +226,7 @@ export function isOnDeviceExpressionDetectionRunning() {
  */
 export async function startOnDeviceExpressionDetection(
   video,
-  { onChange, onError, onFrame } = {},
+  { onChange, onError, onFrame, retryNow } = {},
 ) {
   users += 1;
   if (idleTimer) {
@@ -233,7 +235,7 @@ export async function startOnDeviceExpressionDetection(
   }
   let landmarker;
   try {
-    landmarker = await loadFaceLandmarker();
+    landmarker = await loadFaceLandmarker(retryNow);
   } catch (error) {
     users -= 1;
     if (users === 0) scheduleIdleClose();

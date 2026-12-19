@@ -32,7 +32,8 @@ export const loadFaceProfile = () => {
 
 export const saveFaceProfile = (profile) => write(FACE_PROFILE_KEY, profile);
 
-/** The last accuracy check: { at, right, total, trained, steps }. */
+/** The last accuracy check: { at, right, wrong, unsure, total,
+ * trained, steps }. */
 export const loadLastCheck = () => {
   const check = read(CHECK_KEY);
   return check && check.total > 0 && check.version === FACE_PROFILE_VERSION ? check : null;

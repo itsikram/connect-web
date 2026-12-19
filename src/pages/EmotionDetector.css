@@ -249,6 +249,10 @@ html[data-theme="light"] .emo-page {
   line-height: 1;
 }
 
+.emo-now-emoji.is-unsure {
+  opacity: 0.55;
+}
+
 .emo-now-label {
   font-size: 26px;
   font-weight: 800;
@@ -288,6 +292,10 @@ html[data-theme="light"] .emo-page {
   font-size: 15px;
   font-weight: 650;
   cursor: pointer;
+}
+
+.emo-btn i {
+  margin-right: 6px;
 }
 
 .emo-btn:hover:not(:disabled) {
@@ -396,8 +404,8 @@ html[data-theme="light"] .emo-page {
 /* Accuracy check */
 .emo-check {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  gap: 2px;
   margin-bottom: 8px;
   font-size: 14px;
   line-height: 1.4;
@@ -405,7 +413,7 @@ html[data-theme="light"] .emo-page {
 }
 
 .emo-check-score {
-  font-size: 32px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--lg-text);
   font-variant-numeric: tabular-nums;
@@ -451,6 +459,7 @@ html[data-theme="light"] .emo-page {
 }
 
 .emo-mood-Neutral { background: #94a3b8; }
+.emo-mood-Unsure { background: #64748b66; }
 .emo-mood-Smiling { background: #f59e0b; }
 .emo-mood-Laughing { background: #fb7185; }
 .emo-mood-Speaking { background: #12a5c4; }

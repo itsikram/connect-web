@@ -120,9 +120,12 @@ describe("on-device expression detection", () => {
       code: "EXPRESSIONS_BACKOFF",
     });
     expect(mockCreate).toHaveBeenCalledTimes(attempts);
+    // Someone pressing Start again is not told to wait.
+    await expect(startOnDeviceExpressionDetection(playingVideo(), { retryNow: true })).rejects.toThrow("offline");
+    expect(mockCreate.mock.calls.length).toBeGreaterThan(attempts);
 
     mockCreate = jest.fn(() => Promise.resolve(newLandmarker()));
-    jest.advanceTimersByTime(LOAD_RETRY_BASE_MS + 10);
+    jest.advanceTimersByTime(2 * LOAD_RETRY_BASE_MS + 10);
     await expect(loadFaceLandmarker()).resolves.toBeTruthy();
   });
 

@@ -230,8 +230,10 @@ describe("teaching it your face", () => {
     const { profile } = buildFaceProfile(guided(TRAIN_ORDER, small).steps(), 1);
     const after = scoreCheck(guided(order, small, profile).steps());
     expect(before.right).toBeLessThan(before.total);
-    expect(before.steps.some((step) => step.unsure)).toBe(true);
-    expect(after.right).toBe(after.total);
+    expect(before.steps.some((step) => step.leaned)).toBe(true);
+    // Not sure is not a mistake, and is counted apart.
+    expect(before).toMatchObject({ wrong: 0, unsure: before.total - before.right });
+    expect(after).toMatchObject({ right: after.total, wrong: 0, unsure: 0 });
   });
 
   it("leaves out faces that look like the relaxed one", () => {
