@@ -4488,7 +4488,8 @@ html[data-theme="light"],
             font-size: 25px;
           }
 
-          img {
+          img,
+          video {
             margin: 50px auto;
             max-height: 80vh !important;
             border: 2px solid $pc;
@@ -4525,6 +4526,27 @@ html[data-theme="light"],
 
         img:hover {
           transform: scale(1.2);
+        }
+
+        .profile-image-video {
+          position: relative;
+          cursor: pointer;
+
+          video {
+            display: block;
+            width: 100%;
+            pointer-events: none;
+          }
+
+          i {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 28px;
+            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+          }
         }
       }
 

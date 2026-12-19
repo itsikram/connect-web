@@ -1,4 +1,4 @@
-import { screenImage } from '../../utils/imageUrl';
+import { isVideoFileUrl, screenImage } from '../../utils/imageUrl';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -105,18 +105,30 @@ const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex }) => {
                         {/* Animated Image */}
                         <div className="overflow-hidden">
                             <AnimatePresence initial={true} custom={1}>
-                                <motion.img
-                                    key={images[imageIndex]}
-                                    src={screenImage(images[imageIndex])}
-                                    alt="Lightbox"
-                                    className="max-h-[80vh] mx-auto rounded w-100"
-                                    custom={1}
-                                    variants={variants}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={{ duration: 0.4 }}
-                                />
+                                {isVideoFileUrl(images[imageIndex]) ? (
+                                    <video
+                                        key={images[imageIndex]}
+                                        src={images[imageIndex]}
+                                        className="rounded w-100"
+                                        style={{ maxHeight: '80vh' }}
+                                        controls
+                                        autoPlay
+                                        playsInline
+                                    />
+                                ) : (
+                                    <motion.img
+                                        key={images[imageIndex]}
+                                        src={screenImage(images[imageIndex])}
+                                        alt="Lightbox"
+                                        className="max-h-[80vh] mx-auto rounded w-100"
+                                        custom={1}
+                                        variants={variants}
+                                        initial="enter"
+                                        animate="center"
+                                        exit="exit"
+                                        transition={{ duration: 0.4 }}
+                                    />
+                                )}
                             </AnimatePresence>
                         </div>
                     </div>

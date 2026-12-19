@@ -1,4 +1,4 @@
-import { sizedImage } from "../../utils/imageUrl";
+import { isVideoFileUrl, sizedImage } from "../../utils/imageUrl";
 import React, {
   Fragment,
   useState,
@@ -59,9 +59,6 @@ const truncateText = (text, wordCount = 8) => {
   if (words.length <= wordCount) return words.join(" ");
   return `${words.slice(0, wordCount).join(" ")}…`;
 };
-
-const isVideoFileUrl = (url) =>
-  /\.(mp4|webm|mov|m4v|avi)(\?|#|$)/i.test(String(url || ""));
 
 const getPostImage = (photos) => {
   if (!photos) return null;

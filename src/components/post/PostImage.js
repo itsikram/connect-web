@@ -1,7 +1,8 @@
-import { screenImage } from "../../utils/imageUrl";
+import { isVideoFileUrl, screenImage } from "../../utils/imageUrl";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ImageSkleton from "../../skletons/post/ImageSkleton";
+import PostVideo from "./PostVideo";
 
 const PostImage = ({ src, postId }) => {
   const [status, setStatus] = useState("loading");
@@ -13,6 +14,7 @@ const PostImage = ({ src, postId }) => {
   }, [src]);
 
   if (!src) return null;
+  if (isVideoFileUrl(src)) return <PostVideo src={src} className="attachment" />;
 
   const retry = () => {
     setStatus("loading");
