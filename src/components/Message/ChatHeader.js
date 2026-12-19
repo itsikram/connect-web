@@ -20,6 +20,7 @@ import checkImgLoading from "../../utils/checkImgLoading";
 import isValidUrl from "../../utils/isValiUrl";
 import { useCallMinimize } from "../../contexts/CallMinimizeContext";
 import { emotionEmojiMap } from "../../utils/emotionDetection";
+import { createExpressionSharer } from "../../utils/expressionSharing";
 import {
   preloadFaceLandmarker,
   startOnDeviceExpressionDetection,
@@ -69,7 +70,6 @@ const ChatHeader = ({
 }) => {
   const [emotion, setEmotion] = useState(false);
   const [expression, setExpression] = useState(null); // Store connect's expression
-  const [myEmotion, setMyEmotion] = useState("");
   const [connectId, setConnectId] = useState(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [connectPP, setConnectPP] = useState(connectProfilePic);
@@ -145,11 +145,11 @@ const ChatHeader = ({
   // pipeline above is only the fallback when the model cannot load here.
   const onDeviceDetectorRef = useRef(null);
   const onDeviceStartingRef = useRef(false);
+  const startDetectorRef = useRef(null);
   const onDeviceFailedRef = useRef(false);
-  const deviceEmitRef = useRef({ lastKey: null, lastSentAt: 0, timer: null, pending: null });
+  const sharerRef = useRef(null);
+  if (!sharerRef.current) sharerRef.current = createExpressionSharer(socket);
   const sendDeviceExpressionRef = useRef(null);
-  // Friends get at most one update per this interval; the latest always goes.
-  const DEVICE_EMIT_MIN_INTERVAL_MS = 200;
 
   const isMobile = useIsMobile();
   const navigate = useNavigate();
@@ -1354,9 +1354,7 @@ const ChatHeader = ({
       onDeviceDetectorRef.current.stop();
       onDeviceDetectorRef.current = null;
     }
-    const deviceEmit = deviceEmitRef.current;
-    if (deviceEmit.timer) clearTimeout(deviceEmit.timer);
-    deviceEmitRef.current = { lastKey: null, lastSentAt: 0, timer: null, pending: null };
+    sharerRef.current.stop();
     // Reset rolling majority buffers
     labelHistoryRef.current = [];
     lastMajorityLabelRef.current = null;
@@ -1740,7 +1738,6 @@ const ChatHeader = ({
         const previousLabel = lastMajorityLabelRef.current;
         lastMajorityLabelRef.current = label;
         lastExpressionRef.current = detectedExpression;
-        setMyEmotion(`${emoji} ${label}`);
 
         // Use connectProfile._id directly if connectId state is not yet set
         const currentConnectId = connectId || connectProfile?._id;
@@ -1753,6 +1750,7 @@ const ChatHeader = ({
               `[ChatHeader] ⚡ FAST Emotion Change Detected: ${previousLabel || "none"} → ${emoji} ${label} | Emitting immediately`,
             );
 
+            sharerRef.current.sentElsewhere(currentConnectId);
             socket.emit("emotion_change", {
               profileId,
               emotion: `${emoji} ${label}`,
@@ -2028,62 +2026,16 @@ const ChatHeader = ({
   ]);
 
   /**
-   * Send an on-device expression change to the friend over the signed-in
-   * socket. Changes closer together than DEVICE_EMIT_MIN_INTERVAL_MS are
-   * coalesced, and the latest one is always sent.
+   * Share an on-device expression change with the friend whose chat is open
+   * (see utils/expressionSharing.js).
    */
   const sendDeviceExpression = useCallback(
     (out) => {
-      const state = deviceEmitRef.current;
-      const key = `${out.label}|${out.expression}`;
       const emoji = out.emoji || emotionEmojiMap[out.label] || "😐";
-      setMyEmotion(`${emoji} ${out.label}`);
-      if (key === state.lastKey && !state.timer) return;
-
-      const emitNow = (item) => {
-        const currentConnectId = connectId || connectProfile?._id;
-        if (!profileId || !currentConnectId) return;
-        state.lastKey = `${item.label}|${item.expression}`;
-        state.lastSentAt = Date.now();
-        const itemEmoji = item.emoji || emotionEmojiMap[item.label] || "😐";
-        const confidence = Math.round((Number(item.confidence) || 0) * 100) / 100;
-        socket.emit(
-          "emotion_change",
-          {
-            profileId,
-            connectId: currentConnectId,
-            emotion: `${itemEmoji} ${item.label}`,
-            emotionText: item.label,
-            emoji: itemEmoji,
-            confidence,
-            quality: confidence,
-            expression: item.expression || "none",
-            source: "device",
-          },
-          (ack) => {
-            if (!ack?.ok) {
-              console.warn("[ChatHeader] ⚠️ Emotion delivery was not acknowledged:", ack);
-            }
-          },
-        );
-      };
-
-      const wait = DEVICE_EMIT_MIN_INTERVAL_MS - (Date.now() - state.lastSentAt);
-      if (wait <= 0 && !state.timer) {
-        emitNow(out);
-        return;
-      }
-      state.pending = out;
-      if (!state.timer) {
-        state.timer = setTimeout(() => {
-          state.timer = null;
-          const latest = state.pending;
-          state.pending = null;
-          if (latest && `${latest.label}|${latest.expression}` !== state.lastKey) {
-            emitNow(latest);
-          }
-        }, Math.max(0, wait));
-      }
+      sharerRef.current.share(
+        { ...out, emoji },
+        { profileId, connectId: connectId || connectProfile?._id },
+      );
     },
     [profileId, connectId, connectProfile?._id],
   );
@@ -2091,6 +2043,19 @@ const ChatHeader = ({
   useEffect(() => {
     sendDeviceExpressionRef.current = sendDeviceExpression;
   }, [sendDeviceExpression]);
+
+  useEffect(() => {
+    const sharer = sharerRef.current;
+    const onConnect = () => sharer.reconnected();
+    // A hidden tab reads no camera frames, so what was sent is not live.
+    const onVisibility = () => (document.hidden ? sharer.pause() : sharer.resume());
+    socket.on("connect", onConnect);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      socket.off("connect", onConnect);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   /**
    * Detect on this device; fall back to the face service only when the
@@ -2125,6 +2090,9 @@ const ChatHeader = ({
         onDeviceStartingRef.current = false;
         if (!stillWanted()) {
           detector.stop();
+          // Another chat was opened while the model loaded: its camera is on
+          // and was waiting for this start to finish.
+          if (isCameraRunningRef.current) startDetectorRef.current?.();
           return;
         }
         onDeviceDetectorRef.current = detector;
@@ -2137,9 +2105,13 @@ const ChatHeader = ({
           "[ChatHeader] On-device expression detection unavailable, using the face service:",
           error?.message || error,
         );
-        if (stillWanted()) startServerDetection();
+        if (isCameraRunningRef.current) startServerDetection();
       });
   }, [initializeEmotionServerSocket, detectEmotions]);
+
+  useEffect(() => {
+    startDetectorRef.current = startDetector;
+  }, [startDetector]);
 
   const startEmotionDetection = useCallback(() => {
     // Use connectProfile._id directly if connectId state is not yet set
@@ -2323,41 +2295,23 @@ const ChatHeader = ({
     else setConnectPP("");
   }, [connectPP]);
 
+  // The expression on screen belongs to the friend of the previous chat.
   useEffect(() => {
-    if (myEmotion && connectId) {
-      console.log("my emotion");
-      // socket.emit('emotion_change', { profileId, emotion: myEmotion, connectId });
-    }
-  }, [myEmotion, connectId, profileId]);
+    setEmotion(false);
+    setExpression(null);
+  }, [routeConnectId]);
 
   useEffect(() => {
     const handleEmotionChange = (data) => {
-      console.log("[ChatHeader] 📥 Received emotion_change event:", data);
-      // Handle the new emotion data format from server
-      if (data && data.emotion) {
-        setEmotion(data.emotion);
-        // Also store expression if available (even if 'none' to track state)
-        if (data.expression) {
-          if (data.expression !== "none") {
-            setExpression(data.expression);
-            console.log("[ChatHeader] ✅ Setting expression:", data.expression);
-          } else {
-            setExpression(null);
-            console.log(
-              '[ChatHeader] ℹ️ Expression is "none", clearing display',
-            );
-          }
-        } else {
-          setExpression(null);
-          console.log("[ChatHeader] ⚠️ No expression in emotion_change event");
-        }
-        console.log(
-          "[ChatHeader] 📊 Updated state - emotion:",
-          data.emotion,
-          "expression:",
-          data.expression || "none",
-        );
-      }
+      // Every friend's expression arrives on this socket: show only the one
+      // of the friend whose chat is open.
+      const friendId = routeConnectId || connectProfile?._id;
+      if (!data || (data.profileId && String(data.profileId) !== String(friendId))) return;
+      // An empty one means the friend stopped sharing.
+      setEmotion(data.emotion || false);
+      setExpression(
+        data.emotion && data.expression && data.expression !== "none" ? data.expression : null,
+      );
     };
 
     socket.on("emotion_change", handleEmotionChange);
@@ -2388,7 +2342,7 @@ const ChatHeader = ({
       socket.off("emotion_change", handleEmotionChange);
       socket.off("connect_location_update", handleConnectLocationUpdate);
     };
-  }, [connectProfile]);
+  }, [connectProfile, routeConnectId]);
 
   // const handleSwitchClick = useCallback(async () => {
   //     const videoTrack = localTracks.current.find(track => track.kind === 'video');
