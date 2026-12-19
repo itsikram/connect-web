@@ -1,6 +1,7 @@
-import { screenImage } from "../../utils/imageUrl";
+import { isVideoFileUrl, screenImage } from "../../utils/imageUrl";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import PostVideo from "./PostVideo";
 
 const PostGallery = ({ photos, postId }) => {
   const [expanded, setExpanded] = useState(false);
@@ -19,18 +20,26 @@ const PostGallery = ({ photos, postId }) => {
         expanded ? " post-gallery--expanded" : ""
       }`}
     >
-      {visibleImages.map((src, index) => (
-        <Link
+      {visibleImages.map((src, index) => {
+        const isVideo = isVideoFileUrl(src);
+        // A link around a video would open the post when someone presses play
+        const Item = isVideo ? "div" : Link;
+        return (
+        <Item
           key={`${src}-${index}`}
-          to={`/post/${postId}`}
+          {...(isVideo ? {} : { to: `/post/${postId}` })}
           className="post-gallery__item"
         >
-          <img
-            src={screenImage(src, images.length === 1 ? 680 : 480)}
-            alt={`Post image ${index + 1}`}
-            loading="lazy"
-            decoding="async"
-          />
+          {isVideo ? (
+            <PostVideo src={src} />
+          ) : (
+            <img
+              src={screenImage(src, images.length === 1 ? 680 : 480)}
+              alt={`Post image ${index + 1}`}
+              loading="lazy"
+              decoding="async"
+            />
+          )}
           {!expanded && index === 3 && images.length > 4 ? (
             <button
               type="button"
@@ -45,8 +54,9 @@ const PostGallery = ({ photos, postId }) => {
               <small>+{images.length - 4}</small>
             </button>
           ) : null}
-        </Link>
-      ))}
+        </Item>
+        );
+      })}
       {expanded ? (
         <button
           type="button"

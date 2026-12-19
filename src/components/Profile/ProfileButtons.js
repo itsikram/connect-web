@@ -50,13 +50,26 @@ const ProfileButtons = (props) => {
         return () => { active = false; };
     }, [profileData._id]);
 
+    const sendRequest = async (relationTypes) => {
+        setIsAddingConnect(true);
+        try {
+            const { data } = await api.post('/connects/sendRequest/', { profile: profileData._id, relationTypes });
+            // The official account connects at once: there is no request to wait for.
+            if (data?.myProfile) dispatch(getProfileSuccess({ ...myProfile, ...data.myProfile }));
+            else setRequestSent(true);
+        } catch (err) {
+            console.error(err);
+            showErrorToast(err?.response?.data?.message || 'Could not send the connect request');
+        } finally {
+            setIsAddingConnect(false);
+        }
+    };
+
     const submitRelationship = async (relationTypes) => {
         const mode = relationshipMode;
         setRelationshipMode(null);
         if (mode === 'send') {
-            setIsAddingConnect(true);
-            try { await api.post('/connects/sendRequest/', { profile: profileData._id, relationTypes }); setRequestSent(true); }
-            catch (err) { console.error(err); showErrorToast(err?.response?.data?.message || 'Could not send the connect request'); } finally { setIsAddingConnect(false); }
+            await sendRequest(relationTypes);
         } else {
             setIsConfirmingReq(true);
             try {
@@ -71,9 +84,9 @@ const ProfileButtons = (props) => {
     };
 
     const clickAddConnectBtn = () => {
-        if (!isAddingConnect) {
-            setRelationshipMode('send');
-        }
+        if (isAddingConnect) return;
+        if (profileData.isOfficial) sendRequest([]);
+        else setRelationshipMode('send');
     };
 
     const clickConnectBtn = (e) => {
@@ -107,8 +120,7 @@ const ProfileButtons = (props) => {
         if (!isConfirmingReq) setRelationshipMode('accept');
     };
 
-    const clickDisconnectBtn = async (e) => {
-        const target = e.currentTarget;
+    const clickDisconnectBtn = async () => {
         setIsRemovingConnect(true);
         try {
             const response = await api.post('/connects/disconnect', { profile: profileData._id });
@@ -117,7 +129,6 @@ const ProfileButtons = (props) => {
             }
             setRequestSent(false);
             setRequestReceived(false);
-            $(target).parents('.connect').hide();
         } catch (error) {
             console.log(error);
         } finally {

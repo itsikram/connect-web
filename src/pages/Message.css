@@ -4825,6 +4825,134 @@
     transition: all var(--msg-transition-fast);
 }
 
+button.msg-media-item {
+    display: block;
+    width: 100%;
+    padding: 0;
+    cursor: pointer;
+}
+
+button.msg-media-item[hidden] {
+    display: none;
+}
+
+.msg-media-item img {
+    display: block;
+}
+
+.msg-media-unavailable {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 90px;
+    padding: 10px;
+    border: 1px dashed var(--msg-glass-border);
+    border-radius: var(--msg-radius-md);
+    color: var(--msg-text-secondary);
+    font-size: 0.75rem;
+    text-align: center;
+}
+
+/* Shared Media: sections, files and links */
+.shared-section + .shared-section {
+    margin-top: 18px;
+}
+
+.shared-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.shared-section-head h3 {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--msg-text-primary);
+}
+
+.shared-section-head button,
+.shared-more {
+    border: 0;
+    background: transparent;
+    color: var(--msg-primary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    padding: 4px 0;
+    cursor: pointer;
+}
+
+.shared-more {
+    width: 100%;
+    padding: 10px;
+}
+
+.shared-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.shared-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-radius: var(--msg-radius-md);
+    background: transparent;
+    color: var(--msg-text-primary);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--msg-transition-fast);
+}
+
+.shared-row:hover {
+    background: var(--msg-glass-bg);
+    color: var(--msg-text-primary);
+}
+
+.shared-row-icon {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--msg-primary) 14%, transparent);
+    color: var(--msg-primary);
+}
+
+.shared-row-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.shared-row-title,
+.shared-row-detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shared-row-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.shared-row-detail {
+    font-size: 0.75rem;
+    color: var(--msg-text-secondary);
+}
+
 .msg-media-item:hover {
     border-color: var(--msg-primary);
     box-shadow: 0 4px 16px rgba(6, 172, 206, 0.2);

@@ -1,128 +1,205 @@
-import { screenImage } from '../../utils/imageUrl';
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { isVideoFileUrl, screenImage, sizedImage } from '../../utils/imageUrl';
+import { driveChatFile } from '../../utils/privateChatFiles';
+import { useDriveChatMedia } from './DriveChatAttachment';
+import './Lightbox.css';
 
-const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex }) => {
-    // const [currentIndex, setCurrentIndex] = useState(imageIndex); // Commented out as it's unused
-    // const [direction, setDirection] = useState(0); // Commented out as it's unused
+const SWIPE_DISTANCE = 50;
+// Thumbnails shown on each side of the current photo
+const STRIP_REACH = 10;
 
-    const variants = {
-        enter: (dir) => ({
-            x: dir > 0 ? 300 : -300,
-            opacity: 0,
-        }),
-        center: {
-            x: 0,
-            opacity: 1,
-        },
-        exit: (dir) => ({
-            x: dir > 0 ? -300 : 300,
-            opacity: 0,
-        }),
-    };
+const Thumbnail = ({ src, active, label, onClick }) => {
+    const ref = useRef(null);
 
-    const closeLightbox = () => setIsLightbox(false);
-    const showPrev = () => {
-        if (imageIndex > 0) {
-            setImageIndex(prev => prev - 1)
-        }
-    };
-    const showNext = () => {
-        if (imageIndex < images.length - 1) {
-            setImageIndex((prev) => prev + 1);
-        }
-    };
-
-    const handleOverlayClick = (e) => {
-        if (e.target.id === 'lightbox-overlay') {
-            closeLightbox();
-        }
-    };
-
-
+    useEffect(() => {
+        if (active) ref.current?.scrollIntoView?.({ behavior: 'instant', block: 'nearest', inline: 'center' });
+    }, [active]);
 
     return (
-        <div className="media-lightbox">
-            {/* Thumbnails */}
-            {/* <div className="grid grid-cols-3 gap-4">
-                {images.map((img, index) => (
-                    <img
-                        key={index}
-                        src={img}
-                        alt={`Thumbnail ${index}`}
-                        className="cursor-pointer rounded shadow"
-                        onClick={() => {
-                            setDirection(0);
-                            setCurrentIndex(index);
-                        }}
-                    />
-                ))} */}
+        <button
+            ref={ref}
+            type="button"
+            className={`photo-viewer-thumb${active ? ' is-active' : ''}`}
+            onClick={onClick}
+            aria-label={label}
+            aria-current={active ? 'true' : undefined}
+        >
+            {/* Private Drive photos have no small copy: don't download them all for the strip */}
+            {driveChatFile(src) || isVideoFileUrl(src)
+                ? <i className={`fas ${isVideoFileUrl(src) ? 'fa-play' : 'fa-image'}`} aria-hidden="true"></i>
+                : <img src={sizedImage(src, 56)} alt="" decoding="async" />}
+        </button>
+    );
+};
 
+/** Full-screen photo and video viewer (shared media in a chat, photos on a profile). */
+const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex }) => {
+    const src = images[imageIndex];
+    const isPrivate = Boolean(driveChatFile(src));
+    const { media, failed: driveFailed } = useDriveChatMedia(src);
+    const [loadedSrc, setLoadedSrc] = useState(null);
+    const [failedSrc, setFailedSrc] = useState(null);
+    const closeRef = useRef(null);
+    const touchStart = useRef(null);
 
-            {/* </div> */}
+    const last = images.length - 1;
+    const close = useCallback(() => setIsLightbox(false), [setIsLightbox]);
+    const showPrev = useCallback(() => setImageIndex((i) => Math.max(i - 1, 0)), [setImageIndex]);
+    const showNext = useCallback(() => setImageIndex((i) => Math.min(i + 1, last)), [setImageIndex, last]);
 
-            {/* Lightbox */}
-            {imageIndex !== null && (
-                <div
-                    id="lightbox-overlay"
-                    onClick={handleOverlayClick}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleOverlayClick(e); } }}
-                    role="button"
-                    tabIndex={0}
-                    className="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50"
-                >
-                    <div className="relative lightbox-content">
-                        {/* Close Button */}
-                        <button
-                            onClick={closeLightbox}
-                            className="lightbox-close-button bg-danger"
+    useEffect(() => {
+        const onKey = (e) => {
+            if (e.key === 'Escape') close();
+            // The arrow keys seek inside a focused video
+            else if (e.target?.tagName === 'VIDEO') return;
+            else if (e.key === 'ArrowLeft') showPrev();
+            else if (e.key === 'ArrowRight') showNext();
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [close, showPrev, showNext]);
+
+    useEffect(() => {
+        const previousFocus = document.activeElement;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        closeRef.current?.focus();
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            previousFocus?.focus?.();
+        };
+    }, []);
+
+    if (!src) return null;
+
+    const originalSrc = isPrivate ? media?.url : src;
+    const shownSrc = isPrivate ? media?.url : screenImage(src);
+    const failed = failedSrc === src || driveFailed;
+    const loaded = loadedSrc === src;
+
+    const onTouchStart = (e) => {
+        // Dragging on a video moves its seek bar
+        const canSwipe = e.touches.length === 1 && e.target.tagName !== 'VIDEO';
+        touchStart.current = canSwipe ? e.touches[0] : null;
+    };
+    const onTouchEnd = (e) => {
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (!start) return;
+        const x = e.changedTouches[0].clientX - start.clientX;
+        const y = e.changedTouches[0].clientY - start.clientY;
+        if (Math.abs(x) < SWIPE_DISTANCE || Math.abs(x) < Math.abs(y)) return;
+        if (x > 0) showPrev();
+        else showNext();
+    };
+
+    const stripStart = Math.max(imageIndex - STRIP_REACH, 0);
+
+    return createPortal(
+        <div className="photo-viewer" role="dialog" aria-modal="true" aria-label="Photo viewer">
+            <div className="photo-viewer-bar">
+                <span className="photo-viewer-count" aria-live="polite">
+                    {imageIndex + 1} / {images.length}
+                </span>
+                <div className="photo-viewer-actions">
+                    {originalSrc && (
+                        <a
+                            href={originalSrc}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="photo-viewer-btn"
+                            aria-label="Open original"
+                            title="Open original"
                         >
-                            <i className='fas fa-times'></i>
+                            <i className="fas fa-external-link-alt" aria-hidden="true"></i>
+                        </a>
+                    )}
+                    <button
+                        ref={closeRef}
+                        type="button"
+                        onClick={close}
+                        className="photo-viewer-btn"
+                        aria-label="Close"
+                        title="Close"
+                    >
+                        <i className="fas fa-times" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
 
-                        </button>
-
-                        {/* Prev Button */}
-                        {imageIndex > 0 && (
-                            <button
-                                onClick={showPrev}
-                                className="lightbox-prev-button"
-                            >
-                                <i className='fas fa-chevron-left'></i>
-                            </button>
-                        )}
-
-                        {/* Next Button */}
-                        {imageIndex < images.length - 1 && (
-                            <button
-                                onClick={showNext}
-                                className="lightbox-next-button "
-                            >
-                                <i className='fas fa-chevron-right'></i>
-
-                            </button>
-                        )}
-
-                        {/* Animated Image */}
-                        <div className="overflow-hidden">
-                            <AnimatePresence initial={true} custom={1}>
-                                <motion.img
-                                    key={images[imageIndex]}
-                                    src={screenImage(images[imageIndex])}
-                                    alt="Lightbox"
-                                    className="max-h-[80vh] mx-auto rounded w-100"
-                                    custom={1}
-                                    variants={variants}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={{ duration: 0.4 }}
-                                />
-                            </AnimatePresence>
-                        </div>
+            {/* A click beside the photo closes the viewer; keyboard users have Escape */}
+            {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
+            <div
+                className="photo-viewer-stage"
+                onClick={(e) => { if (e.target === e.currentTarget) close(); }}
+                onTouchStart={onTouchStart}
+                onTouchEnd={onTouchEnd}
+            >
+                {failed ? (
+                    <div className="photo-viewer-failed">
+                        <i className="fas fa-image" aria-hidden="true"></i>
+                        <span>Photo unavailable</span>
                     </div>
+                ) : (
+                    <>
+                        {!loaded && <span className="photo-viewer-spinner" role="status" aria-label="Loading photo" />}
+                        {isVideoFileUrl(src) ? (
+                            // A video file saved where a post's photo goes
+                            <video
+                                key={src}
+                                src={src}
+                                className={`photo-viewer-img${loaded ? ' is-loaded' : ''}`}
+                                controls
+                                autoPlay
+                                playsInline
+                                onLoadedMetadata={() => setLoadedSrc(src)}
+                                onError={() => setFailedSrc(src)}
+                            />
+                        ) : shownSrc && (
+                            <img
+                                key={src}
+                                src={shownSrc}
+                                alt={`${imageIndex + 1} of ${images.length}`}
+                                className={`photo-viewer-img${loaded ? ' is-loaded' : ''}`}
+                                onLoad={() => setLoadedSrc(src)}
+                                onError={() => setFailedSrc(src)}
+                                draggable={false}
+                            />
+                        )}
+                    </>
+                )}
+
+                {imageIndex > 0 && (
+                    <button type="button" onClick={showPrev} className="photo-viewer-btn photo-viewer-prev" aria-label="Previous photo">
+                        <i className="fas fa-chevron-left" aria-hidden="true"></i>
+                    </button>
+                )}
+                {imageIndex < last && (
+                    <button type="button" onClick={showNext} className="photo-viewer-btn photo-viewer-next" aria-label="Next photo">
+                        <i className="fas fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                )}
+            </div>
+
+            {images.length > 1 && (
+                <div className="photo-viewer-strip">
+                    {images.slice(stripStart, imageIndex + STRIP_REACH + 1).map((image, offset) => {
+                        const index = stripStart + offset;
+                        return (
+                            <Thumbnail
+                                key={index}
+                                src={image}
+                                active={index === imageIndex}
+                                label={`Photo ${index + 1}`}
+                                onClick={() => setImageIndex(index)}
+                            />
+                        );
+                    })}
                 </div>
             )}
-        </div>
+        </div>,
+        document.body,
     );
 };
 

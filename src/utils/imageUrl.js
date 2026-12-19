@@ -12,6 +12,11 @@ const MEDIA_RE = /\/api\/media\/[a-z0-9_-]+\/[a-z0-9_-]{10,}(?:[/?#]|$)/i;
 // Files that can never be resized; a name without an extension may be a picture
 const NOT_A_PICTURE_RE = /\.(mp4|m4v|mov|webm|mkv|avi|m3u8|mp3|m4a|aac|wav|ogg|oga|opus|flac|pdf|zip|apk|docx?|xlsx?|pptx?|txt|svg)$/i;
 
+const VIDEO_RE = /\.(mp4|m4v|mov|webm|mkv|avi)(?:[?#]|$)/i;
+
+/** True for a link to a video file. A post can hold one where its photo goes. */
+export const isVideoFileUrl = (url) => typeof url === "string" && VIDEO_RE.test(url.trim());
+
 const bucket = (pixels) =>
   WIDTHS.find((width) => width >= pixels) || WIDTHS[WIDTHS.length - 1];
 
