@@ -1,0 +1,37 @@
+.marketplace-soon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 60vh;
+  padding: 24px;
+  text-align: center;
+  color: var(--lg-text, #e5edf0);
+}
+
+.marketplace-soon i {
+  font-size: 44px;
+  color: #14b8a6;
+}
+
+.marketplace-soon h1 {
+  margin: 8px 0 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.marketplace-soon p {
+  margin: 0;
+  opacity: 0.75;
+}
+
+.marketplace-soon a {
+  margin-top: 10px;
+  color: var(--lg-accent-text, #12c8ea);
+  font-weight: 600;
+}
+
+html[data-theme="light"] .marketplace-soon {
+  color: #111827;
+}

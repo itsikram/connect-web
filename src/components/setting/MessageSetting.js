@@ -73,7 +73,7 @@ const MessageSetting = () => {
                     status={statusOf('isShareEmotion')}
                     onChange={(isShareEmotion) => save({ isShareEmotion })}
                 />
-                <Link className="set-link" to="/settings/expressions">
+                <Link className="set-link" to="/emotion-detector">
                     Try face mode on your camera
                     <i className="fas fa-chevron-right" aria-hidden="true"></i>
                 </Link>

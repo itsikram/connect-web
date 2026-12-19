@@ -26,6 +26,8 @@ const ACCOUNT_KEYS = new Set([
   "blood_pressure_readings",
   "heart_rate_history",
   "heart_rate_mode",
+  "emotion_face_profile",
+  "emotion_accuracy_check",
   // Recovery entries waiting to be sent: they must never go out as someone else
   "connect:recovery-outbox",
   "connect:recovery-dashboard",

@@ -2,9 +2,12 @@
  * Runs MediaPipe Face Landmarker on a camera <video> in this browser and
  * reports expression changes from expressionClassifier.js.
  *
- * The wasm runtime (~9.5 MB) and the model (~3.7 MB) come from public CDNs
- * that browsers cache, and one landmarker is shared by every chat opened
- * in this tab, so only the first chat of a visit waits for the download.
+ * The wasm runtime (~2 MB compressed) and the model (~3.7 MB) come from
+ * public CDNs. The runtime is cached by the browser for a year, but the
+ * model's host only allows one hour, so the model is kept in Cache Storage
+ * (FACE_MODEL_CACHE) and downloaded once per device, not once per visit.
+ * Runtime and model load side by side, and one landmarker is shared by
+ * everything in this tab.
  *
  * Resource rules (the camera page must not slow down or fight anything else):
  * - Only one detection runs per tab: starting one stops the previous one.
@@ -22,6 +25,7 @@ import {
   createExpressionClassifier,
   poseFromLandmarks,
 } from "./expressionClassifier";
+import { loadFaceProfile } from "./faceProfile";
 
 // Must match the installed @mediapipe/tasks-vision (web/package.json): the
 // wasm runtime and the JS bundle are one release.
@@ -29,9 +33,20 @@ export const TASKS_VISION_VERSION = "0.10.22-rc.20250304";
 const WASM_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VISION_VERSION}/wasm`;
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
-// ~15 frames a second: enough to see speech and quick expressions, without
-// keeping a laptop or phone CPU busy for a hidden camera.
+// public/sw.js deletes caches it does not know: the name must be listed there.
+export const FACE_MODEL_CACHE = "connect-face-model-v1";
+// A cached copy smaller than this is a broken download, not the model.
+const MIN_MODEL_BYTES = 1000000;
+// 20 frames a second on a device that needs little time per frame, ~15 on
+// others: enough to see speech and quick expressions, without keeping a
+// laptop or phone CPU busy for a hidden camera.
+const FAST_FRAME_INTERVAL_MS = 50;
 const FRAME_INTERVAL_MS = 66;
+const FAST_DEVICE_MS = 16;
+// The camera had no new frame yet: look again soon instead of a whole
+// interval later.
+const NO_NEW_FRAME_RETRY_MS = 10;
+const STALLED_AFTER_MS = 1000;
 const MAX_CONSECUTIVE_ERRORS = 5;
 // Kept this long after the last detection stopped (switching chats, a short
 // call) before the landmarker is closed.
@@ -73,11 +88,46 @@ function scheduleIdleClose() {
   }, IDLE_CLOSE_MS);
 }
 
+/** The face model's bytes: from this device if it was downloaded before. */
+async function loadModelBytes() {
+  let cache = null;
+  try {
+    cache = await caches.open(FACE_MODEL_CACHE);
+    const saved = await cache.match(MODEL_URL);
+    if (saved) {
+      const bytes = new Uint8Array(await saved.arrayBuffer());
+      if (bytes.length >= MIN_MODEL_BYTES) return bytes;
+    }
+  } catch (_) {
+    /* no Cache Storage (private window, old browser): download it */
+  }
+  const response = await fetch(MODEL_URL, { credentials: "omit" });
+  if (!response.ok) throw new Error(`face model download failed (${response.status})`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (cache && bytes.length >= MIN_MODEL_BYTES) {
+    cache.put(MODEL_URL, new Response(bytes)).catch(() => {});
+  }
+  return bytes;
+}
+
 async function createLandmarker() {
+  // Started first, so it downloads while the runtime does. If it fails,
+  // MediaPipe gets the address and tries for itself.
+  const modelBytes = loadModelBytes().catch(() => null);
   const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
   const fileset = await FilesetResolver.forVisionTasks(WASM_BASE);
+  // MediaPipe asks for the wasm only after its loader script and the model:
+  // put it in the browser's cache meanwhile.
+  if (fileset?.wasmBinaryPath && typeof fetch === "function") {
+    fetch(fileset.wasmBinaryPath)
+      .then((response) => response.arrayBuffer())
+      .catch(() => {});
+  }
+  const bytes = await modelBytes;
   const options = (delegate) => ({
-    baseOptions: { modelAssetPath: MODEL_URL, delegate },
+    baseOptions: bytes
+      ? { modelAssetBuffer: bytes, delegate }
+      : { modelAssetPath: MODEL_URL, delegate },
     runningMode: "VIDEO",
     numFaces: 1,
     outputFaceBlendshapes: true,
@@ -136,6 +186,20 @@ export function loadFaceLandmarker() {
   return promise;
 }
 
+/**
+ * Gets the model ready before the camera is: call it when detection is about
+ * to be needed (a chat with face mode on opens). Never throws, and the model
+ * is closed again if nothing uses it.
+ */
+export function preloadFaceLandmarker() {
+  return loadFaceLandmarker().then(
+    () => {
+      if (users === 0 && !idleTimer) scheduleIdleClose();
+    },
+    () => {},
+  );
+}
+
 /** Stops the detection running in this tab, if any (the camera is the caller's). */
 export function stopOnDeviceExpressionDetection() {
   activeSession?.stop();
@@ -151,8 +215,11 @@ export function isOnDeviceExpressionDetectionRunning() {
  * `onChange({ label, expression, emoji, confidence })` runs when the shown
  * expression changes; `onError(error)` when detection had to stop.
  * `onFrame({ result, inspect, landmarks, blendshapes, ms, at, delegate,
- * width, height })` runs after every analysed frame (test page only).
- * Resolves to { stop } once the model is ready; rejects if it cannot load.
+ * width, height })` runs after every analysed frame (emotion detector and
+ * heart rate pages only).
+ * What the person taught about their own face (utils/faceProfile.js) is used.
+ * Resolves to { stop, setFaceProfile } once the model is ready; rejects if it
+ * cannot load.
  * Starting a detection stops the one already running in this tab.
  */
 export async function startOnDeviceExpressionDetection(
@@ -173,12 +240,14 @@ export async function startOnDeviceExpressionDetection(
     throw error;
   }
 
-  const classifier = createExpressionClassifier();
+  const classifier = createExpressionClassifier({ profile: loadFaceProfile() });
   let stopped = false;
   let timer = null;
   let waitingForVisible = false;
   let lastVideoTime = -1;
   let errors = 0;
+  let averageMs = FAST_DEVICE_MS;
+  let lastFrameAt = -Infinity;
 
   const onVisibilityChange = () => {
     if (document.hidden || stopped) return;
@@ -224,6 +293,7 @@ export async function startOnDeviceExpressionDetection(
       video.readyState >= 2 && video.videoWidth > 0 && video.currentTime !== lastVideoTime;
     if (ready) {
       lastVideoTime = video.currentTime;
+      lastFrameAt = startedAt;
       try {
         // Timestamps must only increase for the shared landmarker.
         const result = landmarker.detectForVideo(video, startedAt);
@@ -232,7 +302,12 @@ export async function startOnDeviceExpressionDetection(
         const categories = result?.faceBlendshapes?.[0]?.categories;
         const frame =
           landmarks && categories
-            ? { blendshapes: blendshapeMap(categories), pose: poseFromLandmarks(landmarks) }
+            ? {
+                blendshapes: blendshapeMap(categories),
+                landmarks,
+                aspect: video.videoHeight / video.videoWidth,
+                pose: poseFromLandmarks(landmarks),
+              }
             : null;
         const out = classifier.update(frame, startedAt);
         if (out.changed && out.label && !stopped) {
@@ -281,16 +356,24 @@ export async function startOnDeviceExpressionDetection(
       }
     }
     if (stopped) return;
+    if (!ready) {
+      // A camera that stopped sending frames is not asked 100 times a second.
+      const stalled = startedAt - lastFrameAt > STALLED_AFTER_MS;
+      timer = setTimeout(tick, stalled ? FRAME_INTERVAL_MS : NO_NEW_FRAME_RETRY_MS);
+      return;
+    }
     const spent = performance.now() - startedAt;
+    averageMs += (spent - averageMs) * 0.1;
+    const interval = averageMs <= FAST_DEVICE_MS ? FAST_FRAME_INTERVAL_MS : FRAME_INTERVAL_MS;
     // Slow devices get a breather instead of a busy loop.
-    timer = setTimeout(tick, Math.max(FRAME_INTERVAL_MS - spent, spent * 0.5, 15));
+    timer = setTimeout(tick, Math.max(interval - spent, spent * 0.5, 10));
   }
 
   // One detection per tab (several chat windows, a remount racing the old one).
   if (activeSession) activeSession.stop();
   activeSession = session;
   tick();
-  return { stop: session.stop };
+  return { stop: session.stop, setFaceProfile: classifier.setProfile };
 }
 
 /** Test helper: forget the shared landmarker, back-off and running detection. */

@@ -138,6 +138,7 @@ const Profile = lazy(() => import("./Profile"));
 const Connects = lazy(() => import("./Connects"));
 const Video = lazy(() => import("./Video.js"));
 const Marketplace = lazy(() => import("./Marketplace"));
+const EmotionDetector = lazy(() => import("./EmotionDetector.js"));
 const Groups = lazy(() => import("./Groups"));
 const Menu = lazy(() => import("./Menu"));
 const DownloadApp = lazy(() => import("./DownloadApp"));
@@ -189,7 +190,6 @@ const FeedSetting = lazy(() => import("../components/setting/FeedSetting"));
 const MessageSetting = lazy(() => import("../components/setting/MessageSetting.js"));
 const PreferenceSetting = lazy(() => import("../components/setting/PreferenceSetting.js"));
 const PermissionsSetting = lazy(() => import("../components/setting/PermissionsSetting.js"));
-const ExpressionTestSetting = lazy(() => import("../components/setting/ExpressionTestSetting.js"));
 const Youtebe = lazy(() => import("./Youtebe.js"));
 const LudoGame = lazy(() => import("./ludo"));
 const ChessGame = lazy(() => import("./ChessGame"));
@@ -2969,6 +2969,14 @@ const Main = () => {
               {" "}
             </Route>
             <Route
+              path="/emotion-detector"
+              element={
+                <ProtectedRoute>
+                  <EmotionDetector />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/heart-rate"
               element={
                 <ProtectedRoute>
@@ -3033,7 +3041,7 @@ const Main = () => {
               <Route path="feed" element={<FeedSetting />} />
               <Route path="cache" element={<Navigate to="/settings/storage" replace />} />
               <Route path="permissions" element={<PermissionsSetting />} />
-              <Route path="expressions" element={<ExpressionTestSetting />} />
+              <Route path="expressions" element={<Navigate to="/emotion-detector" replace />} />
             </Route>
 
             <Route

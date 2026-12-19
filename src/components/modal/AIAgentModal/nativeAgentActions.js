@@ -13,7 +13,7 @@ import { describeActionList } from "../../../services/agentSystemPrompt";
 
 // [name, label, sensitive?, destructive?, parameter hint for the model]
 const ACTIONS = [
-  ["NAVIGATE", "Open another page", false, false, "route: notifications | connect requests | connect suggestions | places | habits | timer | flashcards | marketplace | groups | stories | walkie talkie | heart rate | blood pressure | youtube downloader | privacy settings | account settings"],
+  ["NAVIGATE", "Open another page", false, false, "route: notifications | connect requests | connect suggestions | places | habits | timer | flashcards | marketplace | groups | stories | walkie talkie | heart rate | emotion detector | blood pressure | youtube downloader | privacy settings | account settings"],
   ["SEARCH_USERS", "Find users", false, false, "query"],
   ["VIEW_PROFILE", "View profile", false, false, 'userName | userId ("me" = own profile)'],
   ["OPEN_CHAT", "Open chat", false, false, "userName | userId"],
@@ -316,6 +316,9 @@ const SCREEN_ROUTES = {
   story: "/story/",
   walkietalkie: "/walkie-talkie",
   heartrate: "/heart-rate",
+  emotiondetector: "/emotion-detector",
+  emotions: "/emotion-detector",
+  expressiontest: "/emotion-detector",
   bloodpressure: "/blood-pressure",
   youtubedownloader: "/yt-download",
   youtubedownload: "/yt-download",
@@ -336,7 +339,6 @@ const KNOWN_PATHS = new Set([
   ...CONNECT_ROUTES.map((entry) => entry.route),
   "/settings/storage",
   "/settings/cache",
-  "/settings/expressions",
 ]);
 const cleanPath = (path) => path.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase() || "/";
 const KNOWN_CLEAN_PATHS = new Map(

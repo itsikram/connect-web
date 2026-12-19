@@ -14,11 +14,6 @@ const SETTINGS_NAV = [
     { to: '/settings/storage', label: 'Storage', hint: 'Google Drive, temporary files', icon: 'fa-hdd' },
 ];
 
-// Pages opened from inside a section.
-const SUB_PAGES = [
-    { to: '/settings/expressions', label: 'Try face mode', parent: '/settings/message' },
-];
-
 // Same width as the phone layout in Settings.css.
 const PHONE_QUERY = '(max-width: 991px)';
 
@@ -41,9 +36,8 @@ const Settings = () => {
     const isPhone = useIsPhone();
     const path = pathname.replace(/\/+$/, '');
     const isHome = path === '/settings';
-    const subPage = SUB_PAGES.find((item) => item.to === path);
-    const activeTo = isHome ? SETTINGS_NAV[0].to : subPage?.parent || path;
-    const section = subPage || SETTINGS_NAV.find((item) => item.to === activeTo) || SETTINGS_NAV[0];
+    const activeTo = isHome ? SETTINGS_NAV[0].to : path;
+    const section = SETTINGS_NAV.find((item) => item.to === activeTo) || SETTINGS_NAV[0];
 
     // A new section starts at its top, not where the last one was scrolled to.
     useEffect(() => {

@@ -20,7 +20,10 @@ import checkImgLoading from "../../utils/checkImgLoading";
 import isValidUrl from "../../utils/isValiUrl";
 import { useCallMinimize } from "../../contexts/CallMinimizeContext";
 import { emotionEmojiMap } from "../../utils/emotionDetection";
-import { startOnDeviceExpressionDetection } from "../../utils/onDeviceExpressions";
+import {
+  preloadFaceLandmarker,
+  startOnDeviceExpressionDetection,
+} from "../../utils/onDeviceExpressions";
 import config from "../../config/config.json";
 import ringtones from "../../config/ringtones.json";
 import { normalizeRingtoneId } from "../../utils/normalizeRingtoneId";
@@ -2205,6 +2208,8 @@ const ChatHeader = ({
     if (room && settings.isShareEmotion && hasValidIds && !callBusy) {
       // Only start if camera is not already running (prevent unnecessary restarts)
       if (!isCameraRunningRef.current) {
+        // The model loads while the camera starts, not after it.
+        if (!onDeviceFailedRef.current) preloadFaceLandmarker();
         (async () => {
           try {
             console.log(
