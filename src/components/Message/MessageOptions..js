@@ -1,80 +1,167 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import api from '../../api/api';
 import Masonry, { ResponsiveMasonry } from 'react-responsive-masonry';
 import { useParams } from 'react-router-dom';
 import SingleMedia from './SingleMedia';
 import Lightbox from './Lightbox';
+import { driveDownloadName, fetchDriveChatFile } from '../../utils/privateChatFiles';
+import { searchSharedMedia, sharedMediaItems } from '../../utils/sharedMedia';
 
-const MessageOptions = () => {
-    const [images, setImages] = useState([]);
-    const [isLightBox, setIsLightbox] = useState(false);
-    const [imageIndex, setImageIndex] = useState(0);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [filter, setFilter] = useState('all'); // all, images, files, links
-    const [searchTerm, setSearchTerm] = useState('');
+const TABS = [
+    { id: 'all', label: 'All', icon: 'fa-th-large' },
+    { id: 'images', label: 'Photos', icon: 'fa-image', empty: 'No photos yet' },
+    { id: 'files', label: 'Files', icon: 'fa-file', empty: 'No files yet' },
+    { id: 'links', label: 'Links', icon: 'fa-link', empty: 'No links yet' },
+];
+const KINDS = TABS.slice(1);
+// How many of each kind the All tab shows before "See all"
+const PREVIEW = { images: 10, files: 4, links: 4 };
+const PAGE_SIZE = 30;
 
-    const params = useParams();
+const shortDate = (timestamp) => {
+    const date = new Date(timestamp);
+    return timestamp && !Number.isNaN(date.getTime())
+        ? date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+        : '';
+};
 
-    useEffect(() => {
-        if (!params.profile) return;
-        
-        setImages([]);
-        setLoading(true);
-        setError(null);
+const RowContent = ({ icon, title, detail }) => (
+    <>
+        <span className="shared-row-icon"><i className={`fas ${icon}`} aria-hidden="true"></i></span>
+        <span className="shared-row-text">
+            <span className="shared-row-title">{title}</span>
+            {detail && <span className="shared-row-detail">{detail}</span>}
+        </span>
+    </>
+);
 
-        api.get(`message/media/?profileId=${params.profile}`)
-            .then((res) => {
-                setImages([...res.data.map((media) => media.attachment)]);
-            })
-            .catch((err) => {
-                setError('Failed to load media');
-                console.error('Error loading media:', err);
-            })
-            .finally(() => {
-                setLoading(false);
-            });
-    }, [params.profile]);
+// Private Drive files need the signed-in request, so they can't be plain links.
+const PrivateFileRow = ({ item }) => {
+    const [status, setStatus] = useState('');
 
-    const filteredImages = images.filter(image => {
-        if (searchTerm) {
-            return image.toLowerCase().includes(searchTerm.toLowerCase());
+    const download = async () => {
+        setStatus('Downloading…');
+        try {
+            const { data, headers } = await fetchDriveChatFile(item.url);
+            const url = URL.createObjectURL(data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = driveDownloadName(headers['content-disposition']);
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            setStatus('');
+        } catch {
+            setStatus('File unavailable');
         }
-        return true;
-    });
-
-    const handleFilterChange = (newFilter) => {
-        setFilter(newFilter);
-    };
-
-    const handleSearchChange = (e) => {
-        setSearchTerm(e.target.value);
     };
 
     return (
+        <button type="button" className="shared-row" onClick={download} disabled={status === 'Downloading…'}>
+            <RowContent icon={item.icon} title={item.name} detail={status || shortDate(item.timestamp)} />
+        </button>
+    );
+};
+
+const SharedRow = ({ item }) => {
+    if (item.isPrivate) return <PrivateFileRow item={item} />;
+    const isLink = item.kind === 'links';
+    return (
+        <a className="shared-row" href={item.url} target="_blank" rel="noopener noreferrer" title={item.url}>
+            <RowContent
+                icon={isLink ? 'fa-link' : item.icon}
+                title={item.name}
+                detail={isLink ? item.url.replace(/^https?:\/\/(www\.)?/i, '') : shortDate(item.timestamp)}
+            />
+        </a>
+    );
+};
+
+const MessageOptions = () => {
+    const [items, setItems] = useState([]);
+    const [viewerIndex, setViewerIndex] = useState(0);
+    const [isViewerOpen, setIsViewerOpen] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+    const [attempt, setAttempt] = useState(0);
+    const [filter, setFilter] = useState('all');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+    const { profile } = useParams();
+
+    useEffect(() => {
+        setItems([]);
+        setIsViewerOpen(false);
+        setError(null);
+        if (!profile) return undefined;
+
+        // A slow answer for the previous chat must not land in this one
+        let current = true;
+        setLoading(true);
+        api.get('message/media/', { params: { profileId: profile, all: 1 } })
+            .then((res) => {
+                if (current) setItems(sharedMediaItems(res.data));
+            })
+            .catch((err) => {
+                console.error('Error loading media:', err);
+                if (current) setError('Failed to load media');
+            })
+            .finally(() => {
+                if (current) setLoading(false);
+            });
+        return () => { current = false; };
+    }, [profile, attempt]);
+
+    useEffect(() => setVisibleCount(PAGE_SIZE), [profile, filter, searchTerm]);
+
+    const found = useMemo(() => searchSharedMedia(items, searchTerm), [items, searchTerm]);
+    const photos = useMemo(
+        () => found.filter((item) => item.kind === 'images').map((item) => item.url),
+        [found],
+    );
+    const shown = filter === 'all' ? found : found.filter((item) => item.kind === filter);
+    const activeTab = TABS.find((tab) => tab.id === filter);
+
+    const openPhoto = (index) => {
+        setViewerIndex(index);
+        setIsViewerOpen(true);
+    };
+
+    // `list` always starts at the newest photo, so its indexes match the viewer's
+    const renderItems = (kind, list) => (kind === 'images' ? (
+        <ResponsiveMasonry columnsCountBreakPoints={{ 240: 1, 280: 2 }}>
+            <Masonry columnsCount={2} gutter="8px" className="media-masonry">
+                {list.map((item, index) => (
+                    <div key={item.key} className="media-item-wrapper">
+                        <SingleMedia src={item.url} onOpen={() => openPhoto(index)} />
+                    </div>
+                ))}
+            </Masonry>
+        </ResponsiveMasonry>
+    ) : (
+        <div className="shared-rows">
+            {list.map((item) => <SharedRow key={item.key} item={item} />)}
+        </div>
+    ));
+
+    return (
         <div className='modern-media-sidebar'>
-            {isLightBox && (
-                <Lightbox 
-                    setIsLightbox={setIsLightbox} 
-                    setImageIndex={setImageIndex} 
-                    imageIndex={imageIndex} 
-                    images={filteredImages} 
-                    index={imageIndex} 
+            {isViewerOpen && (
+                <Lightbox
+                    setIsLightbox={setIsViewerOpen}
+                    setImageIndex={setViewerIndex}
+                    imageIndex={viewerIndex}
+                    images={photos}
                 />
             )}
 
             {/* Header Section */}
             <div className="media-sidebar-header">
                 <div className="media-header-content">
-                    <h2 className="media-title">
-                        {/* <i className="fas fa-photo-video"></i> */}
-                        Shared Media
-                    </h2>
-                    <div className="media-count-badge">
-                        {filteredImages.length}
-                    </div>
+                    <h2 className="media-title">Shared Media</h2>
+                    <div className="media-count-badge">{shown.length}</div>
                 </div>
-                
+
                 {/* Search Bar */}
                 <div className="search-section">
                     <div className="search-container">
@@ -83,7 +170,7 @@ const MessageOptions = () => {
                             type="text"
                             placeholder="Search media..."
                             value={searchTerm}
-                            onChange={handleSearchChange}
+                            onChange={(e) => setSearchTerm(e.target.value)}
                             className="search-input"
                         />
                     </div>
@@ -92,43 +179,24 @@ const MessageOptions = () => {
 
             {/* Filter Tabs */}
             <div className="media-filter-tabs">
-                <button
-                    className={`filter-tab ${filter === 'all' ? 'active' : ''}`}
-                    onClick={() => handleFilterChange('all')}
-                >
-                    <i className="fas fa-th-large"></i>
-                    All
-                </button>
-                <button
-                    className={`filter-tab ${filter === 'images' ? 'active' : ''}`}
-                    onClick={() => handleFilterChange('images')}
-                >
-                    <i className="fas fa-image"></i>
-                    Photos
-                </button>
-                <button
-                    className={`filter-tab ${filter === 'files' ? 'active' : ''}`}
-                    onClick={() => handleFilterChange('files')}
-                >
-                    <i className="fas fa-file"></i>
-                    Files
-                </button>
-                <button
-                    className={`filter-tab ${filter === 'links' ? 'active' : ''}`}
-                    onClick={() => handleFilterChange('links')}
-                >
-                    <i className="fas fa-link"></i>
-                    Links
-                </button>
+                {TABS.map((tab) => (
+                    <button
+                        key={tab.id}
+                        type="button"
+                        className={`filter-tab ${filter === tab.id ? 'active' : ''}`}
+                        aria-pressed={filter === tab.id}
+                        onClick={() => setFilter(tab.id)}
+                    >
+                        <i className={`fas ${tab.icon}`} aria-hidden="true"></i>
+                        {tab.label}
+                    </button>
+                ))}
             </div>
 
             {/* Content Area */}
             <div className="media-content-area">
                 {loading ? (
                     <div className="media-loading-state">
-                        <div className="loading-spinner">
-                            {/* <div className="spinner"></div> */}
-                        </div>
                         <p className="loading-text">Loading media...</p>
                     </div>
                 ) : error ? (
@@ -137,71 +205,59 @@ const MessageOptions = () => {
                             <i className="fas fa-exclamation-triangle"></i>
                         </div>
                         <p className="error-text">{error}</p>
-                        <button 
-                            className="retry-btn"
-                            onClick={() => {
-                                setError(null);
-                                setLoading(true);
-                                api.get(`message/media/?profileId=${params.profile}`)
-                                    .then((res) => {
-                                        setImages([...res.data.map((media) => media.attachment)]);
-                                    })
-                                    .catch((err) => {
-                                        setError('Failed to load media');
-                                    })
-                                    .finally(() => {
-                                        setLoading(false);
-                                    });
-                            }}
-                        >
+                        <button className="retry-btn" onClick={() => setAttempt((n) => n + 1)}>
                             <i className="fas fa-redo"></i>
                             Retry
                         </button>
                     </div>
-                ) : filteredImages.length === 0 ? (
+                ) : shown.length === 0 ? (
                     <div className="media-empty-state">
                         <div className="empty-icon">
                             <i className="fas fa-folder-open"></i>
                         </div>
                         <p className="empty-text">
-                            {searchTerm 
-                                ? `No media found for "${searchTerm}"` 
-                                : 'No shared media yet'
-                            }
+                            {searchTerm
+                                ? `Nothing found for "${searchTerm}"`
+                                : activeTab.empty || 'No shared media yet'}
                         </p>
                         <p className="empty-subtext">
-                            {searchTerm 
-                                ? 'Try searching with different keywords' 
-                                : 'Media shared in this conversation will appear here'
-                            }
+                            {searchTerm
+                                ? 'Try searching with different keywords'
+                                : `${filter === 'all' ? 'Media' : activeTab.label} shared in this conversation will appear here`}
                         </p>
                     </div>
                 ) : (
-                    <div className="modern-media-grid">
-                        <ResponsiveMasonry 
-                            columnsCountBreakPoints={{
-                                240: 1,
-                                280: 2
-                            }}
-                        >
-                            <Masonry 
-                                columnsCount={2} 
-                                gutter="8px"
-                                className="media-masonry"
-                            >
-                                {filteredImages.map((image, index) => (
-                                    <div key={index} className="media-item-wrapper">
-                                        <SingleMedia 
-                                            setIsLightbox={setIsLightbox} 
-                                            setImageIndex={setImageIndex} 
-                                            images={filteredImages} 
-                                            index={index} 
-                                            src={image} 
-                                        />
+                    <div className="modern-media-grid" key={filter}>
+                        {filter === 'all' ? KINDS.map((kind) => {
+                            const list = shown.filter((item) => item.kind === kind.id);
+                            if (list.length === 0) return null;
+                            return (
+                                <section key={kind.id} className="shared-section">
+                                    <div className="shared-section-head">
+                                        <h3>{kind.label}</h3>
+                                        {list.length > PREVIEW[kind.id] && (
+                                            <button type="button" onClick={() => setFilter(kind.id)}>
+                                                See all {list.length}
+                                            </button>
+                                        )}
                                     </div>
-                                ))}
-                            </Masonry>
-                        </ResponsiveMasonry>
+                                    {renderItems(kind.id, list.slice(0, PREVIEW[kind.id]))}
+                                </section>
+                            );
+                        }) : (
+                            <>
+                                {renderItems(filter, shown.slice(0, visibleCount))}
+                                {shown.length > visibleCount && (
+                                    <button
+                                        type="button"
+                                        className="shared-more"
+                                        onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+                                    >
+                                        Show more
+                                    </button>
+                                )}
+                            </>
+                        )}
                     </div>
                 )}
             </div>

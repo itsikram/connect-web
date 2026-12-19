@@ -1,37 +1,47 @@
+import React, { useEffect, useState } from 'react';
 import { sizedImage } from '../../utils/imageUrl';
-import React, { useState, useEffect, useCallback } from 'react';
+import { driveChatFile } from '../../utils/privateChatFiles';
 import ImageSkleton from '../../skletons/message/ImageSkleton';
-import checkImgLoading from '../../utils/checkImgLoading';
-const SingleMedia = (props) => {
+import { useDriveChatMedia } from './DriveChatAttachment';
 
-    const [isLoaded, setIsLoaded] = useState(false);
-    const thumbSrc = sizedImage(props.src, 190);
+/** One photo in the Shared Media grid. `src` is a link or a private Drive reference. */
+const SingleMedia = ({ src, onOpen }) => {
+    const { media, failed: driveFailed } = useDriveChatMedia(src);
+    const [status, setStatus] = useState('loading'); // loading, loaded, failed
+    const thumbSrc = driveChatFile(src) ? media?.url : sizedImage(src, 190);
 
-    useEffect(() => {
-        checkImgLoading(thumbSrc, setIsLoaded);
-    }, [thumbSrc]);
-
-    const handleMediaClick = useCallback(() => {
-        props.setIsLightbox(true)
-        props.setImageIndex(props.index)
-        // props.setIsLightbox(true)
-        // props.setMediaIndex(props.index)
-    }, [props.setIsLightbox, props.setImageIndex, props.index])
+    if (status === 'failed' || driveFailed) {
+        return (
+            <div className="msg-media-unavailable">
+                <i className="fas fa-image" aria-hidden="true"></i>
+                <span>Photo unavailable</span>
+            </div>
+        );
+    }
 
     return (
         <>
-            {!isLoaded && <ImageSkleton count={1} className="is-grid" />}
-            {isLoaded && <div 
-                onClick={handleMediaClick} 
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleMediaClick(); } }}
-                role="button"
-                tabIndex={0}
-                className='msg-media-item'
+            {status === 'loading' && <ImageSkleton count={1} className="is-grid" />}
+            <button
+                type="button"
+                className="msg-media-item"
+                onClick={onOpen}
+                aria-label="Open photo"
+                hidden={status !== 'loaded'}
             >
-                <img src={thumbSrc} className='w-100' alt="" decoding="async" />
-            </div>}
+                {thumbSrc && (
+                    <img
+                        src={thumbSrc}
+                        className="w-100"
+                        alt=""
+                        decoding="async"
+                        onLoad={() => setStatus('loaded')}
+                        onError={() => setStatus('failed')}
+                    />
+                )}
+            </button>
         </>
     );
-}
+};
 
 export default SingleMedia;
