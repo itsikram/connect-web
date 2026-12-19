@@ -246,12 +246,13 @@ const DownloadApp = () => {
     };
   }, []);
 
-  // Linked as /download-app#install-help (also from the Android app)
+  // Linked as /download-app#install-help. The version list above it loads later
+  // and pushes it down, so scroll again then.
   useEffect(() => {
     if (window.location.hash === "#install-help") {
       document.getElementById("install-help")?.scrollIntoView();
     }
-  }, []);
+  }, [versions]);
 
   useEffect(() => {
     let script = document.getElementById(JSON_LD_ID);
