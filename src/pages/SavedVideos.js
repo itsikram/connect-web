@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { getAllSavedVideos, getSavedVideosHistory, saveVideoFromUrl, deleteSavedVideoHistoryById, getSavedVideoSourceUrl } from '../utils/useSavedVideos';
+import { cancelSavedVideoDownload, getAllSavedVideos, getSavedVideosHistory, saveVideoFromUrl, deleteSavedVideoHistoryById, getSavedVideoSourceUrl } from '../utils/useSavedVideos';
 import VideoCard from '../components/downloads/VideoCard';
-import { subscribeWatchDownloads } from '../utils/watchDownloadProgress';
+import { isWatchDownloadActive, subscribeWatchDownloads } from '../utils/watchDownloadProgress';
 import { formatBytes } from '../utils/downloadFileWithProgress';
 import useOnlineStatus from '../hooks/useOnlineStatus';
 import useFeatureFlags, { isFeatureOn } from '../hooks/useFeatureFlags';
@@ -72,7 +72,7 @@ const SavedVideos = () => {
         });
     }, [refreshSaved]);
 
-    const downloading = activeDownloads.filter((d) => d.status === 'downloading' || d.status === 'failed');
+    const downloading = activeDownloads.filter((d) => isWatchDownloadActive(d) || d.status === 'failed');
 
     const filteredVideos = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
@@ -101,40 +101,17 @@ const SavedVideos = () => {
         
         console.log('[SavedVideos] Starting download all for', previousVideos.length, 'videos');
         setIsDownloadingAll(true);
-        let successCount = 0;
-        let failCount = 0;
-
-        for (const video of previousVideos) {
-            try {
+        // All go into the downloads queue, which saves them one by one.
+        const results = await Promise.all(
+            previousVideos.map((video) => {
                 const videoURL = getRestorableUrl(video);
-                console.log('[SavedVideos] Downloading video:', {
-                    videoId: video.videoId,
-                    hasURL: !!videoURL,
-                    title: video.metadata?.caption
-                });
-                
-                if (videoURL) {
-                    const success = await saveVideoFromUrl(
-                        video.videoId,
-                        videoURL,
-                        video.metadata
-                    );
-                    if (success) {
-                        successCount++;
-                        console.log('[SavedVideos] Video downloaded successfully');
-                    } else {
-                        failCount++;
-                        console.warn('[SavedVideos] Video download failed');
-                    }
-                } else {
-                    console.warn('[SavedVideos] No URL for video:', video.videoId);
-                    failCount++;
-                }
-            } catch (error) {
-                console.error('[SavedVideos] Error downloading video:', error);
-                failCount++;
-            }
-        }
+                return videoURL
+                    ? saveVideoFromUrl(video.videoId, videoURL, video.metadata, { silent: true }).catch(() => false)
+                    : false;
+            })
+        );
+        const successCount = results.filter(Boolean).length;
+        const failCount = results.length - successCount;
 
         setIsDownloadingAll(false);
         console.log(`[SavedVideos] Download all complete - Success: ${successCount}, Failed: ${failCount}`);
@@ -208,6 +185,7 @@ const SavedVideos = () => {
                                 const title = meta.caption || 'Watch video';
                                 const thumb = meta.thumbnail || meta.author?.profilePic || '';
                                 const failed = item.status === 'failed';
+                                const waiting = item.status === 'waiting';
                                 const sizeLabel = item.total > 0
                                     ? `${formatBytes(item.loaded)} / ${formatBytes(item.total)}`
                                     : item.loaded > 0
@@ -221,10 +199,10 @@ const SavedVideos = () => {
                                                 <img src={thumb} alt="" loading="lazy" />
                                             ) : (
                                                 <div className="watch-download-progress-placeholder">
-                                                    <i className={`fas ${failed ? 'fa-exclamation-triangle' : 'fa-spinner fa-spin'}`} />
+                                                    <i className={`fas ${failed ? 'fa-exclamation-triangle' : waiting ? 'fa-clock' : 'fa-spinner fa-spin'}`} />
                                                 </div>
                                             )}
-                                            {!failed && (
+                                            {!failed && !waiting && (
                                                 <div className="watch-download-progress-overlay">
                                                     {Math.round(item.percent || 0)}%
                                                 </div>
@@ -235,7 +213,9 @@ const SavedVideos = () => {
                                             <p className="watch-download-progress-status">
                                                 {failed
                                                     ? (item.error || 'Download failed')
-                                                    : 'Downloading to Saved Videos…'}
+                                                    : waiting
+                                                        ? 'Waiting for its turn…'
+                                                        : 'Downloading to Saved Videos…'}
                                             </p>
                                             <div className="watch-download-progress-track">
                                                 <div
@@ -244,8 +224,15 @@ const SavedVideos = () => {
                                                 />
                                             </div>
                                             <div className="watch-download-progress-meta">
-                                                <span>{failed ? 'Failed' : `${Math.round(item.percent || 0)}%`}</span>
+                                                <span>{failed ? 'Failed' : waiting ? 'Waiting' : `${Math.round(item.percent || 0)}%`}</span>
                                                 {sizeLabel ? <span>{sizeLabel}</span> : null}
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-sm btn-link p-0"
+                                                    onClick={() => cancelSavedVideoDownload(item.id)}
+                                                >
+                                                    {failed ? 'Remove' : 'Cancel'}
+                                                </button>
                                             </div>
                                         </div>
                                     </div>

@@ -33,6 +33,7 @@ import {
 import { generateGameId, emitSocket } from "../../../pages/ludo/utils/socketHelpers";
 import { getRecoverySupportMessage } from "../../../utils/rehabApi";
 import { isHealthAction, planHealthAction } from "./agentHealth";
+import { addYoutubeDownload } from "../../../utils/ytDownloadJobs";
 import { findAgentSetting, resolveAgentSetting } from "./agentAppSettings";
 import {
   applyRelationshipChange,
@@ -313,40 +314,6 @@ const youtubeSearchResultsPayload = ({
         } for "${query}":`
       : `No YouTube videos found for "${query}".`,
 });
-
-const startYoutubeDownloadJob = async ({
-  url,
-  audioOnly = false,
-  postAsWatch = true,
-  quality = 2160,
-}) => {
-  if (isOffline()) {
-    throw new Error("YouTube download needs an internet connection.");
-  }
-  const apiUrl = normalizeServerUrl(getYtDownloadApiUrl());
-  const encoded = encodeURIComponent(
-    String(url || "").replace("m.youtube.com", "www.youtube.com"),
-  );
-  const heightParam = !audioOnly && quality ? `&height=${quality}` : "";
-  const watchParam = `&post_as_watch=${postAsWatch && !audioOnly ? "true" : "false"}`;
-  const audioParam = audioOnly ? "&audio_only=true" : "";
-  const ext = audioOnly ? "mp3" : "mp4";
-  const requestUrl = `${apiUrl}/download?url=${encoded}&ext=${ext}${heightParam}&disposition=inline&link_only=true&async_job=true${watchParam}${audioParam}`;
-  const token = getAccessToken();
-  const response = await fetch(`${requestUrl}&_ts=${Date.now()}`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      ...(token ? { Authorization: token } : {}),
-    },
-    cache: "no-store",
-  });
-  const json = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(json?.error || json?.message || `Download failed (${response.status})`);
-  }
-  return json;
-};
 
 const collectLudoInvitees = ({
   connect,
@@ -1885,23 +1852,15 @@ export const executeAction = async ({
         }
 
         try {
-          const job = await startYoutubeDownloadJob({
-            url,
-            audioOnly,
-            postAsWatch,
-            quality,
-          });
-          const agentJob = {
-            url,
-            audioOnly,
-            postAsWatch,
-            quality,
-            progressId: job?.progress_id,
-            progressUrl: job?.progress_url,
-            title: job?.title || job?.download_title,
-          };
-          emitConnectEvent("connect:yt-download-job", agentJob);
-          go("/yt-download", { state: { agentJob } });
+          const job = addYoutubeDownload({ url, audioOnly, postAsWatch, quality });
+          go("/yt-download");
+          if (job.status === "waiting") {
+            return {
+              success: true,
+              message: "⏳ Added to your downloads. It starts when the one before it is done.",
+              memory: { lastYoutubeUrl: url },
+            };
+          }
           return {
             success: true,
             message: audioOnly
