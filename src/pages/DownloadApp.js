@@ -31,6 +31,10 @@ export const DOWNLOAD_FAQ = [
     a: "Open connect-bd.online/download-app on your Android phone, tap Android to download the Connect APK, then open the file and allow installing from your browser if asked.",
   },
   {
+    q: "Why does my Android phone show a warning when I install Connect?",
+    a: "Android checks every app that does not come from Google Play, and a new version of Connect may not have been checked yet. If Google Play Protect asks, tap Scan app and wait for the result, then tap Install. Only install Connect from connect-bd.online.",
+  },
+  {
     q: "How do I download Connect on iPhone or iPad?",
     a: "Open connect-bd.online/download-app in Safari on your iPhone or iPad, tap iOS, allow the profile download, then open Settings → Profile Downloaded and tap Install. Connect then appears on your home screen.",
   },
@@ -42,6 +46,26 @@ export const DOWNLOAD_FAQ = [
     q: "Who made the Connect App?",
     a: "Connect (Connect BD) is a social media app built by Ikramul Islam (Md Ikram), a software developer from Bangladesh.",
   },
+];
+
+// What Android and phone makers show for apps from outside Google Play.
+const INSTALL_WARNINGS = [
+  [
+    "Your phone isn't allowed to install unknown apps",
+    "Tap Settings, turn on Allow from this source for your browser, then go back and tap Install.",
+  ],
+  [
+    "Google Play Protect: app scan recommended, or unknown app",
+    "Tap Scan app (it may be under More details) and wait for the result. Then tap Install.",
+  ],
+  [
+    "Blocked by Auto Blocker (Samsung)",
+    "Open Settings → Security and privacy → Auto Blocker and turn it off. Install Connect, then turn Auto Blocker on again.",
+  ],
+  [
+    "App not installed",
+    "An older Connect signed with a different key is on the phone. Uninstall it, install the latest version and log in again. If it still fails, free up some storage.",
+  ],
 ];
 
 export const JSON_LD_ID = "download-app-structured-data";
@@ -222,6 +246,13 @@ const DownloadApp = () => {
     };
   }, []);
 
+  // Linked as /download-app#install-help (also from the Android app)
+  useEffect(() => {
+    if (window.location.hash === "#install-help") {
+      document.getElementById("install-help")?.scrollIntoView();
+    }
+  }, []);
+
   useEffect(() => {
     let script = document.getElementById(JSON_LD_ID);
     if (!script) {
@@ -393,6 +424,19 @@ const DownloadApp = () => {
             <li>Open the downloaded Connect APK file.</li>
             <li>If asked, allow installing apps from your browser, then tap <strong>Install</strong>.</li>
           </ol>
+          <h3 id="install-help">If your phone shows a warning</h3>
+          <dl className="download-app-warnings">
+            {INSTALL_WARNINGS.map(([message, fix]) => (
+              <div key={message}>
+                <dt>{message}</dt>
+                <dd>{fix}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            Keep Play Protect turned on. If it says the app is <strong>harmful</strong>, do not
+            install it: delete the file and download it again from this page.
+          </p>
           <h3>Connect download for iPhone and iPad</h3>
           <ol>
             <li>Open this page in <strong>Safari</strong> and tap <strong>iOS</strong>.</li>

@@ -213,6 +213,15 @@ const DownloadAppModal = ({ isOpen, onClose }) => {
             </a>
           ) : null}
 
+          {hasApk && !isIos ? (
+            <a
+              href="/download-app#install-help"
+              style={{ textAlign: "center", fontSize: 13, color: "#58d8f0" }}
+            >
+              Phone shows a warning? See what to tap
+            </a>
+          ) : null}
+
           {hasIpa && isIos ? (
             <StoreButton
               href={connectData.ipaUrl}

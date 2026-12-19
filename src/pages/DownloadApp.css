@@ -126,6 +126,28 @@
   padding-left: 20px;
 }
 
+.download-app-section h3[id] {
+  scroll-margin-top: 80px;
+}
+
+.download-app-warnings {
+  margin: 0 0 12px;
+}
+
+.download-app-warnings > div {
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.download-app-warnings dt {
+  font-weight: 600;
+  color: #f2f6f8;
+}
+
+.download-app-warnings dd {
+  margin: 2px 0 0;
+}
+
 .download-app-section a {
   color: var(--lg-accent-text, #58d8f0);
 }
