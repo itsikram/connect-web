@@ -37,6 +37,9 @@ that had one). If it had to name something on every clip it would be right
 time over all clips. A clear face held for a moment is named within about 0.4 s.
 
 `ENTER_PROBABILITY` is the trade-off: lower shows more moods and more wrong ones.
+`PERSONAL_WEIGHT` is one too: with 3 instead of 1.5 a taught face is named on 274
+instead of 218 of 660 clips, but right 90.1% instead of 93.1% of the time; with 6,
+81.6%.
 
 ## Doing it again
 

@@ -111,6 +111,11 @@ test("shows the mood live, counts the session, and releases the camera", async (
   expect(document.querySelector(".emo-bar.is-active")).toHaveTextContent("Scared");
   expect(document.querySelector(".emo-share-list")).toHaveTextContent("Not sure");
   expect(document.querySelector(".emo-history li")).toHaveTextContent("Not sure");
+  // Talking with the same face: the bars do not call it relaxed either.
+  const syllable = () => 0.04 + 0.26 * (0.5 + 0.5 * Math.sin((6 * Math.PI * performance.now()) / 1000));
+  await show(2400, () => averageFace("Fear", { strength: 0.5, shapes: { jawOpen: syllable() } }));
+  expect(document.querySelector(".emo-now-label")).toHaveTextContent(/^Speaking/);
+  expect(document.querySelector(".emo-bar.is-active")).not.toHaveTextContent("Relaxed");
   await show(300, () => null);
   expect(screen.getByText("I can't see a face. Look at the camera.")).toBeInTheDocument();
 

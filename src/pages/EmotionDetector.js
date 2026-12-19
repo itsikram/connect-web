@@ -355,6 +355,10 @@ const EmotionDetector = () => {
   const mood = trouble ? null : ownMood(result?.label, inspect);
   const maybe = inspect?.maybe;
   const leaning = mood === "Unsure" && maybe ? maybe : null;
+  // The bar that stands out: the mood read, or the one it leans to.
+  const feeling = running && !trouble ? ownMood(inspect.emotion, inspect) : null;
+  const leading = feeling === "Unsure" ? maybe : feeling;
+  const named = Boolean(result?.expression) && result.expression !== "none";
   const now = !mood
     ? { label: running ? "Looking…" : "Not running", meta: trouble || (running ? "One moment" : "Press Start and look at the camera") }
     : mood === "Unsure"
@@ -363,8 +367,8 @@ const EmotionDetector = () => {
         : { emoji: emojiOf(mood), label: "Not sure", meta: "No clear mood on your face" }
       : {
           emoji: result.emoji,
-          label: `${nameOf(mood)}${result.expression && result.expression !== "none" ? ` • ${result.expression}` : ""}`,
-          meta: maybe
+          label: `${nameOf(mood)}${named ? ` • ${result.expression}` : ""}`,
+          meta: maybe && !named
             ? `Maybe ${nameOf(maybe).toLowerCase()}, ${toPercent(inspect.probabilities[maybe])}% sure`
             : `${toPercent(result.confidence)}% sure`,
         };
@@ -473,7 +477,7 @@ const EmotionDetector = () => {
                   key={label}
                   label={label}
                   value={running && !trouble ? inspect?.probabilities?.[label] : 0}
-                  active={running && !trouble && mood !== "Unsure" ? inspect?.emotion === label : label === leaning}
+                  active={label === leading}
                 />
               ))}
             </section>
