@@ -6,7 +6,7 @@
 const RESERVED_PROFILE_SLUGS = new Set([
   "about", "account", "admin", "api", "assets", "blogs", "cache", "calendar",
   "call", "camera", "chess-game", "comments", "connects", "contact",
-  "downloads", "expo", "face", "fitness", "flashcards", "forgot-password",
+  "downloads", "emotion-detector", "expo", "face", "fitness", "flashcards", "forgot-password",
   "groups", "habits", "health", "home", "images", "login", "logout",
   "ludo-game", "marketplace", "media-player", "menu", "message", "notes", "notification",
   "notifications", "places", "portfolio", "post", "preference", "privacy",

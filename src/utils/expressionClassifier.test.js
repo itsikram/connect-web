@@ -1,69 +1,32 @@
 import {
+  CHECK_ORDER,
+  ENTER_PROBABILITY,
+  EXPRESSION_LABELS,
+  FACE_FEATURES,
+  TRAIN_ORDER,
   blendshapeMap,
+  buildFaceProfile,
   createExpressionClassifier,
+  createGuidedRun,
+  faceVector,
+  isFaceProfile,
   jawOscillation,
+  pickEmotion,
   poseFromLandmarks,
+  scoreCheck,
 } from "./expressionClassifier";
+import { averageFace } from "./testing/averageFaces";
 
 const FPS = 15;
 const STEP = 1000 / FPS;
+const MOODS = EXPRESSION_LABELS.filter((label) => label !== "Neutral");
 
-// A relaxed face as Face Landmarker reports it for a typical webcam user.
-const REST = {
-  mouthSmileLeft: 0.03,
-  mouthSmileRight: 0.04,
-  jawOpen: 0.02,
-  browInnerUp: 0.08,
-  browOuterUpLeft: 0.05,
-  browOuterUpRight: 0.05,
-  browDownLeft: 0.12,
-  browDownRight: 0.12,
-  eyeWideLeft: 0.04,
-  eyeWideRight: 0.04,
-  eyeSquintLeft: 0.15,
-  eyeSquintRight: 0.15,
-  mouthFrownLeft: 0.01,
-  mouthFrownRight: 0.01,
-  noseSneerLeft: 0.01,
-  noseSneerRight: 0.01,
-  mouthPressLeft: 0.1,
-  mouthPressRight: 0.1,
-  mouthStretchLeft: 0.02,
-  mouthStretchRight: 0.02,
-  mouthUpperUpLeft: 0.02,
-  mouthUpperUpRight: 0.02,
-  mouthShrugLower: 0.1,
-};
-
-const both = (name, value) => ({ [`${name}Left`]: value, [`${name}Right`]: value });
-
-const FACES = {
-  smile: { ...both("mouthSmile", 0.75), ...both("eyeSquint", 0.35), ...both("noseSneer", 0.12) },
-  surprise: {
-    browInnerUp: 0.7,
-    ...both("browOuterUp", 0.6),
-    ...both("eyeWide", 0.4),
-    jawOpen: 0.45,
-  },
-  fear: {
-    browInnerUp: 0.6,
-    ...both("eyeWide", 0.45),
-    ...both("mouthStretch", 0.4),
-    jawOpen: 0.15,
-  },
-  angry: { ...both("browDown", 0.7), ...both("eyeSquint", 0.5), ...both("mouthPress", 0.4) },
-  sad: { ...both("mouthFrown", 0.4), browInnerUp: 0.3, mouthShrugLower: 0.35 },
-  disgust: { ...both("noseSneer", 0.6), ...both("mouthUpperUp", 0.5), ...both("browDown", 0.25) },
-};
-
-const FRONTAL = { reliable: true };
-
-function run(classifier, clock, ms, shapesAt, pose = FRONTAL) {
+// Feeds `frameAt` (a frame, null, or (t) => either) for `ms`; returns the label changes.
+function run(classifier, clock, ms, frameAt) {
   const changes = [];
   const end = clock.t + ms;
   while (clock.t < end) {
-    const shapes = typeof shapesAt === "function" ? shapesAt(clock.t) : shapesAt;
-    const frame = shapes === null ? null : { blendshapes: { ...REST, ...shapes }, pose };
+    const frame = typeof frameAt === "function" ? frameAt(clock.t) : frameAt;
     const out = classifier.update(frame, clock.t);
     if (out.changed) changes.push({ t: clock.t, label: out.label, expression: out.expression });
     clock.t += STEP;
@@ -71,186 +34,227 @@ function run(classifier, clock, ms, shapesAt, pose = FRONTAL) {
   return changes;
 }
 
-function setup() {
-  const classifier = createExpressionClassifier();
+function setup(options) {
+  const classifier = createExpressionClassifier(options);
   const clock = { t: 1000 };
-  // Settle on the user's resting face first.
-  const first = run(classifier, clock, 2000, {});
+  // Settle on the resting face first.
+  const first = run(classifier, clock, 2500, averageFace());
   return { classifier, clock, first };
 }
 
-// Jaw opening and closing like normal speech (~3 syllables a second).
-const talking = (extra = {}) => (t) => ({
-  ...extra,
-  jawOpen: 0.04 + 0.26 * (0.5 + 0.5 * Math.sin((2 * Math.PI * 3 * t) / 1000)),
-});
-
-describe("expression classifier", () => {
-  it("starts with Neutral once a relaxed face is seen", () => {
-    const { first } = setup();
-    expect(first).toHaveLength(1);
-    expect(first[0].label).toBe("Neutral");
-    // Shown within the Neutral hold time, not after a long majority window.
-    expect(first[0].t - 1000).toBeLessThanOrEqual(400);
+// Syllables: the jaw opens and closes three times a second.
+const talking = (label, options) => (t) =>
+  averageFace(label, {
+    ...options,
+    shapes: { jawOpen: 0.04 + 0.26 * (0.5 + 0.5 * Math.sin((2 * Math.PI * 3 * t) / 1000)) },
   });
 
-  it.each([
-    ["smile", "Smiling"],
-    ["surprise", "Surprised"],
-    ["fear", "Fear"],
-    ["angry", "Angry"],
-    ["sad", "Sad"],
-    ["disgust", "Disgust"],
-  ])("detects %s as %s within 400 ms", (face, label) => {
+describe("moods", () => {
+  it("starts on Neutral for a relaxed face", () => {
+    expect(setup().first.map((c) => c.label)).toEqual(["Neutral"]);
+  });
+
+  it.each(MOODS)("names a clear %s face within half a second, and the relaxed one after it", (label) => {
     const { classifier, clock } = setup();
-    const onset = clock.t;
-    const changes = run(classifier, clock, 1500, FACES[face]);
-    expect(changes.map((change) => change.label)).toEqual([label]);
-    expect(changes[0].t - onset).toBeLessThanOrEqual(400);
+    const madeAt = clock.t;
+    const seen = run(classifier, clock, 2000, averageFace(label));
+    expect(seen.map((c) => c.label)).toEqual([label]);
+    expect(seen[0].t - madeAt).toBeLessThanOrEqual(500);
+
+    const relaxedAt = clock.t;
+    const after = run(classifier, clock, 2000, averageFace());
+    expect(after.map((c) => c.label)).toEqual(["Neutral"]);
+    expect(after[0].t - relaxedAt).toBeLessThanOrEqual(800);
   });
 
-  it("detects a smile that is already there when the camera starts", () => {
+  it("only leans towards a faint mood instead of showing it", () => {
+    const { classifier, clock } = setup();
+    expect(run(classifier, clock, 2000, averageFace("Fear", { strength: 0.4 }))).toEqual([]);
+    expect(classifier.inspect()).toMatchObject({ emotion: "Neutral", maybe: "Fear" });
+  });
+
+  it("gives probabilities that add up to one", () => {
+    const { classifier, clock } = setup();
+    run(classifier, clock, 500, averageFace("Sad"));
+    const { probabilities } = classifier.inspect();
+    expect(Object.keys(probabilities)).toEqual(EXPRESSION_LABELS);
+    expect(Object.values(probabilities).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5);
+  });
+
+  it("does not take a long-held smile for the resting face", () => {
+    const { classifier, clock } = setup();
+    expect(run(classifier, clock, 60000, averageFace("Smiling")).map((c) => c.label)).toEqual(["Smiling"]);
+  });
+
+  it("ignores a single odd frame", () => {
+    const { classifier, clock } = setup();
+    expect(run(classifier, clock, STEP, averageFace("Surprised"))).toEqual([]);
+    expect(run(classifier, clock, 1000, averageFace())).toEqual([]);
+  });
+
+  it("knows a smile also when the chat opens on one", () => {
     const classifier = createExpressionClassifier();
-    const clock = { t: 0 };
-    const changes = run(classifier, clock, 1000, { ...both("mouthSmile", 0.45) });
-    expect(changes.map((change) => change.label)).toEqual(["Smiling"]);
-  });
-
-  it("returns to Neutral after the expression ends", () => {
-    const { classifier, clock } = setup();
-    run(classifier, clock, 1000, FACES.smile);
-    const changes = run(classifier, clock, 1500, {});
-    expect(changes.map((change) => change.label)).toEqual(["Neutral"]);
-  });
-
-  it("ignores a one-frame flicker", () => {
-    const { classifier, clock } = setup();
-    const onset = clock.t;
-    const changes = run(classifier, clock, 1500, (t) =>
-      t >= onset + 300 && t < onset + 300 + STEP ? FACES.surprise : {},
-    );
-    expect(changes).toEqual([]);
-  });
-
-  it("detects speaking within about a second and keeps it through the speech", () => {
-    const { classifier, clock } = setup();
-    const onset = clock.t;
-    const changes = run(classifier, clock, 3000, talking());
-    expect(changes.map((change) => change.label)).toEqual(["Speaking"]);
-    expect(changes[0].t - onset).toBeLessThanOrEqual(1100);
-    // and goes back to Neutral after the speech ends
-    const after = run(classifier, clock, 2000, {});
-    expect(after.map((change) => change.label)).toEqual(["Neutral"]);
-  });
-
-  it("reports the emotion next to Speaking", () => {
-    const { classifier, clock } = setup();
-    const changes = run(classifier, clock, 3000, talking({ ...both("mouthSmile", 0.45) }));
-    const last = changes[changes.length - 1];
-    expect(last).toMatchObject({ label: "Speaking", expression: "happy" });
-  });
-
-  it("detects laughing: a broad smile with the jaw going up and down", () => {
-    const { classifier, clock } = setup();
-    const changes = run(classifier, clock, 2000, talking({ ...both("mouthSmile", 0.85) }));
-    expect(changes[changes.length - 1].label).toBe("Laughing");
-    expect(changes[0].t - 3000).toBeLessThanOrEqual(1000);
-  });
-
-  it("does not call a resting face with low brows angry", () => {
-    const classifier = createExpressionClassifier();
-    const clock = { t: 0 };
-    const changes = run(classifier, clock, 4000, { ...both("browDown", 0.4), ...both("eyeSquint", 0.4) });
-    expect(changes.map((change) => change.label)).toEqual(["Neutral"]);
-  });
-
-  it("does not learn a held smile into the resting face for a long time", () => {
-    const { classifier, clock } = setup();
-    run(classifier, clock, 500, FACES.smile);
-    const changes = run(classifier, clock, 20000, FACES.smile);
-    expect(changes).toEqual([]);
-    expect(classifier.update({ blendshapes: { ...REST, ...FACES.smile }, pose: FRONTAL }, clock.t).label).toBe(
-      "Smiling",
-    );
-  });
-
-  it("keeps the last label when the face leaves the frame", () => {
-    const { classifier, clock } = setup();
-    run(classifier, clock, 1000, FACES.smile);
-    const changes = run(classifier, clock, 3000, null);
-    expect(changes).toEqual([]);
-    const out = classifier.update(null, clock.t);
-    expect(out).toMatchObject({ label: "Smiling", face: false, changed: false });
-  });
-
-  it("keeps a borderline smile when the face comes back after leaving", () => {
-    const { classifier, clock } = setup();
-    // Over the enter threshold at first, then just under it (but over the
-    // exit threshold) for the rest of the time.
-    run(classifier, clock, 600, both("mouthSmile", 0.45));
-    run(classifier, clock, 2000, both("mouthSmile", 0.3));
-    run(classifier, clock, 2500, null);
-    const changes = run(classifier, clock, 1500, both("mouthSmile", 0.3));
-    expect(changes).toEqual([]);
-    expect(classifier.update(null, clock.t).label).toBe("Smiling");
-  });
-
-  it("skips frames with the head turned away", () => {
-    const { classifier, clock } = setup();
-    const changes = run(classifier, clock, 1500, FACES.surprise, { reliable: false });
-    expect(changes).toEqual([]);
+    const changes = run(classifier, { t: 0 }, 3000, averageFace("Smiling", { strength: 1.3 }));
+    expect(changes[changes.length - 1].label).toBe("Smiling");
   });
 });
 
-describe("inspect (test and debug views)", () => {
-  it("shows the scores, speech state and the label waiting to be shown", () => {
+describe("speaking and laughing", () => {
+  it("shows speech quickly and ends it soon after the mouth stops", () => {
     const { classifier, clock } = setup();
-    classifier.update({ blendshapes: { ...REST, ...FACES.smile }, pose: FRONTAL }, clock.t);
-    const inside = classifier.inspect();
-    expect(inside).toMatchObject({ face: true, reliable: true, emotion: "Smiling", candidate: "Smiling" });
-    expect(inside.scores.Smiling).toBeGreaterThan(0.38);
-    expect(inside.features.smile).toBeGreaterThan(0.38);
-    expect(inside.pendingMs).toBe(0);
-    expect(inside.speaking).toBe(false);
+    const talkAt = clock.t;
+    const talk = run(classifier, clock, 2000, talking("Neutral"));
+    expect(talk.map((c) => c.label)).toEqual(["Speaking"]);
+    expect(talk[0].t - talkAt).toBeLessThanOrEqual(1100);
+    const stopAt = clock.t;
+    const quiet = run(classifier, clock, 2500, averageFace());
+    expect(quiet.map((c) => c.label)).toEqual(["Neutral"]);
+    expect(quiet[0].t - stopAt).toBeLessThanOrEqual(1500);
   });
 
-  it("reports an empty frame and a turned head", () => {
+  it("tells the mood next to the speech", () => {
     const { classifier, clock } = setup();
-    classifier.update(null, clock.t);
-    expect(classifier.inspect()).toEqual({ face: false, reliable: false });
-    classifier.update({ blendshapes: REST, pose: { reliable: false, yaw: 0.05 } }, clock.t + STEP);
+    const changes = run(classifier, clock, 3000, talking("Angry"));
+    expect(changes[changes.length - 1]).toMatchObject({ label: "Speaking", expression: "angry" });
+  });
+
+  it("calls a happy open mouth laughing, an angry shout never", () => {
+    const laugh = setup();
+    const happy = run(laugh.classifier, laugh.clock, 1500, averageFace("Smiling", { shapes: { jawOpen: 0.5 } }));
+    expect(happy.map((c) => c.label)).toContain("Laughing");
+
+    // Teeth bared: the mouth is as wide as in a smile.
+    const shout = setup();
+    const wide = { jawOpen: 0.5, mouthSmileLeft: 0.7, mouthSmileRight: 0.7 };
+    const angry = run(shout.classifier, shout.clock, 1500, averageFace("Angry", { strength: 1.2, shapes: wide }));
+    expect(angry.map((c) => c.label)).not.toContain("Laughing");
+  });
+
+  it("counts jaw movements", () => {
+    const samples = [0, 0.3, 0, 0.3, 0, 0.3, 0].map((v, i) => ({ t: i * 100, v }));
+    expect(jawOscillation(samples)).toMatchObject({ transitions: 6, lastAt: 600 });
+    expect(jawOscillation(samples.map((s) => ({ ...s, v: s.v / 10 }))).transitions).toBe(0);
+  });
+});
+
+describe("frames that cannot be read", () => {
+  it("keeps the last label without a face or with the head turned away", () => {
+    const { classifier, clock } = setup();
+    run(classifier, clock, 1000, averageFace("Smiling"));
+    expect(run(classifier, clock, 3000, null)).toEqual([]);
+    expect(classifier.update(null, clock.t)).toMatchObject({ label: "Smiling", face: false });
+    const turned = { ...averageFace("Angry"), pose: { reliable: false } };
+    expect(run(classifier, clock, 1000, turned)).toEqual([]);
     expect(classifier.inspect()).toMatchObject({ face: true, reliable: false });
   });
+
+  it("still works from blendshapes alone", () => {
+    const { classifier, clock } = setup();
+    const { blendshapes } = averageFace("Smiling");
+    expect(() => run(classifier, clock, 500, { blendshapes, pose: { reliable: true } })).not.toThrow();
+    const total = Object.values(classifier.inspect().probabilities).reduce((a, b) => a + b, 0);
+    expect(total).toBeCloseTo(1, 5);
+  });
+
+  it("reports the label again after a reset", () => {
+    const { classifier, clock } = setup();
+    classifier.reset();
+    expect(run(classifier, clock, 1000, averageFace()).map((c) => c.label)).toEqual(["Neutral"]);
+  });
 });
 
-describe("helpers", () => {
-  it("maps MediaPipe categories", () => {
-    expect(
-      blendshapeMap([
-        { categoryName: "jawOpen", score: 0.4 },
-        { categoryName: "mouthSmileLeft", score: "0.2" },
-        null,
-      ]),
-    ).toEqual({ jawOpen: 0.4, mouthSmileLeft: 0.2 });
-    expect(blendshapeMap(undefined)).toEqual({});
+describe("measurements", () => {
+  it("do not change with the size, place or tilt of the face", () => {
+    const { blendshapes, landmarks, aspect } = averageFace("Disgust");
+    const straight = faceVector(blendshapes, landmarks, aspect);
+    const angle = 0.3;
+    const moved = landmarks.map(({ x, y, z }) => {
+      // Turned and shrunk in real proportions, then back to shares of the picture.
+      const [a, b] = [(x - 0.5) * 0.6, (y - 0.5) * aspect * 0.6];
+      return {
+        x: 0.4 + a * Math.cos(angle) - b * Math.sin(angle),
+        y: 0.55 + (a * Math.sin(angle) + b * Math.cos(angle)) / aspect,
+        z: z * 0.6,
+      };
+    });
+    const other = faceVector(blendshapes, moved, aspect);
+    expect(straight).toHaveLength(FACE_FEATURES.length);
+    straight.forEach((value, i) => expect(other[i]).toBeCloseTo(value, 4));
   });
 
-  it("counts jaw open/close transitions", () => {
-    const samples = [0, 0.3, 0, 0.3, 0, 0.3].map((v, i) => ({ t: i * 66, v }));
-    expect(jawOscillation(samples).transitions).toBe(5);
-    expect(jawOscillation(samples.map((s) => ({ ...s, v: s.v * 0.1 }))).transitions).toBe(0);
+  it("reads MediaPipe's categories and rejects a missing face", () => {
+    expect(blendshapeMap([{ categoryName: "jawOpen", score: 0.4 }])).toEqual({ jawOpen: 0.4 });
+    expect(blendshapeMap(null)).toEqual({});
+    expect(poseFromLandmarks(null).reliable).toBe(false);
+    expect(poseFromLandmarks(averageFace().landmarks).reliable).toBe(true);
+  });
+});
+
+describe("pickEmotion", () => {
+  const withMood = (index, p) => EXPRESSION_LABELS.map((_, k) => (k === index ? p : (1 - p) / 6));
+  it("needs a sure reading to show a mood, less to keep it", () => {
+    expect(pickEmotion(withMood(2, ENTER_PROBABILITY + 0.01), "Neutral").label).toBe("Angry");
+    expect(pickEmotion(withMood(2, 0.7), "Neutral")).toMatchObject({ label: "Neutral", maybe: "Angry" });
+    expect(pickEmotion(withMood(2, 0.7), "Angry")).toMatchObject({ label: "Angry", maybe: null });
+    expect(pickEmotion(withMood(2, 0.4), "Angry")).toMatchObject({ label: "Neutral", maybe: null });
+  });
+});
+
+describe("teaching it your face", () => {
+  // Runs a guided run on someone whose faces are `faceOf(label)`.
+  const guided = (labels, faceOf, profile = null) => {
+    const classifier = createExpressionClassifier({ profile });
+    const runner = createGuidedRun(labels);
+    for (let t = 0; t < 120000 && runner.state(t).phase !== "done"; t += STEP) {
+      classifier.update(faceOf(runner.state(t).label), t);
+      runner.add(classifier.inspect(), t);
+    }
+    return runner;
+  };
+
+  it("asks for every face, then makes a profile", () => {
+    const { profile, weak } = buildFaceProfile(guided(TRAIN_ORDER, (l) => averageFace(l)).steps(), 123);
+    expect(weak).toEqual([]);
+    expect(profile.at).toBe(123);
+    expect(Object.keys(profile.faces).sort()).toEqual([...EXPRESSION_LABELS].sort());
+    expect(isFaceProfile(profile)).toBe(true);
+    expect(isFaceProfile(JSON.parse(JSON.stringify(profile)))).toBe(true);
+    expect(isFaceProfile({ ...profile, version: 0 })).toBe(false);
   });
 
-  it("judges head pose from landmarks", () => {
-    const landmarks = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5, z: 0 }));
-    landmarks[33] = { x: 0.4, y: 0.4 };
-    landmarks[263] = { x: 0.6, y: 0.4 };
-    landmarks[1] = { x: 0.5, y: 0.5 };
-    landmarks[13] = { x: 0.5, y: 0.58 };
-    landmarks[14] = { x: 0.5, y: 0.6 };
-    expect(poseFromLandmarks(landmarks).reliable).toBe(true);
-    landmarks[1] = { x: 0.61, y: 0.5 }; // nose beyond the far eye: head turned
-    expect(poseFromLandmarks(landmarks).reliable).toBe(false);
-    expect(poseFromLandmarks([]).reliable).toBe(false);
+  it("reads a person's small expressions once it was taught them", () => {
+    // Someone whose moods hardly show: without teaching, not sure enough.
+    const small = (label) => averageFace(label, { strength: 0.68 });
+    const order = CHECK_ORDER(() => 0.3);
+    const before = scoreCheck(guided(order, small).steps());
+    const { profile } = buildFaceProfile(guided(TRAIN_ORDER, small).steps(), 1);
+    const after = scoreCheck(guided(order, small, profile).steps());
+    expect(before.right).toBeLessThan(before.total);
+    expect(before.steps.some((step) => step.leaned)).toBe(true);
+    // Not sure is not a mistake, and is counted apart.
+    expect(before).toMatchObject({ wrong: 0, unsure: before.total - before.right });
+    expect(after).toMatchObject({ right: after.total, wrong: 0, unsure: 0 });
+  });
+
+  it("leaves out faces that look like the relaxed one", () => {
+    const steps = guided(TRAIN_ORDER, (l) => averageFace(l === "Sad" ? "Neutral" : l)).steps();
+    const { profile, weak } = buildFaceProfile(steps, 1);
+    expect(weak).toEqual(["Sad"]);
+    expect(profile.faces.Sad).toBeUndefined();
+    const all = guided(TRAIN_ORDER, () => averageFace()).steps();
+    expect(buildFaceProfile(all, 1).profile).toBeNull();
+  });
+
+  it("asks again when the face was not in view", () => {
+    const runner = createGuidedRun(["Smiling"], { readyMs: 100, holdMs: 400 });
+    for (let t = 0; t <= 600; t += 50) runner.add({ face: false }, t);
+    expect(runner.state(600)).toMatchObject({ index: 0, lost: true });
+  });
+
+  it("checks every face twice in a mixed order", () => {
+    const order = CHECK_ORDER();
+    expect(order).toHaveLength(14);
+    EXPRESSION_LABELS.forEach((label) => expect(order.filter((l) => l === label)).toHaveLength(2));
+    order.slice(1).forEach((label, i) => expect(label).not.toBe(order[i]));
   });
 });

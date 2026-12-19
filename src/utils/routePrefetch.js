@@ -15,6 +15,7 @@ const routeLoaders = [
   { matches: (path) => path === "/flashcards", load: () => import("../pages/Flashcards.js") },
   { matches: (path) => path === "/calendar", load: () => import("../pages/Calendar.js") },
   { matches: (path) => path === "/habits", load: () => import("../pages/Habits.js") },
+  { matches: (path) => path === "/emotion-detector", load: () => import("../pages/EmotionDetector.js") },
   { matches: (path) => path === "/heart-rate", load: () => import("../pages/HeartRate.js") },
   { matches: (path) => path === "/blood-pressure", load: () => import("../pages/BloodPressure.js") },
   { matches: (path) => path === "/health" || path.startsWith("/health/"), load: () => import("../pages/Health.js") },

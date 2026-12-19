@@ -8,6 +8,9 @@ const IMAGE_CACHE_MAX_ENTRIES = 500;
 // Thumbnails of videos and songs, saved with them by the page
 // (src/utils/mediaThumbnails.js), so they also show offline.
 const THUMBNAIL_CACHE_NAME = "connect-thumbnails-v1";
+// The face model for expressions, saved by the page
+// (src/utils/onDeviceExpressions.js) so it is downloaded once per device.
+const FACE_MODEL_CACHE_NAME = "connect-face-model-v1";
 const ASSET_MANIFEST_URL = "/asset-manifest.json";
 // The accounts signed in on this browser, written by the page. Same names as in
 // src/utils/accountWorker.js.
@@ -522,6 +525,7 @@ self.addEventListener("activate", (event) => {
               cacheName !== STATIC_CACHE_NAME &&
               cacheName !== IMAGE_CACHE_NAME &&
               cacheName !== THUMBNAIL_CACHE_NAME &&
+              cacheName !== FACE_MODEL_CACHE_NAME &&
               cacheName !== SESSION_CACHE_NAME
             ) {
               console.log("Service Worker: Deleting old cache:", cacheName);

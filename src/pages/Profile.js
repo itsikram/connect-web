@@ -211,15 +211,18 @@ let Profile = (props) => {
                         )}
                       </VerifiedName>
                     </h3>
-                    <div className="connects-count">
-                      <Link
-                        className="text-decoration-none"
-                        to={getProfilePath(profileData, "connects")}
-                      >
-                        {profileData.connects && profileData.connects.length}{" "}
-                        Connects
-                      </Link>
-                    </div>
+                    {/* The official account is everyone's connect; its list stays private. */}
+                    {!profileData.isOfficial && (
+                      <div className="connects-count">
+                        <Link
+                          className="text-decoration-none"
+                          to={getProfilePath(profileData, "connects")}
+                        >
+                          {profileData.connects && profileData.connects.length}{" "}
+                          Connects
+                        </Link>
+                      </div>
+                    )}
                     {relationshipTypes.length > 0 && (
                       <div className="profile-relationship">
                         Relationship: {relationshipTypes.join(", ")}
