@@ -10,27 +10,20 @@ import {
   isOffline,
   normalizeServerUrl,
 } from "../utils/offlineUtils";
-import { saveVideoFromUrl } from "../utils/useSavedVideos";
+import {
+  addYoutubeDownload,
+  cancelAllYoutubeDownloads,
+  cancelYoutubeDownload,
+  onYoutubeDownloadDone,
+  subscribeYoutubeDownloads,
+  youtubeStageLabel,
+} from "../utils/ytDownloadJobs";
 import { useAuth } from "../hooks/useAuth";
 import { useLocation } from "react-router-dom";
 import VideoDownloadModal from "../components/modal/VideoDownloadModal";
 import "./YtDownload.css";
 
 const getYTDownloadAPI = () => normalizeServerUrl(getYtDownloadApiUrl());
-
-const toSecureProgressUrl = (url) =>
-  normalizeServerUrl(String(url || "").split("?")[0]);
-
-const resolveProgressUrl = (json) => {
-  const apiBase = getYTDownloadAPI();
-  if (json?.progress_id) {
-    return `${apiBase}/progress/${json.progress_id}`;
-  }
-  if (typeof json?.progress_url === "string" && json.progress_url.length > 0) {
-    return toSecureProgressUrl(json.progress_url);
-  }
-  return null;
-};
 
 const QUALITY_OPTIONS = [
   { label: "Best — up to 4K + HQ audio", value: 2160 },
@@ -41,9 +34,6 @@ const QUALITY_OPTIONS = [
   { label: "360p", value: 360 },
   { label: "240p", value: 240 },
 ];
-
-const createClientJobId = () =>
-  `job-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const parseYoutubeUrls = (text) =>
   String(text || "")
@@ -110,8 +100,10 @@ const YtDownload = () => {
   const [selectedQuality, setSelectedQuality] = useState(2160);
   const [postAsWatch, setPostAsWatch] = useState(true);
   const [audioOnly, setAudioOnly] = useState(false);
-  const [activeJobs, setActiveJobs] = useState([]);
-  const [downloadHistory, setDownloadHistory] = useState([]);
+  const [{ jobs: activeJobs, history: downloadHistory }, setDownloads] = useState({
+    jobs: [],
+    history: [],
+  });
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [completedDownload, setCompletedDownload] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -120,19 +112,22 @@ const YtDownload = () => {
   const [searchError, setSearchError] = useState("");
   const [selectedSearchVideoId, setSelectedSearchVideoId] = useState(null);
 
-  const pollersRef = useRef(new Map());
-  const completedRef = useRef(new Set());
-  const slowNotifyRef = useRef(new Set());
-  const pollInFlightRef = useRef(new Set());
   const searchAbortRef = useRef(null);
 
-  useEffect(() => {
-    return () => {
-      pollersRef.current.forEach((intervalId) => clearInterval(intervalId));
-      pollersRef.current.clear();
-      searchAbortRef.current?.abort();
-    };
-  }, []);
+  // The downloads themselves live outside this page (utils/ytDownloadJobs.js).
+  useEffect(() => subscribeYoutubeDownloads(setDownloads), []);
+
+  useEffect(
+    () =>
+      onYoutubeDownloadDone((job, download) => {
+        if (!job.openWhenDone) return;
+        setCompletedDownload(download);
+        setShowDownloadModal(true);
+      }),
+    [],
+  );
+
+  useEffect(() => () => searchAbortRef.current?.abort(), []);
 
   const getAuthHeaders = useCallback(() => {
     const headers = { Accept: "application/json" };
@@ -141,90 +136,6 @@ const YtDownload = () => {
     }
     return headers;
   }, [token]);
-
-  const buildDownloadUrl = (
-    url,
-    height,
-    shouldPostAsWatch = true,
-    isAudioOnly = false,
-  ) => {
-    try {
-      if (isOffline()) {
-        showErrorToast(
-          "YouTube download is not available offline. Please connect to the internet.",
-          {
-            title: "Offline Mode",
-          },
-        );
-        return null;
-      }
-
-      const normalized = (url || "").replace(
-        "m.youtube.com",
-        "www.youtube.com",
-      );
-      const encoded = encodeURIComponent(normalized);
-      const heightParam = !isAudioOnly && height ? `&height=${height}` : "";
-      const watchParam = `&post_as_watch=${shouldPostAsWatch && !isAudioOnly ? "true" : "false"}`;
-      const audioParam = isAudioOnly ? "&audio_only=true" : "";
-      const ext = isAudioOnly ? "mp3" : "mp4";
-      const apiUrl = getYTDownloadAPI();
-      return `${apiUrl}/download?url=${encoded}&ext=${ext}${heightParam}&disposition=inline&link_only=true&async_job=true${watchParam}${audioParam}`;
-    } catch (e) {
-      console.error("Error building download URL:", e);
-      return null;
-    }
-  };
-
-  const sanitizeFileName = (name) => {
-    if (!name || name === "video") return "video";
-    let cleanName = name.replace(/\.[^/.]+$/, "");
-    cleanName = cleanName.replace(/_/g, " ");
-    cleanName = cleanName
-      .replace(/[^a-zA-Z0-9. -]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    return cleanName.substring(0, 100) || "video";
-  };
-
-  const extractFileNameFromUrl = (url) => {
-    try {
-      if (!url) return null;
-      const urlObj = new URL(url);
-      let pathPart = urlObj.pathname || "";
-      if (pathPart.endsWith("/")) pathPart = pathPart.replace(/\/+$/, "");
-      let filename = pathPart.split("/").pop() || "";
-      try {
-        filename = decodeURIComponent(filename);
-      } catch (_) {}
-      filename = filename.replace(/\.(mp4|mp3|m4a|webm|mkv|opus)$/i, "");
-      if (!filename || filename.length < 3) return null;
-      return filename;
-    } catch (e) {
-      console.error("Error extracting filename from URL:", e);
-      return null;
-    }
-  };
-
-  const extractYouTubeVideoId = (url) => {
-    try {
-      const normalized = String(url || "").replace(
-        "m.youtube.com",
-        "www.youtube.com",
-      );
-      const u = new URL(normalized);
-      if (u.hostname.includes("youtu.be")) {
-        return u.pathname.replace(/^\//, "").split("/")[0] || null;
-      }
-      const fromQuery = u.searchParams.get("v");
-      if (fromQuery) return fromQuery;
-      const shortsMatch = u.pathname.match(/\/shorts\/([^/?]+)/);
-      return shortsMatch ? shortsMatch[1] : null;
-    } catch (_) {
-      return null;
-    }
-  };
 
   const validateYouTubeUrl = (url) => {
     if (!url) return false;
@@ -235,375 +146,11 @@ const YtDownload = () => {
     return patterns.some((pattern) => pattern.test(url));
   };
 
-  const updateJob = useCallback((clientId, patch) => {
-    setActiveJobs((prev) =>
-      prev.map((job) =>
-        job.clientId === clientId ? { ...job, ...patch } : job,
-      ),
-    );
-  }, []);
-
-  const stopPolling = useCallback((clientId) => {
-    const intervalId = pollersRef.current.get(clientId);
-    if (intervalId) {
-      clearInterval(intervalId);
-      pollersRef.current.delete(clientId);
-    }
-  }, []);
-
-  const removeJob = useCallback(
-    (clientId) => {
-      stopPolling(clientId);
-      slowNotifyRef.current.delete(clientId);
-      pollInFlightRef.current.delete(clientId);
-      setActiveJobs((prev) => prev.filter((job) => job.clientId !== clientId));
-    },
-    [stopPolling],
-  );
-
-  const handleDownloadComplete = useCallback(
-    (job, fileUrl, title, watchPosted, watchId, openModal) => {
-      const completionKey = job.progressId || job.clientId;
-      if (completedRef.current.has(completionKey)) return;
-      completedRef.current.add(completionKey);
-
-      const finalTitle = title || extractFileNameFromUrl(fileUrl) || "video";
-      const fileName = `${sanitizeFileName(finalTitle)}.${job.audioOnly ? "mp3" : "mp4"}`;
-      const sourceUrl = job.url;
-      const ytVideoId = extractYouTubeVideoId(sourceUrl);
-      const saveId =
-        watchId || (ytVideoId ? `yt-${ytVideoId}` : `yt-${Date.now()}`);
-
-      setDownloadHistory((prev) => [
-        {
-          id: Date.now(),
-          fileName,
-          url: fileUrl,
-          timestamp: new Date().toISOString(),
-          audioOnly: !!job.audioOnly,
-        },
-        ...prev,
-      ]);
-
-      if (openModal) {
-        setCompletedDownload({
-          fileName,
-          fileUrl,
-          title: finalTitle,
-          watchPosted: !!watchPosted,
-        });
-        setShowDownloadModal(true);
-      }
-
-      const savedMetadata = {
-        _id: saveId,
-        caption: finalTitle,
-        thumbnail: ytVideoId
-          ? `https://i.ytimg.com/vi/${ytVideoId}/hqdefault.jpg`
-          : "",
-        source: "youtube",
-        youtubeUrl: sourceUrl,
-      };
-
-      saveVideoFromUrl(saveId, fileUrl, savedMetadata, { silent: true }).catch(
-        (err) => {
-          console.error("Failed to save to Saved Videos:", err);
-        },
-      );
-
-      const toastTitle =
-        finalTitle.length > 48 ? `${finalTitle.slice(0, 45)}…` : finalTitle;
-      if (watchPosted) {
-        showSuccessToast(`Posted to Watch: ${toastTitle}`, {
-          title: "Download complete",
-          autoClose: 4000,
-          toastId: `yt-complete-${saveId}`,
-        });
-      } else {
-        showSuccessToast(`Saved: ${toastTitle}`, {
-          title: "Download complete",
-          autoClose: 3500,
-          toastId: `yt-complete-${saveId}`,
-        });
-      }
-
-      removeJob(job.clientId);
-    },
-    [removeJob],
-  );
-
-  const pollProgress = useCallback(
-    (job, progressUrl, openModalOnComplete) => {
-      stopPolling(job.clientId);
-
-      const secureProgressUrl = toSecureProgressUrl(progressUrl);
-      let pollFailures = 0;
-
-      const fetchProgressOnce = async () => {
-        if (pollInFlightRef.current.has(job.clientId)) return false;
-        pollInFlightRef.current.add(job.clientId);
-
-        try {
-          const response = await fetch(
-            `${secureProgressUrl}?_ts=${Date.now()}`,
-            {
-              method: "GET",
-              headers: getAuthHeaders(),
-              cache: "no-store",
-              mode: "cors",
-              credentials: "omit",
-            },
-          );
-
-          if (!response.ok) {
-            throw new Error(`Progress HTTP ${response.status}`);
-          }
-
-          pollFailures = 0;
-
-          const data = await response.json();
-          const status = data?.status;
-          const stage = data?.stage || "";
-          const pct = Number(data?.pct) || 0;
-          const fileUrl = data?.file_url;
-          const title = data?.title || data?.download_title || job.title;
-          const watchPosted = data?.watch_posted;
-          const watchId = data?.watch_id;
-          const progressId = data?.progress_id || job.progressId;
-
-          setActiveJobs((prev) =>
-            prev.map((j) => {
-              if (j.clientId !== job.clientId) return j;
-              return {
-                ...j,
-                progress: Math.max(j.progress || 0, Math.round(pct)),
-                stage: stage || "downloading",
-                status,
-                title: title || j.title,
-                progressId: progressId || j.progressId,
-              };
-            }),
-          );
-
-          if (
-            status === "completed" &&
-            typeof fileUrl === "string" &&
-            fileUrl.length > 0
-          ) {
-            stopPolling(job.clientId);
-            handleDownloadComplete(
-              { ...job, progressId },
-              fileUrl,
-              title,
-              watchPosted,
-              watchId,
-              openModalOnComplete,
-            );
-            return true;
-          }
-
-          if (status === "failed" || status === "error") {
-            stopPolling(job.clientId);
-            const completionKey = progressId || job.clientId;
-            if (!completedRef.current.has(completionKey)) {
-              completedRef.current.add(completionKey);
-              const raw = data?.error || "Download failed. Please try again.";
-              const friendly = /format is not available|no video formats/i.test(
-                raw,
-              )
-                ? "Download failed. Please try again in a moment."
-                : raw;
-              showErrorToast(friendly, {
-                title: job.title
-                  ? `Failed: ${job.title.slice(0, 40)}`
-                  : "Download Error",
-              });
-            }
-            removeJob(job.clientId);
-            return true;
-          }
-        } catch (err) {
-          pollFailures += 1;
-          console.error("Progress poll error:", err?.message || err);
-
-          if (pollFailures === 8 && !slowNotifyRef.current.has(job.clientId)) {
-            slowNotifyRef.current.add(job.clientId);
-            showInfoToast("Still preparing on the server…", {
-              title: job.title || "Download in progress",
-              autoClose: 3500,
-            });
-          }
-
-          if (pollFailures >= 120) {
-            stopPolling(job.clientId);
-            if (!completedRef.current.has(job.clientId)) {
-              completedRef.current.add(job.clientId);
-              showErrorToast(
-                "Lost connection to download progress. The video may still finish — check Watch or try again.",
-                { title: "Progress unavailable" },
-              );
-            }
-            removeJob(job.clientId);
-            return true;
-          }
-        } finally {
-          pollInFlightRef.current.delete(job.clientId);
-        }
-
-        return false;
-      };
-
-      fetchProgressOnce();
-      const intervalId = setInterval(fetchProgressOnce, 1000);
-      pollersRef.current.set(job.clientId, intervalId);
-    },
-    [getAuthHeaders, handleDownloadComplete, removeJob, stopPolling, updateJob],
-  );
-
-  const startDownloadJob = useCallback(
-    async (job, openModalOnComplete) => {
-      const requestUrl = buildDownloadUrl(
-        job.url,
-        job.quality,
-        job.postAsWatch,
-        job.audioOnly,
-      );
-      if (!requestUrl) {
-        removeJob(job.clientId);
-        return;
-      }
-
-      try {
-        const response = await axios.get(requestUrl, {
-          headers: getAuthHeaders(),
-          params: { _ts: Date.now() },
-        });
-
-        const json = response.data;
-        const title = json?.title || json?.download_title;
-
-        if (title) {
-          updateJob(job.clientId, { title });
-        }
-
-        if (json?.progress_id) {
-          updateJob(job.clientId, {
-            progressId: json.progress_id,
-            progress: 5,
-            stage: "starting",
-            status: "running",
-          });
-        }
-
-        if (json && json.status === "accepted") {
-          const progressUrl = resolveProgressUrl(json);
-          if (progressUrl) {
-            pollProgress(
-              {
-                ...job,
-                title: title || job.title,
-                progressId: json.progress_id,
-              },
-              progressUrl,
-              openModalOnComplete,
-            );
-            return;
-          }
-        }
-
-        if (json && json.status === "completed" && json.file_url) {
-          const finalTitle =
-            title || extractFileNameFromUrl(json.file_url) || "video";
-          handleDownloadComplete(
-            { ...job, progressId: json.progress_id },
-            json.file_url,
-            finalTitle,
-            json.watch_posted,
-            json.watch_id,
-            openModalOnComplete,
-          );
-          return;
-        }
-
-        showErrorToast("Unexpected response from download server", {
-          title: "Download Error",
-        });
-        removeJob(job.clientId);
-      } catch (err) {
-        console.error("Start download error:", err);
-        const errMsg =
-          err.response?.data?.error ||
-          err.response?.data?.message ||
-          "Failed to start download. Please try again.";
-        showErrorToast(errMsg, { title: "Download Error" });
-        removeJob(job.clientId);
-      }
-    },
-    [
-      getAuthHeaders,
-      handleDownloadComplete,
-      pollProgress,
-      removeJob,
-      updateJob,
-    ],
-  );
-
-  const agentJobHandledRef = useRef(false);
-
-  const attachAgentJob = useCallback(
-    (agentJob) => {
-      if (!agentJob?.url) return;
-      if (agentJob.waitForUser) {
-        setYoutubeUrl(agentJob.url);
-        return;
-      }
-      const clientId = createClientJobId();
-      const job = {
-        clientId,
-        url: agentJob.url,
-        quality: agentJob.quality || selectedQuality,
-        postAsWatch: agentJob.postAsWatch !== false,
-        audioOnly: !!agentJob.audioOnly,
-        title: agentJob.title || "YouTube download",
-        progress: agentJob.progressId ? 5 : 0,
-        stage: agentJob.progressId ? "downloading" : "starting",
-        status: "running",
-        progressId: agentJob.progressId || null,
-      };
-      setActiveJobs((prev) => {
-        if (
-          prev.some(
-            (item) =>
-              (item.progressId && item.progressId === job.progressId) ||
-              item.url === job.url,
-          )
-        ) {
-          return prev;
-        }
-        return [job, ...prev];
-      });
-      if (agentJob.progressId) {
-        const progressUrl =
-          agentJob.progressUrl ||
-          `${getYTDownloadAPI()}/progress/${agentJob.progressId}`;
-        pollProgress(job, toSecureProgressUrl(progressUrl), true);
-        return;
-      }
-      startDownloadJob(job, true);
-    },
-    [pollProgress, selectedQuality, startDownloadJob],
-  );
-
+  // The AI assistant opened this page with a link to look at first.
   useEffect(() => {
-    const fromState = location.state?.agentJob;
-    if (fromState && !agentJobHandledRef.current) {
-      agentJobHandledRef.current = true;
-      attachAgentJob(fromState);
-    }
-    const onAgentJob = (event) => attachAgentJob(event.detail);
-    window.addEventListener("connect:yt-download-job", onAgentJob);
-    return () => window.removeEventListener("connect:yt-download-job", onAgentJob);
-  }, [attachAgentJob, location.state]);
+    const agentJob = location.state?.agentJob;
+    if (agentJob?.waitForUser && agentJob.url) setYoutubeUrl(agentJob.url);
+  }, [location.state]);
 
   const handleSearch = async (event) => {
     event?.preventDefault?.();
@@ -748,83 +295,53 @@ const YtDownload = () => {
       return;
     }
 
-    const runningIds = new Set(
-      activeJobs
-        .filter((job) => job.status === "running")
-        .map((job) => extractYouTubeVideoId(job.url))
-        .filter(Boolean),
-    );
-
-    const urlsToStart = [];
-    const skipped = [];
+    const openWhenDone = rawUrls.length === 1 && activeJobs.length === 0;
+    const added = [];
+    let problem = "";
     rawUrls.forEach((url) => {
-      const vid = extractYouTubeVideoId(url);
-      if (vid && runningIds.has(vid)) {
-        skipped.push(url);
-        return;
+      try {
+        added.push(
+          addYoutubeDownload({
+            url,
+            quality: selectedQuality,
+            audioOnly,
+            postAsWatch,
+            openWhenDone,
+          }),
+        );
+      } catch (error) {
+        problem = error.message;
       }
-      if (vid) runningIds.add(vid);
-      urlsToStart.push(url);
     });
 
-    if (urlsToStart.length === 0) {
-      showErrorToast("These videos are already downloading", {
-        title: "Already in queue",
-      });
+    if (added.length === 0) {
+      showErrorToast(problem, { title: "Not added" });
       return;
     }
-
-    if (skipped.length > 0) {
-      showInfoToast(
-        `Skipped ${skipped.length} duplicate URL(s) already downloading`,
-        {
-          title: "Queue updated",
-          autoClose: 3000,
-        },
-      );
+    const skipped = rawUrls.length - added.length;
+    if (skipped > 0) {
+      showInfoToast(`Skipped ${skipped} video(s) already in the queue`, {
+        title: "Queue updated",
+        autoClose: 3000,
+      });
     }
 
-    const openModalOnComplete =
-      urlsToStart.length === 1 && activeJobs.length === 0;
-
-    if (urlsToStart.length === 1) {
-      showInfoToast(
-        audioOnly
+    const waitingCount = added.filter((job) => job.status === "waiting").length;
+    showInfoToast(
+      waitingCount > 0
+        ? "Videos download one by one. You can leave this page."
+        : audioOnly
           ? "Downloading high-quality audio…"
           : postAsWatch
             ? "Downloading and posting to Watch…"
             : "Downloading video…",
-        { title: "Download started", autoClose: 2500, toastId: "yt-download-start" },
-      );
-    } else {
-      showInfoToast(`Started ${urlsToStart.length} downloads`, {
-        title: "Batch download",
+      {
+        title: waitingCount > 0 ? "Added to the queue" : "Download started",
         autoClose: 3000,
         toastId: "yt-download-start",
-      });
-    }
-
-    const newJobs = urlsToStart.map((url) => ({
-      clientId: createClientJobId(),
-      url,
-      quality: selectedQuality,
-      postAsWatch: audioOnly ? false : postAsWatch,
-      audioOnly,
-      title: extractYouTubeVideoId(url)
-        ? `YouTube ${extractYouTubeVideoId(url)}`
-        : url.slice(0, 40),
-      progress: 0,
-      stage: "starting",
-      status: "running",
-      progressId: null,
-    }));
-
-    setActiveJobs((prev) => [...newJobs, ...prev]);
+      },
+    );
     if (clearInput) setYoutubeUrl("");
-
-    newJobs.forEach((job) => {
-      startDownloadJob(job, openModalOnComplete);
-    });
   };
 
   const handleDownload = () => {
@@ -846,7 +363,7 @@ const YtDownload = () => {
   };
 
   const handleCancelJob = (clientId) => {
-    removeJob(clientId);
+    cancelYoutubeDownload(clientId);
     showInfoToast("Removed from queue (server may still finish)", {
       title: "Cancelled",
       autoClose: 2500,
@@ -854,32 +371,14 @@ const YtDownload = () => {
   };
 
   const handleCancelAll = () => {
-    activeJobs.forEach((job) => stopPolling(job.clientId));
-    pollersRef.current.clear();
-    setActiveJobs([]);
+    cancelAllYoutubeDownloads();
     showInfoToast("All downloads removed from queue", {
       title: "Cancelled",
       autoClose: 2500,
     });
   };
 
-  const getStageLabel = (stage) => {
-    const labels = {
-      starting: "Starting...",
-      preparing: "Preparing on home server...",
-      downloading: "Downloading on server...",
-      uploading: "Uploading to Cloudinary...",
-      uploading_watch: "Posting to Watch...",
-      transcoding: "Processing...",
-      completed: "Completed",
-      failed: "Failed",
-    };
-    return labels[stage] || stage || "Preparing...";
-  };
-
-  const runningCount = activeJobs.filter(
-    (job) => job.status === "running",
-  ).length;
+  const waitingJobs = activeJobs.filter((job) => job.status === "waiting").length;
 
   return (
     <div className="yt-download-page">
@@ -906,7 +405,7 @@ const YtDownload = () => {
                 Search YouTube for a video, or paste URL(s). Download merged
                 high-quality video with HQ audio, extract audio-only MP3, or
                 post directly to Watch. Paste multiple URLs (one per line) to
-                download in parallel.
+                download them one by one.
               </p>
 
               <div className="yt-download-form">
@@ -1118,7 +617,9 @@ const YtDownload = () => {
                 {activeJobs.length > 0 && (
                   <div className="yt-active-downloads">
                     <div className="yt-active-downloads-header">
-                      <h3>Active downloads ({runningCount})</h3>
+                      <h3>
+                        Downloading{waitingJobs > 0 ? ` · ${waitingJobs} waiting` : ""}
+                      </h3>
                       {activeJobs.length > 1 && (
                         <button
                           type="button"
@@ -1138,7 +639,7 @@ const YtDownload = () => {
                           <div className="progress-info">
                             <span className="progress-stage">
                               {job.title ? `${job.title.slice(0, 50)} · ` : ""}
-                              {getStageLabel(job.stage)}
+                              {youtubeStageLabel(job.stage)}
                             </span>
                             <span className="progress-percentage">
                               {job.progress || 0}%

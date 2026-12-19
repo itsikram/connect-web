@@ -52,7 +52,9 @@ import useBackgroundAudioHandoff from "../hooks/useBackgroundAudioHandoff";
 import api from "../api/api";
 import { getYtDownloadApiUrl, normalizeServerUrl } from "../utils/offlineUtils";
 import { showErrorToast, showSuccessToast } from "../utils/toastUtils";
-import { subscribeWatchDownloads } from "../utils/watchDownloadProgress";
+import { isWatchDownloadActive, subscribeWatchDownloads } from "../utils/watchDownloadProgress";
+import { DOWNLOAD_CANCELLED } from "../utils/downloadQueue";
+import { addYoutubeDownload, subscribeYoutubeDownloads, youtubeStageLabel } from "../utils/ytDownloadJobs";
 import { saveVideoFromUrl, getAllSavedVideos } from "../utils/useSavedVideos";
 import {
   isVideoFile,
@@ -144,7 +146,10 @@ const MediaPlayer = () => {
   const [libraryQuery, setLibraryQuery] = useState("");
   const [activeTab, setActiveTab] = useState("queue");
   const searchBoxRef = useRef(null);
-  const [youtubeDownload, setYoutubeDownload] = useState(null);
+  // Up next entry -> its download ({ jobId, error }), shown under it.
+  const [youtubeDownloads, setYoutubeDownloads] = useState({});
+  const [youtubeJobs, setYoutubeJobs] = useState([]);
+  useEffect(() => subscribeYoutubeDownloads(({ jobs }) => setYoutubeJobs(jobs)), []);
   const [playlistOrder, setPlaylistOrder] = useState(() => loadPlaylistOrder());
   const [playQueue, setPlayQueue] = useState(() => loadPlayQueue());
   const [queueIndex, setQueueIndex] = useState(0);
@@ -1526,80 +1531,49 @@ const MediaPlayer = () => {
       if (!downloadQueueId) {
         throw new Error("Could not add the video to the playlist.");
       }
-      setYoutubeDownload({ queueId: downloadQueueId, title: result.title || "YouTube video", percent: 2, stage: "Starting download…" });
-      const base = normalizeServerUrl(getYtDownloadApiUrl());
-      const started = await api.get(`${base}/download`, {
-        params: {
-          url: result.url,
-          ext: "mp4",
-          // Request the highest source quality available, up to 4K. The server
-          // still falls back to the best format when a video has no 4K stream.
-          height: 2160,
-          disposition: "inline",
-          link_only: true,
-          async_job: true,
-          post_as_watch: true,
-          _ts: Date.now(),
-        },
+      // Waits for its turn in the downloads queue, like every other download.
+      const job = addYoutubeDownload({
+        url: result.url,
+        title: result.title,
+        // Request the highest source quality available, up to 4K. The server
+        // still falls back to the best format when a video has no 4K stream.
+        quality: 2160,
+        postAsWatch: true,
+        saveLocally: false,
       });
-      const progressId = started.data?.progress_id;
-      const replaceWithWatch = (data) => {
-        if (!data?.file_url) return;
+      const showFor = (changes) =>
+        setYoutubeDownloads((prev) => ({ ...prev, [downloadQueueId]: { ...prev[downloadQueueId], ...changes } }));
+      showFor({ jobId: job.clientId });
+      showSuccessToast(
+        job.status === "waiting"
+          ? "Added to playlist. It downloads when the one before it is done."
+          : "Added to playlist; downloading and posting to Watch.",
+      );
+      job.done.then(async (done) => {
         const watchItem = normalizePlaylistItem({
-          id: data.watch_id ? `watch-${data.watch_id}` : selectedVideo.id,
-          sourceId: data.watch_id || selectedVideo.sourceId,
-          url: data.file_url,
-          title: data.title || result.title || "YouTube video",
+          id: done.watchId ? `watch-${done.watchId}` : selectedVideo.id,
+          sourceId: done.watchId || selectedVideo.sourceId,
+          url: done.fileUrl,
+          title: done.title || result.title || "YouTube video",
           thumbnail: result.thumbnail || "",
-          type: data.watch_id ? "watch" : selectedVideo.type,
+          type: done.watchId ? "watch" : selectedVideo.type,
           online: true,
           youtubeId,
         });
-        if (!watchItem) return;
-        setCustomVideos((prev) => prev.filter((video) => video.id !== newVideo.id));
-        setPlayQueue((prev) => prev.map((item) =>
-          item.videoId === selectedVideo.id ? { ...item, videoId: watchItem.id, url: watchItem.url, title: watchItem.title, thumbnail: watchItem.thumbnail, type: watchItem.type } : item
-        ));
-      };
-      if (started.data?.status === "completed") {
-        replaceWithWatch(started.data);
-        setYoutubeDownload((prev) => ({ ...(prev || { queueId: downloadQueueId, title: result.title || "YouTube video" }), percent: 100, stage: "Complete" }));
+        if (watchItem) {
+          setCustomVideos((prev) => prev.filter((video) => video.id !== newVideo.id));
+          setPlayQueue((prev) => prev.map((item) =>
+            item.videoId === selectedVideo.id ? { ...item, videoId: watchItem.id, url: watchItem.url, title: watchItem.title, thumbnail: watchItem.thumbnail, type: watchItem.type } : item
+          ));
+        }
         await refreshLibrary({ showSpinner: false });
-        setTimeout(() => setYoutubeDownload(null), 2500);
-        return;
-      }
-      if (!progressId) throw new Error(started.data?.error || "Could not start download");
-      showSuccessToast("Added to playlist; downloading and posting to Watch.");
-      const poll = async () => {
-        const response = await api.get(`${base}/progress/${progressId}`, {
-          params: { _ts: Date.now() },
-        });
-        const data = response.data || {};
-        setYoutubeDownload((prev) => ({
-          ...(prev || { queueId: downloadQueueId }),
-          title: data.title || prev?.title || result.title || "YouTube video",
-          percent: Math.max(Number(prev?.percent) || 0, Math.round(Number(data.pct) || 0)),
-          stage: data.stage || "Downloading…",
-        }));
-        if (data.status === "completed") {
-          replaceWithWatch(data);
-          setYoutubeDownload((prev) => ({ ...(prev || { queueId: downloadQueueId }), percent: 100, stage: "Complete" }));
-          await refreshLibrary({ showSpinner: false });
-          setTimeout(() => setYoutubeDownload(null), 2500);
-          return;
+      }).catch((error) => {
+        if (error?.message !== DOWNLOAD_CANCELLED) {
+          showFor({ error: error?.response?.data?.error || error?.message || "YouTube download failed" });
         }
-        if (data.status === "failed" || data.status === "error") {
-          throw new Error(data.error || "YouTube download failed");
-        }
-        setTimeout(poll, 1200);
-      };
-      poll().catch((error) => {
-        setYoutubeDownload((prev) => ({ ...(prev || {}), stage: "Failed", error: error.message }));
-        showErrorToast(error.message || "YouTube download failed.");
       });
     } catch (error) {
-      setYoutubeDownload({ queueId: downloadQueueId || "", title: result.title || "YouTube video", percent: 0, stage: "Failed", error: error.message });
-      showErrorToast(error?.response?.data?.error || error?.response?.data?.message || error.message || "Could not start YouTube download.");
+      showErrorToast(error.message || "Could not start YouTube download.");
     }
   };
 
@@ -2130,7 +2104,7 @@ const MediaPlayer = () => {
     const target = getSaveTarget(item);
     if (!target || target.saved || !target.saveId) return;
     const progress = saveDownloads[target.saveId];
-    if (progress?.status === "downloading") return;
+    if (isWatchDownloadActive(progress)) return;
     Promise.resolve(
       saveVideoFromUrl(target.saveId, target.url, {
         _id: target.saveId,
@@ -2147,14 +2121,16 @@ const MediaPlayer = () => {
     const target = getSaveTarget(item);
     if (!target) return null;
     const progress = target.saveId ? saveDownloads[target.saveId] : null;
-    const downloading = progress?.status === "downloading";
+    const downloading = isWatchDownloadActive(progress);
     const done = target.saved || progress?.status === "completed";
     const failed = progress?.status === "failed" || progress?.status === "error";
     const percent = Math.round(Number(progress?.percent) || 0);
     const label = done
       ? "Saved"
       : downloading
-        ? `Saving… ${percent}%`
+        ? progress.status === "waiting"
+          ? "Waiting for its turn…"
+          : `Saving… ${percent}%`
         : failed
           ? "Retry save"
           : "Save video";
@@ -2635,6 +2611,8 @@ const MediaPlayer = () => {
                 <div className="playlist-items">
                   {playQueue.map((item, index) => {
                     const isCurrent = usingQueue && index === queueIndex;
+                    const download = youtubeDownloads[item.queueId];
+                    const downloadJob = youtubeJobs.find((job) => job.clientId === download?.jobId);
                     return (
                       <div
                         key={item.queueId}
@@ -2692,16 +2670,16 @@ const MediaPlayer = () => {
                               ? `Now playing · ${playPass} of ${clampPlayCount(item.playCount)}`
                               : `${getTypeLabel(item.type)} · plays ${clampPlayCount(item.playCount)}×`}
                           </div>
-                          {youtubeDownload?.queueId === item.queueId ? (
+                          {download?.error || downloadJob ? (
                             <div className="video-player-download-progress" role="status">
                               <div className="video-player-download-progress-header">
-                                <strong>{youtubeDownload.percent}%</strong>
-                                <small className={youtubeDownload.error ? "error" : ""}>
-                                  {youtubeDownload.error || youtubeDownload.stage}
+                                <strong>{Math.round(downloadJob?.progress || 0)}%</strong>
+                                <small className={download.error ? "error" : ""}>
+                                  {download.error || youtubeStageLabel(downloadJob.stage)}
                                 </small>
                               </div>
-                              <div className={`video-player-download-track ${youtubeDownload.error ? "error" : ""}`}>
-                                <span style={{ width: `${Math.min(100, Math.max(0, youtubeDownload.percent))}%` }} />
+                              <div className={`video-player-download-track ${download.error ? "error" : ""}`}>
+                                <span style={{ width: `${Math.min(100, Math.max(0, downloadJob?.progress || 0))}%` }} />
                               </div>
                             </div>
                           ) : null}

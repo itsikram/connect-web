@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ModalContainer from './ModalContainer';
 import { downloadFileWithProgress, formatBytes } from '../../utils/downloadFileWithProgress';
+import { cancelWaitingDownload, enqueueDownload, isCancelled } from '../../utils/downloadQueue';
 import { showErrorToast } from '../../utils/toastUtils';
 import './VideoDownloadModal.css';
 
 const VideoDownloadModal = ({ isOpen, onClose, downloadInfo, autoStart = true }) => {
     const [copied, setCopied] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
+    const [isWaiting, setIsWaiting] = useState(false);
     const [progress, setProgress] = useState(0);
     const [loadedBytes, setLoadedBytes] = useState(0);
     const [totalBytes, setTotalBytes] = useState(0);
@@ -22,6 +24,7 @@ const VideoDownloadModal = ({ isOpen, onClose, downloadInfo, autoStart = true })
 
     const resetDownloadState = useCallback(() => {
         setIsDownloading(false);
+        setIsWaiting(false);
         setProgress(0);
         setLoadedBytes(0);
         setTotalBytes(0);
@@ -32,6 +35,7 @@ const VideoDownloadModal = ({ isOpen, onClose, downloadInfo, autoStart = true })
     const cancelActiveDownload = useCallback(() => {
         if (abortRef.current) {
             abortRef.current.abort();
+            cancelWaitingDownload(abortRef.current.queueId);
             abortRef.current = null;
         }
     }, []);
@@ -41,9 +45,11 @@ const VideoDownloadModal = ({ isOpen, onClose, downloadInfo, autoStart = true })
         if (abortRef.current) return;
 
         const controller = new AbortController();
+        controller.queueId = `file-${Date.now()}-${Math.random()}`;
         abortRef.current = controller;
 
         setIsDownloading(true);
+        setIsWaiting(true);
         setDownloadDone(false);
         setDownloadError('');
         setProgress(0);
@@ -51,18 +57,21 @@ const VideoDownloadModal = ({ isOpen, onClose, downloadInfo, autoStart = true })
         setTotalBytes(0);
 
         try {
-            await downloadFileWithProgress(fileUrl, fileName, {
-                signal: controller.signal,
-                onProgress: ({ loaded, total, percent }) => {
-                    setLoadedBytes(loaded);
-                    setTotalBytes(total);
-                    setProgress(percent);
-                },
+            await enqueueDownload(controller.queueId, () => {
+                setIsWaiting(false);
+                return downloadFileWithProgress(fileUrl, fileName, {
+                    signal: controller.signal,
+                    onProgress: ({ loaded, total, percent }) => {
+                        setLoadedBytes(loaded);
+                        setTotalBytes(total);
+                        setProgress(percent);
+                    },
+                });
             });
             setProgress(100);
             setDownloadDone(true);
         } catch (err) {
-            if (err?.name === 'AbortError') {
+            if (isCancelled(err)) {
                 setDownloadError('Download cancelled');
             } else {
                 // CORS / network failure — fall back to browser navigation download
@@ -86,6 +95,7 @@ const VideoDownloadModal = ({ isOpen, onClose, downloadInfo, autoStart = true })
             }
         } finally {
             setIsDownloading(false);
+            setIsWaiting(false);
             abortRef.current = null;
         }
     }, [fileUrl, fileName]);
@@ -160,7 +170,7 @@ const VideoDownloadModal = ({ isOpen, onClose, downloadInfo, autoStart = true })
                         <i className={`fas ${isDownloading ? 'fa-spinner fa-spin' : downloadDone ? 'fa-check-circle' : 'fa-cloud-download-alt'}`}></i>
                     </div>
                     <h2 className="video-download-modal-title">
-                        {isDownloading ? 'Downloading…' : downloadDone ? 'Download Complete' : 'Video Ready'}
+                        {isWaiting ? 'Waiting…' : isDownloading ? 'Downloading…' : downloadDone ? 'Download Complete' : 'Video Ready'}
                     </h2>
                     <p className="video-download-modal-subtitle">
                         {title || fileName}
@@ -178,7 +188,9 @@ const VideoDownloadModal = ({ isOpen, onClose, downloadInfo, autoStart = true })
                     <div className="video-download-progress-block">
                         <div className="video-download-progress-info">
                             <span>
-                                {isDownloading
+                                {isWaiting
+                                    ? 'Waiting for its turn…'
+                                    : isDownloading
                                     ? 'Saving to your device…'
                                     : downloadDone
                                         ? 'Saved to your device'
@@ -206,7 +218,7 @@ const VideoDownloadModal = ({ isOpen, onClose, downloadInfo, autoStart = true })
                         disabled={isDownloading || !fileUrl}
                     >
                         <i className={`fas ${isDownloading ? 'fa-spinner fa-spin' : 'fa-download'}`} style={{ marginRight: '8px' }}></i>
-                        {isDownloading ? `Downloading ${Math.round(progress)}%` : downloadDone ? 'Download Again' : 'Download Video'}
+                        {isWaiting ? 'Waiting…' : isDownloading ? `Downloading ${Math.round(progress)}%` : downloadDone ? 'Download Again' : 'Download Video'}
                     </button>
 
                     {isDownloading && (

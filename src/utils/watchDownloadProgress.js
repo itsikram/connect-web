@@ -29,6 +29,10 @@ export function getWatchDownloads() {
     return snapshot();
 }
 
+export function isWatchDownloadActive(job) {
+    return job?.status === 'waiting' || job?.status === 'downloading';
+}
+
 export function getWatchDownload(id) {
     return downloadsById[String(id)] || null;
 }
@@ -47,7 +51,7 @@ export function startWatchDownload(id, metadata = {}) {
         [key]: {
             id: key,
             metadata,
-            status: 'downloading',
+            status: 'waiting', // for other downloads before it (downloadQueue.js)
             percent: 0,
             loaded: 0,
             total: 0,

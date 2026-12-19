@@ -6,7 +6,10 @@ import {
   completeWatchDownload,
   failWatchDownload,
   getWatchDownload,
+  isWatchDownloadActive,
+  removeWatchDownload,
 } from "./watchDownloadProgress";
+import { cancelWaitingDownload, enqueueDownload, isCancelled } from "./downloadQueue";
 import { apiCall } from "./apiCall";
 import { saveThumbnails } from "./mediaThumbnails";
 
@@ -125,13 +128,54 @@ const saveVideoToBackend = async (id, metadata, sourceUrl) => {
   }
 };
 
+const DOWNLOAD_TRIES = 3;
+const RETRY_AFTER_MS = 3000;
+
+const whenOnline = () =>
+  navigator.onLine === false
+    ? new Promise((resolve) => window.addEventListener('online', resolve, { once: true }))
+    : Promise.resolve();
+
+// A phone that sleeps or changes network breaks the connection: try again.
+const downloadWithRetry = async (id, url, { signal, onProgress }) => {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const { blob } = await downloadFileWithProgress(url, `${String(id)}.mp4`, {
+        saveToDisk: false,
+        signal,
+        onProgress,
+      });
+      return blob;
+    } catch (error) {
+      if (signal?.aborted || attempt >= DOWNLOAD_TRIES || !/network error/i.test(error?.message || '')) throw error;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+      await Promise.race([
+        whenOnline(),
+        new Promise((resolve) => signal?.addEventListener('abort', resolve, { once: true })),
+      ]);
+    }
+  }
+};
+
+const controllers = new Map(); // saved-video id -> AbortController
+const queueId = (id) => `save-${id}`;
+
+/** Stops a download that runs or waits, or takes a failed one off the list. */
+export const cancelSavedVideoDownload = (id) => {
+  controllers.get(String(id))?.abort();
+  cancelWaitingDownload(queueId(id));
+  removeWatchDownload(id);
+};
+
 /**
  * Save a Watch video to IndexedDB with live progress (shown on Saved Videos page).
  * Also saves metadata to backend for persistent history.
  * Immediately shows a "Downloading…" alert/toast.
+ * Waits for its turn in the downloads queue, unless the caller has the turn
+ * already (hasTurn).
  */
 export const saveVideoFromUrl = async (id, url, metadata, options = {}) => {
-  const { silent = false } = options;
+  const { silent = false, hasTurn = false, signal, onProgress } = options;
 
   if (!id || !url) {
     if (!silent) {
@@ -141,7 +185,7 @@ export const saveVideoFromUrl = async (id, url, metadata, options = {}) => {
   }
 
   const existing = getWatchDownload(id);
-  if (existing && existing.status === 'downloading') {
+  if (isWatchDownloadActive(existing)) {
     if (!silent) {
       showInfoToast('This video is already downloading…', {
         title: 'Download in progress',
@@ -162,21 +206,26 @@ export const saveVideoFromUrl = async (id, url, metadata, options = {}) => {
     });
   }
   startWatchDownload(id, metadata);
+  const controller = new AbortController();
+  controllers.set(String(id), controller);
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener('abort', abort, { once: true });
 
   try {
     console.log('[saveVideoFromUrl] Starting download...', { id, hasURL: !!url });
     
-    const { blob } = await downloadFileWithProgress(url, `${String(id)}.mp4`, {
-      saveToDisk: false,
-      onProgress: ({ loaded, total, percent }) => {
-        updateWatchDownload(id, {
-          status: 'downloading',
-          loaded,
-          total,
-          percent,
-        });
-      },
-    });
+    const download = () => {
+      updateWatchDownload(id, { status: 'downloading' });
+      return downloadWithRetry(id, url, {
+        signal: controller.signal,
+        onProgress: ({ loaded, total, percent }) => {
+          updateWatchDownload(id, { status: 'downloading', loaded, total, percent });
+          onProgress?.(percent);
+        },
+      });
+    };
+    const blob = await (hasTurn ? download() : enqueueDownload(queueId(id), download));
 
     console.log('[saveVideoFromUrl] Download complete, saving to IndexedDB...');
     await putVideoInDb(id, blob, metadata);
@@ -198,6 +247,10 @@ export const saveVideoFromUrl = async (id, url, metadata, options = {}) => {
     console.log('[saveVideoFromUrl] ✓ Complete!');
     return true;
   } catch (err) {
+    if (controller.signal.aborted || isCancelled(err)) {
+      removeWatchDownload(id);
+      return false;
+    }
     console.error('[saveVideoFromUrl] ❌ Failed:', err);
     const message = err?.message || 'Failed to download video';
     failWatchDownload(id, message);
@@ -205,6 +258,9 @@ export const saveVideoFromUrl = async (id, url, metadata, options = {}) => {
       showErrorToast(message, { title: 'Download Error', toastId: `video-error-${id}` });
     }
     return false;
+  } finally {
+    signal?.removeEventListener('abort', abort);
+    if (controllers.get(String(id)) === controller) controllers.delete(String(id));
   }
 };
 
