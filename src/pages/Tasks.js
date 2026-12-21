@@ -477,7 +477,7 @@ const Tasks = () => {
                                     aria-label={`Mark "${task.text}" as ${task.completed ? 'active' : 'completed'}`}
                                 >
                                     {task.completed && (
-                                        <span style={{ color: '#ffffff', fontSize: '12px' }}>✓</span>
+                                        <span style={{ color: '#ffffff', fontSize: '12px' }}><i className="fas fa-check" aria-hidden="true" /></span>
                                     )}
                                 </button>
                                 <div style={{ flex: 1 }}>

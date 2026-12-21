@@ -883,10 +883,10 @@ select {
         cursor: pointer;
 
         .button-icon {
-          background-image: url(/assets/images/new-icons.png);
           margin-right: 5px;
-          background-position: 0px -26px;
-          background-size: 26px 302px;
+          background: #f0506e;
+          -webkit-mask: var(--icon-video) center / contain no-repeat;
+          mask: var(--icon-video) center / contain no-repeat;
           width: 24px;
           height: 24px;
         }
@@ -894,13 +894,9 @@ select {
 
       li.photo-button {
         .button-icon {
-          background-position: 0px -182px;
-        }
-      }
-
-      li.live-button {
-        .button-icon {
-          background-position: 0px -26px;
+          background: #2fb872;
+          -webkit-mask-image: var(--icon-image);
+          mask-image: var(--icon-image);
         }
       }
 
@@ -6125,12 +6121,11 @@ html[data-theme="light"],
               transform: translate(-50%, -50%);
 
               .plus-icon {
-                background-image: url(/assets/images/icons.png);
-                background-position: 0px -83px;
-                background-size: auto;
-                width: 20px;
-                height: 20px;
-                background-repeat: no-repeat;
+                background: $tc;
+                -webkit-mask: var(--icon-plus) center / contain no-repeat;
+                mask: var(--icon-plus) center / contain no-repeat;
+                width: 24px;
+                height: 24px;
                 display: block;
                 margin: auto;
               }
@@ -6154,17 +6149,17 @@ html[data-theme="light"],
 
           .post-meta-buttons {
             .attachment-button-file {
-              background-image: url(/assets/images/new-icons.png);
               margin-right: 5px;
-              background-position: 0px -181px;
-              background-size: 26px 302px;
+              background: #2fb872;
+              -webkit-mask: var(--icon-image) center / contain no-repeat;
+              mask: var(--icon-image) center / contain no-repeat;
               width: 24px;
               height: 24px;
               cursor: pointer;
             }
 
             .attachment-button-file:hover {
-              filter: brightness(2);
+              filter: brightness(1.25);
             }
           }
         }
@@ -6620,10 +6615,6 @@ html[data-theme="light"],
 
 #left-sidebar .ls-nav-menu .ls-nav-menu-item .lsi-card {
   background-image: url(/assets/images/card-icon.png) !important;
-}
-
-.nf-create-post .bottom .button-container li .button-icon {
-  background-image: url(/assets/images/new-icons.png) !important;
 }
 
 .page-title {

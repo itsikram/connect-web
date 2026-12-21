@@ -3205,6 +3205,13 @@
     background: rgba(18, 200, 234, 0.18);
 }
 
+.message-react-icon {
+    display: block;
+    width: 1.2em;
+    height: 1.2em;
+    margin: auto;
+}
+
 .message-react-item {
     display: inline-flex;
     align-items: center;

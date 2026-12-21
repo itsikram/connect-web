@@ -1,5 +1,6 @@
 import React from 'react';
 import { showErrorToast } from '../utils/toastUtils';
+import ConnectIcon from './icons/ConnectIcon';
 
 class ErrorBoundary extends React.Component {
     constructor(props) {
@@ -45,7 +46,7 @@ class ErrorBoundary extends React.Component {
                     borderRadius: '8px',
                     margin: '20px'
                 }}>
-                    <div style={{ fontSize: '48px', marginBottom: '16px' }}>⚠️</div>
+                    <div style={{ fontSize: '48px', marginBottom: '16px' }}><ConnectIcon name="warning" /></div>
                     <h3 style={{ color: '#dc3545', marginBottom: '16px' }}>Oops! Something went wrong</h3>
                     <p style={{ color: '#6c757d', marginBottom: '20px' }}>
                         We&apos;re sorry, but something unexpected happened. Please try refreshing the page.

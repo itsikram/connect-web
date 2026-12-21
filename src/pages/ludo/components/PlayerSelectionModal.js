@@ -114,7 +114,7 @@ export const PlayerSelectionModal = ({
                   >
                     {active && (
                       <span className="ludo-choice__check" aria-hidden="true">
-                        ✓
+                        <i className="fas fa-check" aria-hidden="true" />
                       </span>
                     )}
                     <div className="ludo-choice__dots">
