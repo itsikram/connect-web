@@ -19,6 +19,7 @@ import {
   getProfileDisplayName,
 } from "../../utils/messageMedia";
 import { QUICK_REACTION_PRESETS } from "../../utils/chatThemes";
+import { getChatReactIcon } from "../../utils/reactTypes";
 import { SecureMessageBubble, isSecureMessage } from "./SecureMessage";
 import { applyMessageEdit, canEditMessage } from "../../utils/optimisticMessage";
 import { showErrorToast, showSuccessToast } from "../../utils/toastUtils";
@@ -84,6 +85,11 @@ const normalizeReactions = (reacts) =>
     result.push({ profile, type: reaction?.type || "👍" });
     return result;
   }, []);
+
+const ReactionGlyph = ({ emoji }) => {
+  const icon = getChatReactIcon(emoji);
+  return icon ? <img src={icon} alt={emoji} draggable="false" /> : emoji;
+};
 
 const reactionProfileId = (reaction) =>
   String(typeof reaction?.profile === "object" ? reaction.profile?._id || "" : reaction?.profile || "");
@@ -802,7 +808,7 @@ const SingleMessage = ({
                   onClick={() => handleReaction(emoji)}
                   aria-label={`React with ${emoji}`}
                 >
-                  {emoji}
+                  <ReactionGlyph emoji={emoji} />
                 </button>
               ))}
             </div>
@@ -958,7 +964,7 @@ const SingleMessage = ({
               className="message-react-item"
               title={reactionProfileId(reaction) === String(myId) ? "Your reaction" : "Reaction"}
             >
-              {reaction.type}
+              <ReactionGlyph emoji={reaction.type} />
             </span>
           ))}
         </span>

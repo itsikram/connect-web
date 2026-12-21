@@ -1,5 +1,12 @@
 /** Apps shown on the /menu page and in header / sidebar launchers. */
 
+// Tile gradients in the Connect colours (white picture on top).
+export const BRAND_TILES = {
+  mid: ["#06ACCE", "#075F78"],
+  deep: ["#0790B0", "#0A465A"],
+  dark: ["#057A97", "#062D3B"],
+};
+
 // short    – one or two plain words for the big /menu tiles
 // say      – what "hold to hear" says (see utils/voiceHelp.js)
 // bn/sayBn – the same in Bangla, used when Bangla voice help is chosen
@@ -15,8 +22,6 @@ export const MENU_APPS = [
     icon: "📻",
     faIcon: "fa-walkie-talkie",
     href: "/walkie-talkie",
-    colorA: "#F59E0B",
-    colorB: "#B45309",
   },
   {
     key: "camera",
@@ -29,8 +34,6 @@ export const MENU_APPS = [
     icon: "📷",
     faIcon: "fa-camera",
     href: "/camera",
-    colorA: "#3B82F6",
-    colorB: "#111827",
   },
   {
     key: "ludo",
@@ -43,8 +46,6 @@ export const MENU_APPS = [
     icon: "🎲",
     faIcon: "fa-dice",
     href: "/ludo-game",
-    colorA: "#F43F5E",
-    colorB: "#F59E0B",
   },
   {
     key: "chess",
@@ -57,8 +58,6 @@ export const MENU_APPS = [
     icon: "♟️",
     faIcon: "fa-chess",
     href: "/chess-game",
-    colorA: "#8B5CF6",
-    colorB: "#6366F1",
   },
   {
     key: "video-player", // kept: saved app-menu orders reference this key
@@ -71,8 +70,6 @@ export const MENU_APPS = [
     icon: "🎬",
     faIcon: "fa-play-circle",
     href: "/media-player",
-    colorA: "#3B82F6",
-    colorB: "#2563EB",
   },
   {
     key: "yt-download",
@@ -100,8 +97,6 @@ export const MENU_APPS = [
     icon: "📝",
     faIcon: "fa-sticky-note",
     href: "/notes",
-    colorA: "#6366F1",
-    colorB: "#8B5CF6",
   },
   {
     key: "tasks",
@@ -114,8 +109,6 @@ export const MENU_APPS = [
     icon: "✅",
     faIcon: "fa-tasks",
     href: "/tasks",
-    colorA: "#10B981",
-    colorB: "#34D399",
   },
   {
     key: "timer",
@@ -128,8 +121,6 @@ export const MENU_APPS = [
     icon: "⏱️",
     faIcon: "fa-clock",
     href: "/timer",
-    colorA: "#F59E0B",
-    colorB: "#F97316",
   },
   {
     key: "flashcards",
@@ -142,8 +133,6 @@ export const MENU_APPS = [
     icon: "🧠",
     faIcon: "fa-clone",
     href: "/flashcards",
-    colorA: "#3B82F6",
-    colorB: "#06B6D4",
   },
   {
     key: "calendar",
@@ -156,8 +145,6 @@ export const MENU_APPS = [
     icon: "📅",
     faIcon: "fa-calendar",
     href: "/calendar",
-    colorA: "#EF4444",
-    colorB: "#F97316",
   },
   {
     key: "habits",
@@ -170,8 +157,6 @@ export const MENU_APPS = [
     icon: "📈",
     faIcon: "fa-chart-line",
     href: "/habits",
-    colorA: "#22C55E",
-    colorB: "#84CC16",
   },
   {
     key: "health",
@@ -184,8 +169,6 @@ export const MENU_APPS = [
     icon: "💪",
     faIcon: "fa-heartbeat",
     href: "/health",
-    colorA: "#059669",
-    colorB: "#10B981",
   },
   {
     key: "emotion-detector",
@@ -198,8 +181,6 @@ export const MENU_APPS = [
     icon: "😊",
     faIcon: "fa-smile",
     href: "/emotion-detector",
-    colorA: "#F59E0B",
-    colorB: "#B45309",
   },
   {
     key: "heart-rate",
@@ -212,8 +193,6 @@ export const MENU_APPS = [
     icon: "❤️",
     faIcon: "fa-heart",
     href: "/heart-rate",
-    colorA: "#F43F5E",
-    colorB: "#BE123C",
   },
   {
     key: "blood-pressure",
@@ -226,8 +205,6 @@ export const MENU_APPS = [
     icon: "🩺",
     faIcon: "fa-stethoscope",
     href: "/blood-pressure",
-    colorA: "#8B5CF6",
-    colorB: "#6D28D9",
   },
   {
     key: "rehab",
@@ -240,8 +217,6 @@ export const MENU_APPS = [
     icon: "🤝",
     faIcon: "fa-hand-holding-heart",
     href: "/rehab",
-    colorA: "#EC4899",
-    colorB: "#F43F5E",
   },
   {
     key: "settings",
@@ -254,7 +229,5 @@ export const MENU_APPS = [
     icon: "⚙️",
     faIcon: "fa-cog",
     href: "/settings",
-    colorA: "#64748B",
-    colorB: "#334155",
   },
 ];

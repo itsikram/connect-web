@@ -384,7 +384,7 @@ const NotificationMenu = ({
           description: "",
           typeMeta: {
             label: "Ludo Invite",
-            color: "#8B5CF6",
+            color: "#0A465A",
             icon: "fas fa-dice",
           },
         }
@@ -402,7 +402,7 @@ const NotificationMenu = ({
           description: "",
           typeMeta: {
             label: "Chess Invite",
-            color: "#2E7D32",
+            color: "#0A465A",
             icon: "fas fa-chess",
           },
         }
@@ -436,11 +436,15 @@ const NotificationMenu = ({
               alt=""
             />
             <span
-              className="notif-type-badge"
-              style={{ backgroundColor: parts.typeMeta?.color || "#0790B0" }}
+              className={`notif-type-badge ${parts.typeMeta?.image ? "is-react" : ""}`}
+              style={parts.typeMeta?.image ? undefined : { backgroundColor: parts.typeMeta?.color || "#0790B0" }}
               title={parts.typeMeta?.label || ""}
             >
-              <i className={parts.typeMeta?.icon || "fas fa-bell"} />
+              {parts.typeMeta?.image ? (
+                <img src={parts.typeMeta.image} alt="" />
+              ) : (
+                <i className={parts.typeMeta?.icon || "fas fa-bell"} />
+              )}
             </span>
           </div>
 

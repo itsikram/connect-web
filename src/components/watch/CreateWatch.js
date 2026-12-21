@@ -256,11 +256,11 @@ const CreateWatch = ({ setWatches = null }) => {
                 <div className="bottom">
                     <ul onClick={handleWatchFieldClick} className="button-container">
                         <li className="photo-button">
-                            <div className="button-icon"></div>
+                            <div className="button-icon"><i className="fas fa-film" aria-hidden="true"></i></div>
                             <div className="button-text">Upload Video</div>
                         </li>
                         <li className="live-button">
-                            <div className="button-icon"></div>
+                            <div className="button-icon"><i className="fas fa-video" aria-hidden="true"></i></div>
                             <div className="button-text">Create Watch</div>
                         </li>
                     </ul>
@@ -411,7 +411,9 @@ const CreateWatch = ({ setWatches = null }) => {
                                             role="button"
                                             tabIndex={0}
                                             aria-label="Add video"
-                                        />
+                                        >
+                                            <i className="fas fa-film" aria-hidden="true"></i>
+                                        </div>
                                     </div>
                                 </div>
 

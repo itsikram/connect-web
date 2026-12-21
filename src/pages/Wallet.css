@@ -4,10 +4,10 @@
 .wallet-heading h1 { margin: 0; }
 .wallet-heading p, .wallet-subscription p, .wallet-purchase p { color: #a8b0bb; }
 .wallet-refresh { min-height: 44px; padding: 8px 16px; border: 1px solid #06acce; border-radius: 8px; color: #9be6f6; background: rgba(255,255,255,.04); cursor: pointer; }
-.wallet-balance { display: flex; flex-direction: column; align-items: center; gap: 16px; margin: 24px 0; padding: 20px; border-radius: 12px; background: rgba(245, 158, 11, .1); }
-.wallet-coin-icon { color: #f59e0b; font-size: 34px; }
+.wallet-balance { display: flex; flex-direction: column; align-items: center; gap: 16px; margin: 24px 0; padding: 20px; border-radius: 12px; background: rgba(18, 200, 234, .16); }
+.wallet-coin-icon { color: #12c8ea; font-size: 34px; }
 .wallet-label { display: block; color: #a8b0bb; }
-.wallet-balance strong { display: block; color: #fbbf24; font-size: 36px; }
+.wallet-balance strong { display: block; color: #12c8ea; font-size: 36px; }
 .wallet-subscription { padding-top: 16px; border-top: 1px solid rgba(255,255,255,.08); }
 .wallet-subscription h2 { font-size: 18px; }
 .wallet-error { color: #b91c1c; }

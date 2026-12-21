@@ -173,7 +173,7 @@
   align-items: flex-start;
   justify-content: flex-start;
   padding: 14px 16px;
-  background: linear-gradient(135deg, #0a465a, #6d28d9);
+  background: linear-gradient(135deg, #0a465a, #0790b0);
   color: rgba(255, 255, 255, 0.75);
   font-size: 22px;
 }
@@ -288,8 +288,8 @@
   height: 64px;
   margin: 0 auto 16px;
   border-radius: 18px;
-  background: rgba(139, 92, 246, 0.15);
-  color: #c4b5fd;
+  background: rgba(18, 200, 234, 0.16);
+  color: #12c8ea;
   display: flex;
   align-items: center;
   justify-content: center;

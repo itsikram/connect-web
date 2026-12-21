@@ -325,6 +325,7 @@ const CreateStoryModal = ({ isOpen, onRequestClose, profileData, onStoryCreated 
                             <span className="cpm-button-text">Add to your story</span>
                             <div className="post-meta-buttons">
                                 <label className="attachment-button-file" title="Choose photo">
+                                    <i className="fas fa-images" aria-hidden="true"></i>
                                     <input
                                         type="file"
                                         accept="image/*"

@@ -565,7 +565,7 @@ const YtDownload = () => {
                     <label className="form-check-label" htmlFor="audio-only">
                       <i
                         className="fas fa-music"
-                        style={{ marginRight: "8px", color: "#F59E0B" }}
+                        style={{ marginRight: "8px", color: "#12C8EA" }}
                       ></i>
                       Audio only (high quality MP3)
                     </label>

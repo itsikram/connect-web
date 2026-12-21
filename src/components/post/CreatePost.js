@@ -600,12 +600,12 @@ let CreatePost = ({ setPosts = null }) => {
                 <div className="bottom">
                     <ul onClick={handleCpFieldClick} className="button-container">
                         <li className="photo-button">
-                            <div className="button-icon"></div>
+                            <div className="button-icon"><i className="fas fa-images" aria-hidden="true"></i></div>
                             <div className="button-text">Photo/video</div>
 
                         </li>
                         <li className="live-button">
-                            <div className="button-icon"></div>
+                            <div className="button-icon"><i className="fas fa-video" aria-hidden="true"></i></div>
                             <div className="button-text">Live Video</div>
 
                         </li>
@@ -893,7 +893,7 @@ let CreatePost = ({ setPosts = null }) => {
 
                                     <div className="post-meta-buttons">
                                         <div onClick={cpmAttachmentControllerToggle} className="attachment-button-file">
-
+                                            <i className="fas fa-images" aria-hidden="true"></i>
                                         </div>
                                     </div>
 

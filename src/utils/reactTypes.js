@@ -4,6 +4,11 @@ import Rhaha from "../assets/images/reacts/reactHaha.svg";
 import Rwow from "../assets/images/reacts/reactWow.svg";
 import Rsad from "../assets/images/reacts/reactSad.svg";
 import Rangry from "../assets/images/reacts/reactAngry.svg";
+import Cadore from "../assets/images/reacts/chatAdore.svg";
+import CinLove from "../assets/images/reacts/chatInLove.svg";
+import Ckissing from "../assets/images/reacts/chatKissing.svg";
+import Cfire from "../assets/images/reacts/chatFire.svg";
+import Clips from "../assets/images/reacts/chatLips.svg";
 
 export const REACT_TYPES = ["like", "love", "haha", "wow", "sad", "angry"];
 
@@ -20,6 +25,28 @@ export const REACT_LIST = REACT_TYPES.map((key) => REACT_META[key]);
 
 export const getReactIcon = (type) =>
   REACT_META[type]?.icon || REACT_META.like.icon;
+
+// Chat saves a message reaction as an emoji. These are the ones Connect has its
+// own drawing for; any other emoji is shown as it is.
+const CHAT_REACT_ICONS = {
+  "👍": Rlike,
+  "❤": Rlove,
+  "😂": Rhaha,
+  "😆": Rhaha,
+  "😮": Rwow,
+  "😲": Rwow,
+  "😢": Rsad,
+  "😡": Rangry,
+  "😠": Rangry,
+  "🥰": Cadore,
+  "😍": CinLove,
+  "😘": Ckissing,
+  "🔥": Cfire,
+  "💋": Clips,
+};
+
+export const getChatReactIcon = (emoji) =>
+  CHAT_REACT_ICONS[String(emoji || "").replace(/\uFE0F/g, "")] || null;
 
 export const getReactLabel = (type) => REACT_META[type]?.label || "Like";
 

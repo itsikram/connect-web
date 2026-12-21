@@ -1,4 +1,6 @@
 .app-menu-modal {
+    /* This panel is dark in both themes. */
+    --lg-accent-text: #12c8ea;
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;

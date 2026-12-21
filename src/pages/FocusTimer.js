@@ -207,7 +207,7 @@ const FocusTimer = () => {
     const statValueStyle = {
         fontSize: 'clamp(24px, 6vw, 32px)',
         fontWeight: 700,
-        background: 'linear-gradient(135deg, #F59E0B, #F97316)',
+        background: 'linear-gradient(135deg, #12C8EA, #06ACCE)',
         WebkitBackgroundClip: 'text',
         WebkitTextFillColor: 'transparent',
         marginBottom: '4px'
@@ -222,12 +222,12 @@ const FocusTimer = () => {
         width: 'clamp(200px, 40vw, 300px)',
         height: 'clamp(200px, 40vw, 300px)',
         borderRadius: '50%',
-        background: `conic-gradient(from 0deg, #F59E0B 0% ${progress}%, rgba(255,255,255,0.1) ${progress}% 100%)`,
+        background: `conic-gradient(from 0deg, #12C8EA 0% ${progress}%, rgba(255,255,255,0.1) ${progress}% 100%)`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
-        boxShadow: '0 8px 32px rgba(245,158,11,0.2)'
+        boxShadow: '0 8px 32px rgba(18,200,234,0.2)'
     };
 
     const timerInnerStyle = {
@@ -275,7 +275,7 @@ const FocusTimer = () => {
 
     const primaryButtonStyle = {
         ...buttonStyle,
-        background: 'linear-gradient(135deg, #F59E0B, #F97316)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         color: '#ffffff'
     };
 
@@ -314,7 +314,7 @@ const FocusTimer = () => {
 
     const presetButtonActiveStyle = {
         ...presetButtonStyle,
-        background: 'linear-gradient(135deg, #F59E0B, #F97316)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         borderColor: 'transparent',
         color: '#ffffff'
     };

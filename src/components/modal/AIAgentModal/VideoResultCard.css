@@ -140,7 +140,7 @@
 
 .vrc-watch-toggle input {
   margin: 0;
-  accent-color: #22c55e;
+  accent-color: #06acce;
   cursor: pointer;
 }
 
@@ -151,8 +151,8 @@
   padding: 7px 13px;
   border: none;
   border-radius: 8px;
-  background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
-  color: #f0fdf4;
+  background: linear-gradient(135deg, #0790b0 0%, #075f78 100%);
+  color: #ffffff;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -163,7 +163,7 @@
 }
 
 .vrc-download-btn:hover:not(:disabled) {
-  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.45);
+  box-shadow: 0 4px 12px rgba(18, 200, 234, 0.45);
 }
 .vrc-download-btn:disabled {
   opacity: 0.7;
@@ -172,8 +172,8 @@
 .vrc-download-btn i { font-size: 11px; }
 
 .vrc-card.youtube:hover {
-  background: rgba(34, 197, 94, 0.08);
-  border-color: rgba(34, 197, 94, 0.22);
+  background: rgba(18, 200, 234, 0.08);
+  border-color: rgba(18, 200, 234, 0.22);
 }
 
 /* Very small screens */

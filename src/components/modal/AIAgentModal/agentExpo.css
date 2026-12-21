@@ -5,7 +5,6 @@
 
 .xa-shell {
   --xa-primary: #12c8ea;
-  --xa-violet: #8b5cf6;
   --xa-bg: #080b0d;
   --xa-surface: #192225;
   --xa-surface-2: #1e282c;
@@ -62,7 +61,7 @@
   justify-content: center;
   flex-shrink: 0;
   color: #fff;
-  background: linear-gradient(135deg, var(--xa-primary), var(--xa-violet));
+  background: linear-gradient(135deg, #0790b0, #075f78);
 }
 
 /* ── Header ────────────────────────────────────────────────────────────── */

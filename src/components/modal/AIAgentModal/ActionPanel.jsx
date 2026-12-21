@@ -53,7 +53,7 @@ const ACTIONS = [
     category: "navigate",
     icon: "fa-compass",
     label: "Navigate",
-    color: "#00c851",
+    color: "#12c8ea",
     items: [
       { id: "nav_home", label: "Home", icon: "fa-home", prompt: "go to home" },
       {
@@ -310,7 +310,7 @@ const ACTIONS = [
     category: "videos",
     icon: "fa-play-circle",
     label: "Videos",
-    color: "#ef4444",
+    color: "#12c8ea",
     items: [
       {
         id: "vid_search",
@@ -350,7 +350,7 @@ const ACTIONS = [
     category: "create",
     icon: "fa-plus-circle",
     label: "Create & Assist",
-    color: "#ec4899",
+    color: "#06acce",
     items: [
       {
         id: "cr_post",

@@ -3,7 +3,7 @@
   --wtp-muted: #a8adb4;
   --wtp-card: rgba(255, 255, 255, 0.045);
   --wtp-border: rgba(255, 255, 255, 0.08);
-  --wtp-accent: #f59e0b;
+  --wtp-accent: var(--lg-accent-text, #12c8ea);
   padding: 10px max(14px, env(safe-area-inset-left, 0px)) 28px max(14px, env(safe-area-inset-right, 0px));
   color: var(--wtp-text);
 }
@@ -13,7 +13,7 @@ html[data-theme="light"] .wtp-page {
   --wtp-muted: #5b616b;
   --wtp-card: #ffffff;
   --wtp-border: #e2ebee;
-  --wtp-accent: #b45309;
+  --wtp-accent: var(--lg-accent-text, #12c8ea);
   background: #eff4f6;
   min-height: calc(100dvh - var(--site-header-height, 64px));
 }

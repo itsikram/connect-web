@@ -12,7 +12,7 @@
 
 .marketplace-soon i {
   font-size: 44px;
-  color: #14b8a6;
+  color: var(--lg-accent-text, #12c8ea);
 }
 
 .marketplace-soon h1 {

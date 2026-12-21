@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { shallowEqual, useSelector } from "react-redux";
-import { MENU_APPS } from "../constants/menuApps";
+import { BRAND_TILES, MENU_APPS } from "../constants/menuApps";
 import useFeatureFlags, { filterByFeatureFlags } from "../hooks/useFeatureFlags";
 import { useAuth } from "../hooks/useAuth";
 import { openAccountSwitcher } from "../components/accounts/AccountSwitcher";
@@ -30,7 +30,7 @@ import {
 import "./Menu.css";
 
 // The menu is built for everyone, including people who cannot read: big
-// picture tiles with one or two words, a distinct colour per tile, "hold to
+// picture tiles with one or two words, a distinct picture per tile, "hold to
 // hear" on every button (see components/VoiceHelp) and a voice assistant.
 
 const VOICE_TIP_KEY = "menu_voice_tip_hidden";
@@ -52,7 +52,7 @@ const SECTIONS = [
         short: "Messages",
         href: "/message",
         icon: "fas fa-comment-dots",
-        colors: ["#22C55E", "#15803D"],
+        colors: BRAND_TILES.mid,
         say: "Messages. Chat with people.",
         sayBn: "মেসেজ। মানুষের সাথে কথা বলুন।",
         badge: "messages",
@@ -62,17 +62,17 @@ const SECTIONS = [
         short: "Connects",
         href: "/connects",
         icon: "fas fa-user-friends",
-        colors: ["#06ACCE", "#075F78"],
+        colors: BRAND_TILES.deep,
         say: "Connects. Your friends and people you know.",
         sayBn: "কানেক্টস। আপনার বন্ধু আর পরিচিত মানুষ।",
       },
-      app("walkie-talkie", { icon: "fas fa-walkie-talkie", colors: ["#F59E0B", "#B45309"] }),
+      app("walkie-talkie", { icon: "fas fa-walkie-talkie", colors: BRAND_TILES.dark }),
       {
         key: "find-friends",
         short: "Find friends",
         href: "/connects/suggestions",
         icon: "fas fa-user-plus",
-        colors: ["#14B8A6", "#0F766E"],
+        colors: BRAND_TILES.deep,
         say: "Find friends. Add new people.",
         sayBn: "বন্ধু খুঁজুন। নতুন মানুষ যোগ করুন।",
       },
@@ -87,23 +87,23 @@ const SECTIONS = [
         short: "Videos",
         href: "/watch",
         icon: "fas fa-play",
-        colors: ["#F97316", "#C2410C"],
+        colors: BRAND_TILES.mid,
         say: "Videos. Watch videos.",
         sayBn: "ভিডিও। ভিডিও দেখুন।",
       },
-      app("video-player", { icon: "fas fa-music", colors: ["#EC4899", "#BE185D"] }),
+      app("video-player", { icon: "fas fa-music", colors: BRAND_TILES.deep }),
       {
         key: "saved-videos",
         short: "Saved videos",
         href: "/downloads",
         icon: "fas fa-film",
-        colors: ["#8B5CF6", "#6D28D9"],
+        colors: BRAND_TILES.dark,
         say: "Saved videos. Watch them without internet.",
         sayBn: "সেভ করা ভিডিও। ইন্টারনেট ছাড়াই দেখুন।",
       },
-      app("camera", { icon: "fas fa-camera", colors: ["#0EA5E9", "#0369A1"] }),
-      app("ludo", { icon: "fas fa-dice", colors: ["#F43F5E", "#F59E0B"] }),
-      app("chess", { icon: "fas fa-chess-knight", colors: ["#6366F1", "#4338CA"] }),
+      app("camera", { icon: "fas fa-camera", colors: BRAND_TILES.deep }),
+      app("ludo", { icon: "fas fa-dice", colors: BRAND_TILES.dark }),
+      app("chess", { icon: "fas fa-chess-knight", colors: BRAND_TILES.mid }),
       app("yt-download", { icon: "fab fa-youtube", colors: ["#EF4444", "#B91C1C"] }),
     ],
   },
@@ -111,29 +111,29 @@ const SECTIONS = [
     id: "tools",
     title: "Daily tools",
     items: [
-      app("notes", { icon: "fas fa-sticky-note", colors: ["#EAB308", "#A16207"] }),
-      app("tasks", { icon: "fas fa-clipboard-check", colors: ["#10B981", "#047857"] }),
-      app("timer", { icon: "fas fa-stopwatch", colors: ["#A855F7", "#7E22CE"] }),
-      app("calendar", { icon: "fas fa-calendar-alt", colors: ["#F43F5E", "#BE123C"] }),
-      app("habits", { icon: "fas fa-chart-line", colors: ["#84CC16", "#4D7C0F"] }),
-      app("flashcards", { icon: "fas fa-clone", colors: ["#06B6D4", "#0E7490"] }),
+      app("notes", { icon: "fas fa-sticky-note", colors: BRAND_TILES.mid }),
+      app("tasks", { icon: "fas fa-clipboard-check", colors: BRAND_TILES.deep }),
+      app("timer", { icon: "fas fa-stopwatch", colors: BRAND_TILES.dark }),
+      app("calendar", { icon: "fas fa-calendar-alt", colors: BRAND_TILES.deep }),
+      app("habits", { icon: "fas fa-chart-line", colors: BRAND_TILES.dark }),
+      app("flashcards", { icon: "fas fa-clone", colors: BRAND_TILES.mid }),
     ],
   },
   {
     id: "more",
     title: "More",
     items: [
-      app("health", { icon: "fas fa-heartbeat", colors: ["#22C55E", "#15803D"] }),
-      app("emotion-detector", { icon: "fas fa-smile", colors: ["#F59E0B", "#B45309"] }),
-      app("heart-rate", { icon: "fas fa-heart", colors: ["#F43F5E", "#BE123C"] }),
-      app("blood-pressure", { icon: "fas fa-stethoscope", colors: ["#8B5CF6", "#6D28D9"] }),
-      app("rehab", { icon: "fas fa-hand-holding-heart", colors: ["#EC4899", "#BE185D"] }),
+      app("health", { icon: "fas fa-heartbeat", colors: BRAND_TILES.mid }),
+      app("emotion-detector", { icon: "fas fa-smile", colors: BRAND_TILES.deep }),
+      app("heart-rate", { icon: "fas fa-heart", colors: BRAND_TILES.dark }),
+      app("blood-pressure", { icon: "fas fa-stethoscope", colors: BRAND_TILES.deep }),
+      app("rehab", { icon: "fas fa-hand-holding-heart", colors: BRAND_TILES.dark }),
       {
         key: "marketplace",
         short: "Marketplace",
         href: "/marketplace",
         icon: "fas fa-store",
-        colors: ["#14B8A6", "#0F766E"],
+        colors: BRAND_TILES.mid,
         say: "Marketplace. Buy and sell things.",
         sayBn: "মার্কেটপ্লেস। জিনিস কেনাবেচা করুন।",
       },
@@ -142,7 +142,7 @@ const SECTIONS = [
         short: "Wallet",
         href: "/wallet",
         icon: "fas fa-wallet",
-        colors: ["#F59E0B", "#B45309"],
+        colors: BRAND_TILES.dark,
         say: "Wallet. Your coins.",
         sayBn: "ওয়ালেট। আপনার কয়েন।",
       },
@@ -151,11 +151,11 @@ const SECTIONS = [
         short: "Get the app",
         href: "/download-app",
         icon: "fas fa-mobile-alt",
-        colors: ["#0EA5E9", "#0369A1"],
+        colors: BRAND_TILES.mid,
         say: "Get the app. Install Connect on your phone.",
         sayBn: "অ্যাপ নিন। ফোনে কানেক্ট ইনস্টল করুন।",
       },
-      app("settings", { icon: "fas fa-cog", colors: ["#64748B", "#334155"] }),
+      app("settings", { icon: "fas fa-cog", colors: BRAND_TILES.deep }),
     ],
   },
 ];
