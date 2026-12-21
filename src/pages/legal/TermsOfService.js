@@ -45,13 +45,26 @@ const TermsOfService = () => {
       <p>You agree not to:</p>
       <ul>
         <li>Break any law or infringe anyone's rights, including copyright.</li>
-        <li>Post content that is hateful, harassing, sexually exploitative, violent or misleading.</li>
+        <li>
+          Share or ask for child sexual abuse material, groom or sexualise a child, or help anyone who does. We
+          remove it, close the account and report it to the authorities. See our{" "}
+          <Link to="/child-safety">child safety standards</Link>.
+        </li>
+        <li>Post pornography or sexual services, or intimate pictures of someone without their consent.</li>
+        <li>Threaten, bully, harass or stalk anyone, or attack people for their religion, race, nationality, sex, disability or orientation.</li>
+        <li>Post graphic violence, or promote terrorism, self-harm, illegal drugs or weapons.</li>
+        <li>Spread false information that can harm people.</li>
+        <li>Use our AI features to make any of the above, or to pass off made-up pictures or voices as real.</li>
         <li>Impersonate others or misrepresent your identity.</li>
         <li>Send spam, scams or malware.</li>
         <li>Access, scrape or disrupt the Service by automated or unauthorised means.</li>
         <li>Download or redistribute third-party content you do not have rights to.</li>
       </ul>
-      <p>We may remove content or suspend accounts that violate these Terms.</p>
+      <p>
+        You can report a post, story, video, comment, message, profile or AI answer from its menu,
+        and block anyone whose messages and calls you do not want. We review reports, remove content that
+        breaks these Terms, and suspend or close accounts that do so.
+      </p>
 
       <h2>5. Payments, wallet and marketplace</h2>
       <p>
@@ -83,7 +96,7 @@ const TermsOfService = () => {
 
       <h2>9. Termination</h2>
       <p>
-        You may stop using the Service and delete your account at any time. We may
+        You may stop using the Service and <Link to="/delete-account">delete your account</Link> at any time. We may
         suspend or terminate your access if you violate these Terms or if required by law.
       </p>
 
@@ -113,7 +126,9 @@ const TermsOfService = () => {
       </p>
 
       <div className="legal-nav">
-        <Link to="/privacy">Privacy Policy</Link>
+        <Link to="/privacy-policy">Privacy Policy</Link>
+        <Link to="/child-safety">Child safety</Link>
+        <Link to="/delete-account">Delete your account</Link>
         <Link to="/">Home</Link>
       </div>
     </div>

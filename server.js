@@ -148,6 +148,16 @@ const PUBLIC_PAGES = {
     description:
       "The terms and rules for using Connect BD, the social media app for messaging, video calls, sharing moments and communities.",
   },
+  "/delete-account": {
+    title: "Delete your account | Connect BD",
+    description:
+      "How to delete your Connect BD account in the app or on the website, and what is deleted with it.",
+  },
+  "/child-safety": {
+    title: "Child safety standards | Connect BD",
+    description:
+      "Connect BD's standards against child sexual abuse and exploitation, how to report it, and what we do about it.",
+  },
   // Aliases render the same pages; canonical points Google at one URL.
   "/privacy": { alias: "/privacy-policy" },
   "/terms": { alias: "/terms-of-service" },
@@ -361,6 +371,8 @@ const PRERENDERED = {
   "/about": { body: "about.html", head: "about.head.html" },
 };
 
+const LEGAL_PAGES = new Set(["/privacy-policy", "/terms-of-service", "/delete-account", "/child-safety"]);
+
 const SESSION_CHECK =
   '<script>try{var u=JSON.parse(localStorage.getItem("user")||sessionStorage.getItem("user")||"null");' +
   'if(u&&(u.accessToken||u.refreshToken))document.documentElement.classList.add("has-session")}catch(e){}</script>';
@@ -454,6 +466,16 @@ const renderIndexHtml = (pathname) => {
       html = html
         .replace("</head>", `${head}</head>`)
         .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+    }
+  }
+  if (LEGAL_PAGES.has(route)) {
+    // Readable without JavaScript, which is how app stores and crawlers check them.
+    const body = readBuildText(path.join(PRERENDER_DIR, `${route.slice(1)}.html`));
+    const css = readBuildText(path.join(PRERENDER_DIR, "legal.css"));
+    if (body && css) {
+      html = html
+        .replace("</head>", () => `<style>${css}</style></head>`)
+        .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
     }
   }
   if (route.startsWith("/portfolio")) {
@@ -630,7 +652,7 @@ const APP_ROUTES = new Set(
     "forgot-password reset-password story post connects watch message ludo-game chess-game " +
     "media-player video-player marketplace groups yt-download camera notes tasks timer flashcards calendar " +
     "habits health rehab emotion-detector settings test-notifications privacy terms about portfolio api static " +
-    "assets privacy-policy terms-of-service call face images"
+    "assets privacy-policy terms-of-service delete-account child-safety call face images"
   ).split(" ")
 );
 const USERNAME_RE = /^[A-Za-z0-9._-]{1,64}$/;
