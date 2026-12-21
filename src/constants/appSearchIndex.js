@@ -94,8 +94,8 @@ const recovery = (id, label, hint, icon, words) =>
 const screenItems = (profileUrl) => [
   screen("home", "Home", "News feed", "fa-home", CYAN, "/", "feed news timeline posts হোম"),
   screen("menu", "Menu", "All apps", "fa-th", GREY, "/menu", "apps everything মেনু"),
-  screen("stories", "Stories", "Stories from your connects", "fa-book-open", PINK, "/story/", "story status স্টোরি"),
-  screen("requests", "Connect requests", "People who asked to connect", "fa-user-clock", CYAN, "/connects/requests", "friend request accept pending রিকোয়েস্ট অনুরোধ"),
+  screen("stories", "Stories", "Stories from your connects", "fa-photo-video", PINK, "/story/", "story status স্টোরি"),
+  screen("requests", "Connect requests", "People who asked to connect", "fa-user-check", CYAN, "/connects/requests", "friend request accept pending রিকোয়েস্ট অনুরোধ"),
   screen("sent-requests", "Sent requests", "Requests you are waiting on", "fa-paper-plane", CYAN, "/connects/sent", "friend request pending connect"),
   screen("places", "Places near you", "On the Connects page", "fa-map-marker-alt", CYAN, "/connects/places", "nearby map location shops restaurant hospital কাছাকাছি"),
   screen("my-profile", "My profile", "Your page, as others see it", "fa-user", BLUE, profileUrl(""), "me account page photo picture cover bio প্রোফাইল"),
@@ -109,9 +109,9 @@ const screenItems = (profileUrl) => [
   health("weight", "Log weight", "Health › weight trend", "fa-weight", "kg scale bmi"),
   health("progress", "Fitness progress", "Health › trends and insights", "fa-chart-line", "stats chart report"),
   health("reminders", "Fitness reminders", "Health › water, meals, workouts", "fa-bell", "water drink alarm"),
-  health("coach", "Fitness coach", "Health › ask the AI coach", "fa-comment-medical", "ai trainer advice"),
+  health("coach", "Fitness coach", "Health › ask the AI coach", "fa-comment-dots", "ai trainer advice"),
   health("ideas", "Meal ideas", "Health › food that fits your day", "fa-lightbulb", "recipes food suggestions diet"),
-  health("setup", "Fitness plan", "Health › your goal and targets", "fa-bullseye", "goal target calories height age"),
+  health("setup", "Fitness plan", "Health › your goal and targets", "fa-flag", "goal target calories height age"),
 
   recovery("sos", "Craving SOS", "Recovery › help right now", "fa-life-ring", "urge emergency"),
   recovery("checkin", "Daily check-in", "Recovery › how today went", "fa-clipboard-check", "checkin sober"),
@@ -122,9 +122,9 @@ const screenItems = (profileUrl) => [
   recovery("settings", "Recovery settings", "Recovery › reminders and language", "fa-cog", "reminder"),
 
   screen("about", "About Connect", "What Connect is", "fa-info-circle", GREY, "/about", "company app help"),
-  screen("privacy-policy", "Privacy policy", "How your data is used", "fa-file-contract", GREY, "/privacy-policy", "data legal rules"),
-  screen("terms", "Terms of service", "The rules of Connect", "fa-file-signature", GREY, "/terms", "legal conditions rules"),
-  screen("child-safety", "Child safety", "How children are protected", "fa-child", GREY, "/child-safety", "kids legal abuse report"),
+  screen("privacy-policy", "Privacy policy", "How your data is used", "fa-shield-alt", GREY, "/privacy-policy", "data legal rules"),
+  screen("terms", "Terms of service", "The rules of Connect", "fa-file-alt", GREY, "/terms", "legal conditions rules"),
+  screen("child-safety", "Child safety", "How children are protected", "fa-hand-holding-heart", GREY, "/child-safety", "kids legal abuse report"),
 ];
 
 const feature = (id, label, hint, icon, colors, action, words) => ({
