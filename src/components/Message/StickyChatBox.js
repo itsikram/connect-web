@@ -101,7 +101,6 @@ const StickyChatBox = ({
   const [userInfoData, setUserInfoData] = useState(null);
   const [loadingUserInfo, setLoadingUserInfo] = useState(false);
   const [connectLocation, setConnectLocation] = useState(null);
-  const [isLiveVoiceActive, setIsLiveVoiceActive] = useState(false);
   const [emotion, setEmotion] = useState(false);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
   const [unreadWhileScrolled, setUnreadWhileScrolled] = useState(0);
@@ -525,46 +524,6 @@ const StickyChatBox = ({
     } finally {
       setLoadingUserInfo(false);
     }
-  };
-
-  useEffect(() => {
-    const onLiveVoiceStatus = (event) => {
-      const { active, peerId } = event.detail || {};
-      const isThisChat =
-        !peerId || !connectId || String(peerId) === String(connectId);
-      if (!isThisChat) {
-        setIsLiveVoiceActive(false);
-        return;
-      }
-      setIsLiveVoiceActive(!!active);
-    };
-
-    window.addEventListener("liveVoiceStatus", onLiveVoiceStatus);
-    return () => {
-      window.removeEventListener("liveVoiceStatus", onLiveVoiceStatus);
-    };
-  }, [connectId]);
-
-  const handleLiveVoiceButtonClick = () => {
-    if (!connectId || !room) return;
-
-    if (isLiveVoiceActive) {
-      window.dispatchEvent(new CustomEvent("stopLiveVoice"));
-      return;
-    }
-
-    const connectName =
-      connectProfile?.fullName || connectProfile?.user?.firstName || "Connect";
-
-    window.dispatchEvent(
-      new CustomEvent("startLiveVoice", {
-        detail: {
-          to: String(connectId),
-          channelName: room,
-          connectName,
-        },
-      }),
-    );
   };
 
   // Helper functions for user info modal
@@ -1739,18 +1698,6 @@ const StickyChatBox = ({
             >
               <i className="fas fa-record-vinyl"></i>
               <span>Bump</span>
-            </button>
-            <button
-              className="sticky-chat-option-item"
-              onClick={() => {
-                handleLiveVoiceButtonClick();
-                setShowOptionsMenu(false);
-              }}
-            >
-              <i className="fas fa-microphone-alt"></i>
-              <span>
-                {isLiveVoiceActive ? "Stop Live Voice" : "Start Live Voice"}
-              </span>
             </button>
             <div className="sticky-chat-options-divider"></div>
             <button

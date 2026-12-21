@@ -835,6 +835,27 @@ const requestHost = (req) =>
     .toLowerCase()
     .replace(/:\d+$/, "");
 
+// The iPhone profile. Safari must get all of it: the length shows when a
+// download was cut off. Browsers may keep it for a few minutes, so the copy
+// the install button just checked (src/utils/iosProfile.js) is the one Safari
+// opens, without a second trip over a weak connection.
+const PROFILE_PATH = "/connect.mobileconfig";
+const sendIosProfile = (req, res) => {
+  fs.readFile(path.join(BUILD_DIR, PROFILE_PATH), (err, profile) => {
+    if (err) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Not found");
+    }
+    res.writeHead(200, {
+      "Content-Type": MIME_TYPES[".mobileconfig"],
+      "Content-Disposition": 'inline; filename="connect.mobileconfig"',
+      "Content-Length": profile.length,
+      "Cache-Control": "private, max-age=300",
+    });
+    return res.end(req.method === "HEAD" ? undefined : profile);
+  });
+};
+
 const server = http.createServer((req, res) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
   if (DUPLICATE_HOSTS.has(requestHost(req))) {
@@ -858,6 +879,8 @@ const server = http.createServer((req, res) => {
     res.writeHead(400);
     return res.end();
   }
+
+  if (pathname === PROFILE_PATH) return sendIosProfile(req, res);
 
   // Resolve inside BUILD_DIR only; anything escaping it is treated as missing.
   const filePath = path.join(BUILD_DIR, path.normalize(pathname));

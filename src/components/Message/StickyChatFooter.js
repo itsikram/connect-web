@@ -17,6 +17,7 @@ import {
   onCallBusyChange,
   refuseIfCallBusy,
 } from "../../utils/callSession";
+import { refuseIfWalkieActive } from "../../walkie/walkieSession";
 import ComposerMicMenu from "./ComposerMicMenu";
 import useComposerLiveTranscribe from "../../hooks/useComposerLiveTranscribe";
 import { mergeTranscriptChunk } from "../../hooks/transcriptText";
@@ -473,7 +474,7 @@ const StickyChatFooter = ({
 
   const startRecording = useCallback(async () => {
     if (isRecording || isUploadingAudio) return;
-    if (refuseIfCallBusy()) return;
+    if (refuseIfCallBusy() || refuseIfWalkieActive()) return;
     stopTranscription();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -518,7 +519,7 @@ const StickyChatFooter = ({
     async (langCode) => {
       setShowMicMenu(false);
       setMicMenuView("main");
-      if (refuseIfCallBusy()) return;
+      if (refuseIfCallBusy() || refuseIfWalkieActive()) return;
       if (!isTranscribeSupported) {
         window.alert(
           "Live transcription is not available. Use Chrome or Edge for English, or check your connection for Deepgram.",

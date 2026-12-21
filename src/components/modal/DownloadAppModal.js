@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import ModalContainer from "./ModalContainer";
 import axios from "axios";
-import { openIosProfile } from "../../utils/iosProfile";
+import { isIosProfileUrl, openIosProfile } from "../../utils/iosProfile";
 import { getServerAddress } from "../../utils/offlineUtils";
 
 const StoreButton = ({
@@ -101,7 +101,7 @@ const DownloadAppModal = ({ isOpen, onClose }) => {
   }, [isOpen]);
 
   const hasApk = Boolean(connectData?.apkUrl);
-  const hasIpa = Boolean(connectData?.ipaUrl);
+  const hasIpa = Boolean(connectData?.ipaUrl) && !isIosProfileUrl(connectData.ipaUrl);
 
   // Nothing to install on this device: close quietly instead of showing an
   // empty prompt.
