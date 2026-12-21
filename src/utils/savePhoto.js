@@ -1,4 +1,5 @@
 import { downloadFileWithProgress } from './downloadFileWithProgress';
+import { enqueueDownload } from './downloadQueue';
 
 const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' };
 
@@ -22,9 +23,11 @@ export const photoFileName = (url, type) => {
 /**
  * Saves a photo on this device. iPhone puts a downloaded picture in Files, so
  * there the share sheet opens instead: it has "Save Image", which goes to Photos.
+ * It takes its turn behind other downloads, unless the photo is here already.
  */
 export const savePhoto = async (url) => {
-  const { blob } = await downloadFileWithProgress(url, '', { saveToDisk: false });
+  const download = () => downloadFileWithProgress(url, '', { saveToDisk: false });
+  const { blob } = await (/^blob:/i.test(url) ? download() : enqueueDownload(url, download));
   const name = photoFileName(url, blob.type);
 
   if (isIos() && navigator.canShare) {

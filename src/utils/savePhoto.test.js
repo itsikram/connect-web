@@ -1,4 +1,5 @@
 import { downloadFileWithProgress } from "./downloadFileWithProgress";
+import { enqueueDownload } from "./downloadQueue";
 import { photoFileName, savePhoto } from "./savePhoto";
 
 jest.mock("./downloadFileWithProgress", () => ({ downloadFileWithProgress: jest.fn() }));
@@ -24,4 +25,19 @@ test("downloads the original and hands it to the browser under that name", async
 test("a failed download is reported, not swallowed", async () => {
   downloadFileWithProgress.mockRejectedValue(new Error("offline"));
   await expect(savePhoto("https://x.com/cat.png")).rejects.toThrow("offline");
+});
+
+test("takes its turn behind a download that is running", async () => {
+  downloadFileWithProgress.mockReset().mockRejectedValue(new Error("offline"));
+  let finish;
+  const video = enqueueDownload("video", () => new Promise((resolve) => { finish = resolve; }));
+  const photo = savePhoto("https://x.com/cat.png").catch((error) => error.message);
+  expect(downloadFileWithProgress).not.toHaveBeenCalled();
+  // Already on this device: nothing to wait for
+  await savePhoto("blob:http://x/1").catch(() => {});
+  expect(downloadFileWithProgress).toHaveBeenCalledTimes(1);
+  finish();
+  await video;
+  expect(await photo).toBe("offline");
+  expect(downloadFileWithProgress).toHaveBeenCalledTimes(2);
 });
