@@ -177,7 +177,7 @@ const FeedSetting = () => {
                 ) : null}
             </SettingCard>
 
-            <SettingCard title="Snoozed people">
+            <SettingCard id="snoozedCard" title="Snoozed people">
                 {prefs.snoozed.length ? (
                     <ul className="set-people">
                         {prefs.snoozed.map((person) => (

@@ -37,7 +37,7 @@ const AccountsCard = () => {
   }, [logout, navigate]);
 
   return (
-    <SettingCard title="Accounts on this device">
+    <SettingCard id="accountsCard" title="Accounts on this device">
       <ul className="acc-list acc-settings">
         {accounts.map((account) => {
           const isActive = account.userId === active?.userId;
