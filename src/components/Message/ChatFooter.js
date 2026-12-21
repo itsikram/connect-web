@@ -608,7 +608,7 @@ const ChatFooter = ({
       canvasCtx.fillStyle = "#111";
       canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
       canvasCtx.lineWidth = 2;
-      canvasCtx.strokeStyle = "#1DB954";
+      canvasCtx.strokeStyle = "#12C8EA";
       canvasCtx.beginPath();
       const sliceWidth = (canvas.width * 1.0) / bufferLength;
       let x = 0;

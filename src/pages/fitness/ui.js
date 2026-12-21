@@ -1,83 +1,13 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import * as Md from 'react-icons/md';
+import ConnectIcon from '../../components/icons/ConnectIcon';
+import { COMMUNITY_GLYPHS } from '../../components/icons/communityGlyphs';
 
 /** Material Community icon names used by the Expo screens, mapped to react-icons. Other ports may add to it. */
-export const ICONS = {
-  'chevron-left': Md.MdChevronLeft,
-  'cog-outline': Md.MdSettings,
-  'silverware-fork-knife': Md.MdRestaurant,
-  'food-drumstick': Md.MdEggAlt,
-  'cup-water': Md.MdLocalDrink,
-  walk: Md.MdHiking,
-  'shoe-print': Md.MdDirectionsWalk,
-  dumbbell: Md.MdFitnessCenter,
-  'power-sleep': Md.MdBedtime,
-  fire: Md.MdLocalFireDepartment,
-  'heart-pulse': Md.MdMonitorHeart,
-  target: Md.MdGpsFixed,
-  'chart-line': Md.MdShowChart,
-  run: Md.MdDirectionsRun,
-  'run-fast': Md.MdDirectionsRun,
-  'robot-happy-outline': Md.MdSmartToy,
-  'arrow-right': Md.MdArrowForward,
-  'cloud-off-outline': Md.MdCloudOff,
-  'wifi-off': Md.MdWifiOff,
-  'flag-checkered': Md.MdFlag,
-  'check-circle': Md.MdCheckCircle,
-  'trash-can-outline': Md.MdDeleteOutline,
-  plus: Md.MdAdd,
-  'lightbulb-on-outline': Md.MdLightbulbOutline,
-  'chart-timeline-variant': Md.MdTimeline,
-  'bell-ring-outline': Md.MdNotificationsActive,
-  'weather-sunset-up': Md.MdWbTwilight,
-  'white-balance-sunny': Md.MdWbSunny,
-  'weather-night': Md.MdNightsStay,
-  'food-apple-outline': Md.MdCookie,
-  bike: Md.MdDirectionsBike,
-  'lightning-bolt': Md.MdBolt,
-  meditation: Md.MdSelfImprovement,
-  swim: Md.MdPool,
-  soccer: Md.MdSportsSoccer,
-  'arm-flex': Md.MdSportsGymnastics,
-  'arm-flex-outline': Md.MdSportsGymnastics,
-  'trending-down': Md.MdTrendingDown,
-  'trending-up': Md.MdTrendingUp,
-  'scale-balance': Md.MdBalance,
-  'gender-male': Md.MdMale,
-  'gender-female': Md.MdFemale,
-  tortoise: Md.MdHourglassBottom,
-  'check-decagram-outline': Md.MdVerified,
-  rabbit: Md.MdSpeed,
-  'sofa-outline': Md.MdChair,
-  'weight-lifter': Md.MdSportsMartialArts,
-  check: Md.MdCheck,
-  creation: Md.MdAutoAwesome,
-  close: Md.MdClose,
-  'camera-outline': Md.MdCameraAlt,
-  'image-outline': Md.MdImage,
-  'auto-fix': Md.MdAutoFixHigh,
-  'plus-circle-outline': Md.MdAddCircleOutline,
-  'alert-circle-outline': Md.MdErrorOutline,
-  replay: Md.MdReplay,
-  minus: Md.MdRemove,
-  'arrow-up': Md.MdArrowUpward,
-  'arrow-down': Md.MdArrowDownward,
-  'scale-bathroom': Md.MdScale,
-  'bullseye-arrow': Md.MdTrackChanges,
-  'information-outline': Md.MdInfoOutline,
-  refresh: Md.MdRefresh,
-  broom: Md.MdCleaningServices,
-  'clock-outline': Md.MdAccessTime,
-  'bell-outline': Md.MdNotificationsNone,
-  'bell-sleep-outline': Md.MdNotificationsOff,
-  'circle-outline': Md.MdRadioButtonUnchecked,
-  'heart-plus': Md.MdFavorite,
-};
 
 export const Icon = ({ name, size = 20, color, style, className }) => {
-  const Component = ICONS[name] || Md.MdCircle;
-  return <Component size={size} color={color} style={style} className={className} aria-hidden="true" />;
+  const glyph = COMMUNITY_GLYPHS[name] || COMMUNITY_GLYPHS['circle-small'];
+  return <ConnectIcon glyph={glyph} size={size} color={color} style={style} className={className} />;
 };
 
 export const MEAL_TYPES = [

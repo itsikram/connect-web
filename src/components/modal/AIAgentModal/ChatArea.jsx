@@ -5,14 +5,14 @@ import ChatInput from "./ChatInput";
 
 // Same eight starters as the Connect mobile app.
 const CAPABILITIES = [
-  { icon: "fa-comment-dots", title: "Messages", prompt: "Open my messages", tint: "#0790B0" },
-  { icon: "fa-video", title: "Calls", prompt: "Start a video call", tint: "#10B981" },
-  { icon: "fa-pen", title: "Post", prompt: "Create a post with a funny caption", tint: "#F59E0B" },
-  { icon: "fa-tasks", title: "Tasks", prompt: "What are my open tasks?", tint: "#8B5CF6" },
+  { icon: "fa-comment-dots", title: "Messages", prompt: "Open my messages", tint: "#12C8EA" },
+  { icon: "fa-video", title: "Calls", prompt: "Start a video call", tint: "#12C8EA" },
+  { icon: "fa-pen", title: "Post", prompt: "Create a post with a funny caption", tint: "#12C8EA" },
+  { icon: "fa-tasks", title: "Tasks", prompt: "What are my open tasks?", tint: "#12C8EA" },
   { icon: "fa-play-circle", title: "YouTube", prompt: "Search YouTube for lo-fi music", tint: "#EF4444" },
-  { icon: "fa-gamepad", title: "Games", prompt: "Start a Ludo game", tint: "#14B8A6" },
-  { icon: "fa-calendar-alt", title: "Plan", prompt: "Add an event tomorrow at 10:00: team meeting", tint: "#EC4899" },
-  { icon: "fa-bell", title: "Updates", prompt: "Any new notifications?", tint: "#06ACCE" },
+  { icon: "fa-gamepad", title: "Games", prompt: "Start a Ludo game", tint: "#12C8EA" },
+  { icon: "fa-calendar-alt", title: "Plan", prompt: "Add an event tomorrow at 10:00: team meeting", tint: "#12C8EA" },
+  { icon: "fa-bell", title: "Updates", prompt: "Any new notifications?", tint: "#12C8EA" },
 ];
 
 const StartScreen = ({ bn, onTapToTalk, onPrompt, disabled, speechSupported }) => (

@@ -378,9 +378,12 @@ export function mergeContactsPreferNewer(serverContacts, localContacts) {
     (localContacts || []).map((c) => [idOf(c?.person?._id), c]),
   );
 
-  return serverContacts.map((server) => {
-    const id = idOf(server?.person?._id);
+  return serverContacts.map((fromServer) => {
+    const id = idOf(fromServer?.person?._id);
     const local = localMap.get(id);
+    // Someone just accepted keeps their place (utils/requestContacts.js).
+    const server =
+      local?.connectedAt && !fromServer.request ? { ...fromServer, connectedAt: local.connectedAt } : fromServer;
     const localTs = new Date(local?.messages?.[0]?.timestamp || 0).getTime();
     const serverTs = new Date(server?.messages?.[0]?.timestamp || 0).getTime();
     if (local?.messages?.[0] && localTs > serverTs) {

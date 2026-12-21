@@ -1,30 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
-import {
-  FiActivity,
-  FiAlertTriangle,
-  FiArrowLeft,
-  FiCheck,
-  FiCopy,
-  FiCpu,
-  FiDownload,
-  FiExternalLink,
-  FiLock,
-  FiGlobe,
-  FiMenu,
-  FiPlay,
-  FiRefreshCw,
-  FiRotateCw,
-  FiSearch,
-  FiSettings,
-  FiSmartphone,
-  FiSquare,
-  FiTerminal,
-  FiTrash2,
-  FiWifi,
-  FiZap,
-} from "react-icons/fi";
+import ConnectIcon from "../components/icons/ConnectIcon";
 import useExpoControl from "../hooks/useExpoControl";
 import { showErrorToast, showSuccessToast } from "../utils/toastUtils";
 import "./ExpoConsole.css";
@@ -154,7 +131,7 @@ function CopyField({ label, value, icon }) {
           {value}
         </code>
         <button type="button" className="ec-icon-btn" onClick={onCopy} aria-label={`Copy ${label}`}>
-          {copied ? <FiCheck /> : <FiCopy />}
+          {copied ? <ConnectIcon name="check" /> : <ConnectIcon name="copy" />}
         </button>
       </div>
     </div>
@@ -229,7 +206,7 @@ function Stepper({ steps, current }) {
     <ol className="ec-stepper">
       {steps.map((step, i) => (
         <li key={step} className={i < current ? "is-done" : i === current ? "is-current" : ""}>
-          <span className="ec-step-marker">{i < current ? <FiCheck /> : i + 1}</span>
+          <span className="ec-step-marker">{i < current ? <ConnectIcon name="check" /> : i + 1}</span>
           <span>{step}</span>
         </li>
       ))}
@@ -273,11 +250,11 @@ function LogConsole({ logs, onClear }) {
     <section className="ec-card ec-logs">
       <div className="ec-card-head">
         <h2>
-          <FiTerminal /> Server logs
+          <ConnectIcon name="terminal" /> Server logs
         </h2>
         <div className="ec-log-tools">
           <div className="ec-search">
-            <FiSearch />
+            <ConnectIcon name="search" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter logs" aria-label="Filter logs" />
           </div>
           <Segmented
@@ -290,10 +267,10 @@ function LogConsole({ logs, onClear }) {
             ]}
           />
           <button type="button" className="ec-icon-btn" onClick={onCopy} aria-label="Copy logs" title="Copy logs">
-            <FiCopy />
+            <ConnectIcon name="copy" />
           </button>
           <button type="button" className="ec-icon-btn" onClick={onClear} aria-label="Clear logs" title="Clear logs">
-            <FiTrash2 />
+            <ConnectIcon name="trash" />
           </button>
         </div>
       </div>
@@ -367,12 +344,12 @@ function OfflinePanel({ connection, mode, remote, onRetry }) {
   }
   return (
     <div className="ec-offline">
-      <div className={`ec-offline-icon ${busy ? "is-busy" : ""}`}>{busy ? <FiRefreshCw /> : <FiCpu />}</div>
+      <div className={`ec-offline-icon ${busy ? "is-busy" : ""}`}>{busy ? <ConnectIcon name="sync" /> : <ConnectIcon name="chip" />}</div>
       <h2>{title}</h2>
       {body}
       {!busy && (
         <button type="button" className="ec-btn ec-btn-secondary" onClick={onRetry}>
-          <FiRefreshCw /> Try again
+          <ConnectIcon name="sync" /> Try again
         </button>
       )}
     </div>
@@ -398,7 +375,7 @@ function AccessKeyPanel({ rejected, onSubmit }) {
   return (
     <form className="ec-offline" onSubmit={submit}>
       <div className="ec-offline-icon">
-        <FiLock />
+        <ConnectIcon name="lock" />
       </div>
       <h2>{rejected ? "The saved access key no longer works" : "Enter your Expo control access key"}</h2>
       <p>
@@ -528,7 +505,7 @@ export default function ExpoConsole() {
                 <div className="ec-actions">
                   {canStart ? (
                     <button type="button" className="ec-btn ec-btn-primary" disabled={busy} onClick={() => run("start", () => actions.start())}>
-                      <FiPlay /> {pending === "start" ? "Starting…" : "Start server"}
+                      <ConnectIcon name="play" /> {pending === "start" ? "Starting…" : "Start server"}
                     </button>
                   ) : (
                     <>
@@ -538,10 +515,10 @@ export default function ExpoConsole() {
                         disabled={Boolean(pending) || status === "stopping"}
                         onClick={() => run("restart", () => actions.restart())}
                       >
-                        <FiRotateCw /> Restart
+                        <ConnectIcon name="redo" /> Restart
                       </button>
                       <button type="button" className="ec-btn ec-btn-danger" disabled={status === "stopping" || pending === "stop"} onClick={() => run("stop", actions.stop)}>
-                        <FiSquare /> Stop
+                        <ConnectIcon name="stop" /> Stop
                       </button>
                     </>
                   )}
@@ -552,14 +529,14 @@ export default function ExpoConsole() {
                     title="Restart with an empty Metro cache (slower first load)"
                     onClick={() => run("restart-clear", () => (canStart ? actions.start({ clearCache: true }) : actions.restart({ clearCache: true })))}
                   >
-                    <FiRefreshCw /> {canStart ? "Start fresh" : "Clear cache"}
+                    <ConnectIcon name="sync" /> {canStart ? "Start fresh" : "Clear cache"}
                   </button>
                 </div>
               </div>
 
               {state.error && (
                 <div className="ec-alert ec-alert-danger" role="alert">
-                  <FiAlertTriangle />
+                  <ConnectIcon name="warning" />
                   <div>
                     <strong>{state.error.message}</strong>
                     {state.error.hint && <p>{state.error.hint}</p>}
@@ -574,7 +551,7 @@ export default function ExpoConsole() {
 
               {!state.error && canStart && state.portBusy && (
                 <div className="ec-alert ec-alert-warn">
-                  <FiAlertTriangle />
+                  <ConnectIcon name="warning" />
                   <div>
                     <strong>
                       Port {port} is in use by {state.portBusy.name || "another process"}
@@ -590,7 +567,7 @@ export default function ExpoConsole() {
 
               {optionsChanged && (running || status === "starting") && (
                 <div className="ec-alert ec-alert-info">
-                  <FiSettings />
+                  <ConnectIcon name="cog" />
                   <div>
                     <strong>Settings changed.</strong>
                     <p>Restart the server to apply them.</p>
@@ -607,12 +584,12 @@ export default function ExpoConsole() {
                     <QRCodeSVG value={expoUrl} size={208} level="M" marginSize={2} bgColor="#ffffff" fgColor="#0b1220" title="Scan with your iPhone camera" />
                   ) : status === "starting" ? (
                     <div className="ec-qr-placeholder">
-                      <FiRefreshCw className="ec-spin" />
+                      <ConnectIcon name="sync" className="ec-spin" />
                       <span>{isTunnel ? "Opening tunnel…" : "Starting…"}</span>
                     </div>
                   ) : (
                     <div className="ec-qr-placeholder">
-                      <FiSmartphone />
+                      <ConnectIcon name="mobile" />
                       <span>Start the server to get a QR code</span>
                     </div>
                   )}
@@ -623,10 +600,10 @@ export default function ExpoConsole() {
 
                   {expoUrl ? (
                     <>
-                      <CopyField label="Expo Go URL" value={expoUrl} icon={<FiSmartphone />} />
+                      <CopyField label="Expo Go URL" value={expoUrl} icon={<ConnectIcon name="mobile" />} />
                       {onIOS ? (
                         <a className="ec-btn ec-btn-primary ec-btn-block" href={expoUrl}>
-                          <FiExternalLink /> Open in Expo Go
+                          <ConnectIcon name="external-link" /> Open in Expo Go
                         </a>
                       ) : (
                         <p className="ec-hint">
@@ -634,8 +611,8 @@ export default function ExpoConsole() {
                           {isTunnel && " Works on any network — Wi-Fi or cellular."}
                         </p>
                       )}
-                      {state.urls.tunnel && <CopyField label="Tunnel (HTTPS)" value={state.urls.tunnel} icon={<FiGlobe />} />}
-                      {state.urls.lan && state.urls.lan !== expoUrl && <CopyField label="Same Wi-Fi (LAN)" value={state.urls.lan} icon={<FiWifi />} />}
+                      {state.urls.tunnel && <CopyField label="Tunnel (HTTPS)" value={state.urls.tunnel} icon={<ConnectIcon name="globe" />} />}
+                      {state.urls.lan && state.urls.lan !== expoUrl && <CopyField label="Same Wi-Fi (LAN)" value={state.urls.lan} icon={<ConnectIcon name="wifi" />} />}
                     </>
                   ) : (
                     status !== "starting" && (
@@ -646,7 +623,7 @@ export default function ExpoConsole() {
                           Expo Go&apos;s <em>Recently opened</em> list keeps working.
                         </p>
                         <a className="ec-link" href={EXPO_GO_APP_STORE} target="_blank" rel="noreferrer">
-                          <FiDownload /> Get Expo Go on the App Store
+                          <ConnectIcon name="download" /> Get Expo Go on the App Store
                         </a>
                       </div>
                     )
@@ -659,7 +636,7 @@ export default function ExpoConsole() {
             <section className="ec-card">
               <div className="ec-card-head">
                 <h2>
-                  <FiSettings /> Connection settings
+                  <ConnectIcon name="cog" /> Connection settings
                 </h2>
                 {active && <span className="ec-muted-sm">Applied on restart</span>}
               </div>
@@ -671,8 +648,8 @@ export default function ExpoConsole() {
                   onChange={(value) => setOption("mode", value)}
                   disabled={Boolean(pending)}
                   options={[
-                    { value: "tunnel", label: "Tunnel · any network", icon: <FiGlobe /> },
-                    { value: "lan", label: "LAN · same Wi-Fi", icon: <FiWifi /> },
+                    { value: "tunnel", label: "Tunnel · any network", icon: <ConnectIcon name="globe" /> },
+                    { value: "lan", label: "LAN · same Wi-Fi", icon: <ConnectIcon name="wifi" /> },
                   ]}
                 />
               </div>
@@ -700,8 +677,8 @@ export default function ExpoConsole() {
                   onChange={(value) => setOption("bundleMode", value)}
                   disabled={Boolean(pending)}
                   options={[
-                    { value: "development", label: "Development", icon: <FiZap /> },
-                    { value: "production", label: "Production-like", icon: <FiCpu /> },
+                    { value: "development", label: "Development", icon: <ConnectIcon name="flash" /> },
+                    { value: "production", label: "Production-like", icon: <ConnectIcon name="chip" /> },
                   ]}
                 />
                 <span className="ec-field-note">
@@ -742,7 +719,7 @@ export default function ExpoConsole() {
             <section className="ec-card">
               <div className="ec-card-head">
                 <h2>
-                  <FiActivity /> {isTunnel ? "Tunnel health" : "Server health"}
+                  <ConnectIcon name="heart-pulse" /> {isTunnel ? "Tunnel health" : "Server health"}
                 </h2>
                 {running && <Pill tone={health.tone} pulse={state.health.status === "healthy"}>{health.label}</Pill>}
               </div>
@@ -774,7 +751,7 @@ export default function ExpoConsole() {
             <section className="ec-card">
               <div className="ec-card-head">
                 <h2>
-                  <FiZap /> Load speed
+                  <ConnectIcon name="flash" /> Load speed
                 </h2>
                 <button
                   type="button"
@@ -782,7 +759,7 @@ export default function ExpoConsole() {
                   disabled={!running || state.prewarm.status === "running" || Boolean(pending)}
                   onClick={() => run("prewarm", actions.prewarm)}
                 >
-                  <FiRefreshCw className={state.prewarm.status === "running" ? "ec-spin" : ""} /> Pre-build
+                  <ConnectIcon name="sync" className={state.prewarm.status === "running" ? "ec-spin" : ""} /> Pre-build
                 </button>
               </div>
 
@@ -820,7 +797,7 @@ export default function ExpoConsole() {
             <section className="ec-card">
               <div className="ec-card-head">
                 <h2>
-                  <FiSmartphone /> Connected apps
+                  <ConnectIcon name="mobile" /> Connected apps
                 </h2>
                 <span className="ec-count">{state.devices.length}</span>
               </div>
@@ -828,7 +805,7 @@ export default function ExpoConsole() {
                 <ul className="ec-devices">
                   {state.devices.map((device) => (
                     <li key={device.id}>
-                      <FiSmartphone />
+                      <ConnectIcon name="mobile" />
                       <div>
                         <strong>{device.name}</strong>
                         {device.app && <span>{device.app}</span>}
@@ -846,7 +823,7 @@ export default function ExpoConsole() {
                   disabled={!state.devices.length || Boolean(pending)}
                   onClick={() => run("reload", actions.reloadApps, "Reload sent")}
                 >
-                  <FiRotateCw /> Reload app
+                  <ConnectIcon name="redo" /> Reload app
                 </button>
                 <button
                   type="button"
@@ -854,7 +831,7 @@ export default function ExpoConsole() {
                   disabled={!state.devices.length || Boolean(pending)}
                   onClick={() => run("dev-menu", actions.openDevMenu)}
                 >
-                  <FiMenu /> Dev menu
+                  <ConnectIcon name="bars" /> Dev menu
                 </button>
               </div>
             </section>
@@ -883,7 +860,7 @@ function TopBar({ connection, mode, onBack, onForgetKey }) {
   return (
     <header className="ec-topbar">
       <button type="button" className="ec-icon-btn" onClick={onBack} aria-label="Go back">
-        <FiArrowLeft />
+        <ConnectIcon name="arrow-left" />
       </button>
       <div className="ec-title">
         <h1>Expo Go Tunnel</h1>
@@ -891,7 +868,7 @@ function TopBar({ connection, mode, onBack, onForgetKey }) {
       </div>
       {onForgetKey && connection === "online" && (
         <button type="button" className="ec-icon-btn" onClick={onForgetKey} aria-label="Remove saved access key" title="Remove the saved access key from your account">
-          <FiLock />
+          <ConnectIcon name="lock" />
         </button>
       )}
       <Pill tone={tone} pulse={connection === "online"}>

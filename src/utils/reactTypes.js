@@ -4,6 +4,11 @@ import Rhaha from "../assets/images/reacts/reactHaha.svg";
 import Rwow from "../assets/images/reacts/reactWow.svg";
 import Rsad from "../assets/images/reacts/reactSad.svg";
 import Rangry from "../assets/images/reacts/reactAngry.svg";
+import Cadore from "../assets/images/reacts/chatAdore.svg";
+import CinLove from "../assets/images/reacts/chatInLove.svg";
+import Ckissing from "../assets/images/reacts/chatKissing.svg";
+import Cfire from "../assets/images/reacts/chatFire.svg";
+import Clips from "../assets/images/reacts/chatLips.svg";
 
 export const REACT_TYPES = ["like", "love", "haha", "wow", "sad", "angry"];
 
@@ -18,10 +23,39 @@ export const REACT_META = {
 
 export const REACT_LIST = REACT_TYPES.map((key) => REACT_META[key]);
 
+// Offered on chat messages only, next to the six reactions above.
+const CHAT_REACT_ICONS = {
+  adore: Cadore,
+  inlove: CinLove,
+  kissing: Ckissing,
+  fire: Cfire,
+  lips: Clips,
+};
+
 export const getReactIcon = (type) =>
-  REACT_META[type]?.icon || REACT_META.like.icon;
+  REACT_META[type]?.icon || CHAT_REACT_ICONS[type] || REACT_META.like.icon;
 
 export const getReactLabel = (type) => REACT_META[type]?.label || "Like";
+
+// Chat reactions are saved as emoji. Those Connect has a drawing for show it,
+// any other emoji stays as it is. (Same list in the app's ReactIcons.tsx.)
+const EMOJI_REACTS = {
+  "👍": "like",
+  "❤": "love",
+  "😂": "haha",
+  "😆": "haha",
+  "😮": "wow",
+  "😲": "wow",
+  "😢": "sad",
+  "😡": "angry",
+  "😠": "angry",
+  "🥰": "adore",
+  "😍": "inlove",
+  "😘": "kissing",
+  "🔥": "fire",
+  "💋": "lips",
+};
+export const reactOfEmoji = (emoji) => EMOJI_REACTS[String(emoji).replace(/\uFE0F/g, "")] || null;
 
 export const isReactType = (type) => REACT_TYPES.includes(type);
 

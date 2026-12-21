@@ -306,7 +306,7 @@ const PermissionsSetting = () => {
                         const systemBlocked = problem?.reason === 'system-blocked';
                         const canAsk = state === 'prompt' || state === 'unknown';
                         return (
-                            <li key={p.id} className="perm-item">
+                            <li key={p.id} id={`perm-${p.id}`} className="perm-item">
                                 <div className="perm-row">
                                     <span className="perm-icon" aria-hidden="true"><i className={`fas ${p.icon}`}></i></span>
                                     <div className="perm-text">

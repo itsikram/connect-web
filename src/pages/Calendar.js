@@ -255,15 +255,15 @@ const Calendar = () => {
 
     const dayCellTodayStyle = {
         ...dayCellStyle,
-        background: 'linear-gradient(135deg, #EF4444, #F97316)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         borderColor: 'transparent',
         fontWeight: 700
     };
 
     const dayCellSelectedStyle = {
         ...dayCellStyle,
-        background: 'rgba(239,68,68,0.3)',
-        borderColor: 'rgba(239,68,68,0.5)'
+        background: 'rgba(18,200,234,0.25)',
+        borderColor: 'rgba(18,200,234,0.5)'
     };
 
     const dayNumberStyle = {
@@ -275,7 +275,7 @@ const Calendar = () => {
         width: 'clamp(4px, 1vw, 6px)',
         height: 'clamp(4px, 1vw, 6px)',
         borderRadius: '50%',
-        background: '#EF4444'
+        background: '#12C8EA'
     };
 
     const eventsPanelStyle = {
@@ -306,7 +306,7 @@ const Calendar = () => {
 
     const buttonStyle = {
         padding: 'clamp(8px, 2vw, 10px) clamp(16px, 4vw, 20px)',
-        background: 'linear-gradient(135deg, #EF4444, #F97316)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         border: 'none',
         borderRadius: '8px',
         color: '#ffffff',

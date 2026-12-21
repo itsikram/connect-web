@@ -176,7 +176,7 @@ const Flashcards = () => {
 
     const buttonStyle = {
         padding: 'clamp(8px, 2vw, 10px) clamp(16px, 4vw, 20px)',
-        background: 'linear-gradient(135deg, #3B82F6, #06B6D4)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         border: 'none',
         borderRadius: '8px',
         color: '#ffffff',
@@ -224,8 +224,8 @@ const Flashcards = () => {
 
     const deckItemActiveStyle = {
         ...deckItemStyle,
-        background: 'rgba(59,130,246,0.2)',
-        borderColor: 'rgba(59,130,246,0.4)'
+        background: 'rgba(18,200,234,0.2)',
+        borderColor: 'rgba(18,200,234,0.4)'
     };
 
     const deckNameStyle = {
@@ -295,7 +295,7 @@ const Flashcards = () => {
     const cardBackStyle = {
         ...cardFaceStyle,
         transform: 'rotateY(180deg)',
-        background: 'linear-gradient(135deg, #3B82F6, #06B6D4)'
+        background: 'linear-gradient(135deg, #0790B0, #075F78)'
     };
 
     const cardTextStyle = {
@@ -325,7 +325,7 @@ const Flashcards = () => {
 
     const flipButtonStyle = {
         padding: 'clamp(8px, 2vw, 12px) clamp(20px, 5vw, 32px)',
-        background: 'linear-gradient(135deg, #3B82F6, #06B6D4)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         border: 'none',
         borderRadius: '8px',
         color: '#ffffff',
@@ -347,7 +347,7 @@ const Flashcards = () => {
 
     const formButtonStyle = {
         padding: 'clamp(8px, 2vw, 10px) clamp(16px, 4vw, 20px)',
-        background: 'linear-gradient(135deg, #3B82F6, #06B6D4)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         border: 'none',
         borderRadius: '8px',
         color: '#ffffff',
@@ -362,6 +362,7 @@ const Flashcards = () => {
     };
 
     const emptyIconStyle = {
+        color: '#12C8EA',
         fontSize: 'clamp(40px, 8vw, 64px)',
         marginBottom: '16px'
     };
@@ -438,7 +439,7 @@ const Flashcards = () => {
                 <div style={mainContentStyle}>
                     {!selectedDeck ? (
                         <div style={emptyStateStyle}>
-                            <div style={emptyIconStyle}>🧠</div>
+                            <div style={emptyIconStyle}><i className="fas fa-brain" aria-hidden="true"></i></div>
                             <h2 style={{ margin: '0 0 8px 0', fontSize: '24px' }}>No deck selected</h2>
                             <p style={{ margin: 0 }}>Select a deck from the sidebar or create a new one</p>
                         </div>
@@ -474,7 +475,7 @@ const Flashcards = () => {
                                 </div>
                             ) : (
                                 <>
-                                    <div style={emptyIconStyle}>📝</div>
+                                    <div style={emptyIconStyle}><i className="fas fa-clone" aria-hidden="true"></i></div>
                                     <h2 style={{ margin: '0 0 8px 0', fontSize: '24px' }}>No cards yet</h2>
                                     <p style={{ margin: '0 0 24px 0' }}>Add your first card to get started!</p>
                                     <button onClick={() => setShowCardForm(true)} style={buttonStyle}>

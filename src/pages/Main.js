@@ -124,6 +124,8 @@ import MobileBottomNav from "../partials/MobileBottomNav/MobileBottomNav";
 import OfflineBanner from "../components/OfflineBanner/OfflineBanner";
 import useOnlineStatus from "../hooks/useOnlineStatus";
 import { startPresence } from "../utils/presence";
+import ContactCacheManager from "../utils/contactCacheManager";
+import { applyRelationshipToContacts } from "../utils/requestContacts";
 // Saved media must open with no connection, so keep these pages in the main
 // bundle instead of lazy chunks that might be missing from the offline cache.
 import SavedVideos from "./SavedVideos.js";
@@ -1682,6 +1684,19 @@ const Main = () => {
     if (!profileId || !isAuthenticated) return;
 
     const handleRelationshipUpdate = (event) => {
+      // The message list's stored copies, for when it is opened next.
+      invalidateCachedResource(`chatList:${profileId}`);
+      const stored = ContactCacheManager.getCachedContacts(profileId);
+      const contacts = applyRelationshipToContacts(stored || [], event, profileId);
+      if (stored && contacts !== stored) {
+        ContactCacheManager.setCachedContacts(profileId, contacts);
+        try {
+          localStorage.setItem(`contactsData_${profileId}`, JSON.stringify(contacts));
+        } catch (_e) {
+          /* storage full: the list loads from the server anyway */
+        }
+      }
+
       if (event?.status !== "connects" && event?.status !== "none") return;
       if (
         String(event?.actorId) !== String(profileId) &&

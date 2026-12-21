@@ -566,6 +566,17 @@ html[data-theme="light"] .site-header {
   border-radius: 10px;
 }
 
+/* A setting, feature or screen: the same two-tone tile as on the Menu page. */
+.sh-result-thumb.is-app-thumb {
+  border-radius: 13px;
+  background: linear-gradient(145deg, var(--thumb-a), var(--thumb-b));
+}
+
+.sh-result-thumb.is-app-thumb .sh-result-fallback {
+  color: #fff;
+  font-size: 17px;
+}
+
 .sh-result-play,
 .sh-result-fallback {
   position: absolute;

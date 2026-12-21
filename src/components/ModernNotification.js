@@ -65,7 +65,7 @@ const ModernNotification = ({
           <div className="notification-message">{message}</div>
         </div>
         <button className="notification-close" onClick={handleClose}>
-          ×
+          <i className="fas fa-times" aria-hidden="true" />
         </button>
       </div>
       <div className="notification-progress">

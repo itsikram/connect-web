@@ -284,11 +284,13 @@ export const fetchChatListCached = async (
     ttlMs,
     storageTtlMs,
     forceRefresh,
-    fetcher: async ({ forceRefresh: force } = {}) => {
-      const response = await api.get(
-        "/message/chatList",
-        readConfig(force, { params: { profileId } }),
-      );
+    fetcher: async () => {
+      // `requests`: with the people of pending connect requests. Never from
+      // api.js's response cache, which knows nothing of what others do.
+      const response = await api.get("/message/chatList", {
+        params: { profileId, requests: 1 },
+        skipGetCache: true,
+      });
       const body = response.data;
       const contacts = Array.isArray(body)
         ? body

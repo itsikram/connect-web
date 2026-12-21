@@ -2,48 +2,51 @@
 
 import { MENU_APPS } from "../../constants/menuApps";
 
+// Only other companies' own apps (YouTube) keep a colour of their own.
+const BRAND_ACCENT = "var(--lg-accent-text, #12c8ea)";
+
 const PLATFORM_NAV_ITEMS = [
   {
     id: "camera",
     label: "Camera",
     to: "/camera",
     icon: "fa-camera",
-    accent: "var(--lg-accent-text, #12c8ea)",
+    accent: BRAND_ACCENT,
   },
   {
     id: "connects",
     label: "Find Connects",
     to: "/connects/",
     icon: "fa-user-plus",
-    accent: "var(--lg-accent-text, #12c8ea)",
+    accent: BRAND_ACCENT,
   },
   {
     id: "watch",
     label: "Watch",
     to: "/watch/",
     icon: "fa-tv",
-    accent: "#ef4444",
+    accent: BRAND_ACCENT,
   },
   {
     id: "saved-videos",
     label: "Saved Videos",
     to: "/downloads/",
     icon: "fa-film",
-    accent: "#8b5cf6",
+    accent: BRAND_ACCENT,
   },
   {
     id: "marketplace",
     label: "Marketplace",
     to: "/marketplace/",
     icon: "fa-store",
-    accent: "#10b981",
+    accent: BRAND_ACCENT,
   },
   {
     id: "wallet",
     label: "My Wallet",
     to: "/wallet",
     icon: "fa-coins",
-    accent: "#F59E0B",
+    accent: BRAND_ACCENT,
   },
 ];
 
@@ -53,7 +56,7 @@ const MENU_APP_ITEMS = MENU_APPS.filter((app) => app.key !== "camera").map(
     label: app.name,
     to: app.href,
     icon: app.faIcon,
-    accent: app.colorA,
+    accent: app.colorA || BRAND_ACCENT,
     flag: app.flag,
   }),
 );
@@ -63,35 +66,35 @@ const COMING_SOON_ITEMS = [
     id: "memories",
     label: "Memories",
     icon: "fa-clock",
-    accent: "#a855f7",
+    accent: BRAND_ACCENT,
     disabled: true,
   },
   {
     id: "favourites",
     label: "Favourites",
     icon: "fa-star",
-    accent: "#eab308",
+    accent: BRAND_ACCENT,
     disabled: true,
   },
   {
     id: "pages",
     label: "Pages",
     icon: "fa-flag",
-    accent: "#f97316",
+    accent: BRAND_ACCENT,
     disabled: true,
   },
   {
     id: "saved",
     label: "Saved",
     icon: "fa-bookmark",
-    accent: "#ec4899",
+    accent: BRAND_ACCENT,
     disabled: true,
   },
   {
     id: "orders",
     label: "Orders & Payments",
     icon: "fa-credit-card",
-    accent: "#6366f1",
+    accent: BRAND_ACCENT,
     disabled: true,
   },
 ];
@@ -104,7 +107,7 @@ export const SIDEBAR_MENU_ITEMS = [
     label: "All Apps",
     to: "/menu/",
     icon: "fa-th-large",
-    accent: "var(--lg-accent-text, #12c8ea)",
+    accent: BRAND_ACCENT,
   },
   ...COMING_SOON_ITEMS,
 ];

@@ -8,8 +8,15 @@ import React, {
   useRef,
 } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { shallowEqual, useSelector } from "react-redux";
 import api from "../../api/api";
 import UserPP from "../../components/UserPP";
+import { openAccountSwitcher } from "../../components/accounts/AccountSwitcher";
+import { buildAppSearchItems } from "../../constants/appSearchIndex";
+import useFeatureFlags, { filterByFeatureFlags } from "../../hooks/useFeatureFlags";
+import { useAuth } from "../../hooks/useAuth";
+import { matchesAppName, searchAppItems, suggestAppItems } from "../../utils/appSearch";
+import { openCreatePost } from "../../utils/openComposer";
 import useIsMobile from "../../utils/useIsMobile";
 import AppMenuModal from "./AppMenuModal";
 import BrandLogo from "./BrandLogo";
@@ -20,6 +27,8 @@ import { pageTitleFor } from "./pageTitles";
 const RECENT_SEARCH_KEY = "headerRecentSearches";
 const MAX_RECENT_SEARCHES = 8;
 const MAX_RESULTS_PER_SECTION = 5;
+// Fewer while only a letter or two is typed, so people stay in view.
+const MAX_APP_RESULTS_SHORT_QUERY = 3;
 const SEARCH_DEBOUNCE_MS = 280;
 const MIN_QUERY_LENGTH = 1;
 
@@ -146,6 +155,11 @@ const resultTypeMeta = {
   post: { icon: "fal fa-file-alt", label: "Post" },
 };
 
+const selectOwnProfile = (state) => ({
+  _id: state.profile?._id,
+  username: state.profile?.username,
+});
+
 let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
   let [searchedData, setSearchedData] = useState(emptySearchData);
   let [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -156,6 +170,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
   let [searchError, setSearchError] = useState("");
   let [activeResultIndex, setActiveResultIndex] = useState(-1);
   let [recentSearches, setRecentSearches] = useState(loadRecentSearches);
+  let [showAllApp, setShowAllApp] = useState(false);
   let location = useLocation();
   let isMobile = useIsMobile();
   let navigate = useNavigate();
@@ -372,15 +387,66 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
     () => buildFlatResults(searchedData),
     [searchedData],
   );
-  const showingRecents = isSearchOpen && !trimmedQuery && recentSearches.length > 0;
-  const keyboardItems = showingRecents ? recentSearches : liveResults;
+
+  // Connect's own settings, features and screens. They need no server, so
+  // they show at once and also without a connection.
+  const { user } = useAuth();
+  const ownProfile = useSelector(selectOwnProfile, shallowEqual);
+  const featureFlags = useFeatureFlags();
+  const appItems = useMemo(() => {
+    const profile = ownProfile._id ? ownProfile : user?.profile;
+    return filterByFeatureFlags(
+      buildAppSearchItems((page) => getProfilePath(profile, page)),
+      featureFlags,
+    );
+  }, [featureFlags, ownProfile, user?.profile]);
+  const appMatches = useMemo(
+    () => (trimmedQuery ? searchAppItems(appItems, trimmedQuery) : []),
+    [appItems, trimmedQuery],
+  );
+  useEffect(() => setShowAllApp(false), [trimmedQuery]);
+  const appLimit =
+    trimmedQuery.length < 3 ? MAX_APP_RESULTS_SHORT_QUERY : MAX_RESULTS_PER_SECTION;
+  const nothingFound =
+    Boolean(trimmedQuery) && !isSearching && !appMatches.length && !liveResults.length;
+  const suggestions = useMemo(
+    () =>
+      nothingFound
+        ? suggestAppItems(appItems, trimmedQuery).slice(0, MAX_APP_RESULTS_SHORT_QUERY)
+        : [],
+    [appItems, nothingFound, trimmedQuery],
+  );
+  const appResults = nothingFound
+    ? suggestions
+    : showAllApp
+      ? appMatches
+      : appMatches.slice(0, appLimit);
+
+  // A recent setting or screen is looked up again: it may have moved, or
+  // been switched off since.
+  const recentItems = useMemo(() => {
+    const byId = new Map(appItems.map((item) => [item.id, item]));
+    return recentSearches
+      .map((entry) => (entry?.type === "app" ? byId.get(entry.id) : entry))
+      .filter(Boolean);
+  }, [appItems, recentSearches]);
+  const showingRecents = isSearchOpen && !trimmedQuery && recentItems.length > 0;
+  const keyboardItems = showingRecents ? recentItems : [...appResults, ...liveResults];
+  // What Enter opens when nothing is picked. Somebody typing a person's name
+  // must not land in a setting that only has a related word, nor in a guess.
+  const appNamed = appMatches.length > 0 && matchesAppName(appMatches[0], trimmedQuery);
+  const enterItem =
+    showingRecents || appNamed
+      ? keyboardItems[0]
+      : liveResults[0] || (isSearching ? undefined : appMatches[0]);
 
   const saveRecentSearch = useCallback((item) => {
-    if (!item?.url) return;
+    if (item?.private || (!item?.url && item?.type !== "app")) return;
+    const saved = item.type === "app" ? { id: item.id, type: "app", label: item.label } : item;
     setRecentSearches((prev) => {
       const next = [
-        item,
-        ...prev.filter((entry) => entry.id !== item.id && entry.url !== item.url),
+        saved,
+        ...prev.filter((entry) => entry.id !== saved.id && (!saved.url || entry.url !== saved.url)),
       ].slice(0, MAX_RECENT_SEARCHES);
       persistRecentSearches(next);
       return next;
@@ -403,16 +469,51 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
     persistRecentSearches([]);
   }, []);
 
+  // The features in constants/appSearchIndex.js that are not a page.
+  const runAppAction = useCallback(
+    (action) => {
+      switch (action) {
+        case "create-post":
+          openCreatePost({ navigate });
+          break;
+        case "create-story":
+          navigate(getProfilePath(ownProfile._id ? ownProfile : user?.profile), {
+            state: { createStory: true },
+          });
+          break;
+        case "notifications":
+          window.dispatchEvent(new Event("openNotificationMenu"));
+          break;
+        case "ai-agent":
+          onAIAgentOpen?.();
+          break;
+        case "ai-voice":
+          if (onAIAgentVoice) onAIAgentVoice();
+          else onAIAgentOpen?.();
+          break;
+        case "switch-account":
+          openAccountSwitcher();
+          break;
+        case "logout":
+          window.dispatchEvent(new Event("askLogout"));
+          break;
+        default:
+      }
+    },
+    [navigate, onAIAgentOpen, onAIAgentVoice, ownProfile, user?.profile],
+  );
+
   const goToSearchItem = useCallback(
     (item) => {
-      if (!item?.url) return;
+      if (!item?.url && !item?.action) return;
       saveRecentSearch(item);
       setSearchQuery("");
       setSearchedData(emptySearchData);
       closeSearch();
-      navigate(item.url);
+      if (item.action) runAppAction(item.action);
+      else navigate(item.url);
     },
-    [closeSearch, navigate, saveRecentSearch],
+    [closeSearch, navigate, runAppAction, saveRecentSearch],
   );
 
   useEffect(() => {
@@ -561,12 +662,12 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
       const item =
         activeResultIndex >= 0
           ? keyboardItems[activeResultIndex]
-          : keyboardItems[0];
+          : enterItem;
       if (item) goToSearchItem(item);
     }
   };
 
-  const hasAnyLiveResults = liveResults.length > 0;
+  const hasAnyResults = liveResults.length > 0 || appMatches.length > 0;
   const showResultsPanel =
     isSearchOpen &&
     (showingRecents ||
@@ -575,12 +676,16 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
       Boolean(searchError));
 
   const renderResultItem = (item, index, { isRecent = false } = {}) => {
-    const meta = resultTypeMeta[item.type] || resultTypeMeta.user;
+    const meta =
+      item.type === "app"
+        ? { icon: item.icon, label: item.kind }
+        : resultTypeMeta[item.type] || resultTypeMeta.user;
     const isActive = index === activeResultIndex;
     const mediaUrl = item.mediaUrl;
     const thumbClass = [
       "sh-result-thumb",
       mediaUrl && "is-media-thumb",
+      item.type === "app" && "is-app-thumb",
       item.type === "video" && mediaUrl && "is-video-thumb",
       item.type === "post" && mediaUrl && "is-post-thumb",
     ]
@@ -602,7 +707,14 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
         onClick={() => goToSearchItem(item)}
       >
         <div className="sh-result-row">
-          <div className={thumbClass}>
+          <div
+            className={thumbClass}
+            style={
+              item.type === "app"
+                ? { "--thumb-a": item.colors[0], "--thumb-b": item.colors[1] }
+                : undefined
+            }
+          >
             {mediaUrl ? (
               <>
                 <img src={sizedImage(mediaUrl, 96)} alt="" />
@@ -625,7 +737,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               <HighlightMatch text={item.label} query={trimmedQuery} />
             </div>
             <div className="sh-result-sub">
-              <i className={meta.icon} aria-hidden="true" />
+              {item.type !== "app" && <i className={meta.icon} aria-hidden="true" />}
               <span>
                 {isRecent ? `Recent · ${meta.label}` : item.sublabel}
               </span>
@@ -747,8 +859,8 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
             className="sh-search-icon"
             onClick={handleSearchIconClick}
             aria-label={isMobile && !isSearchOpen ? "Open search" : "Search"}
-            data-speak="Search. Find people and videos."
-            data-speak-bn="খুঁজুন। মানুষ আর ভিডিও খুঁজুন।"
+            data-speak="Search. Find people, videos and settings."
+            data-speak-bn="খুঁজুন। মানুষ, ভিডিও আর সেটিংস খুঁজুন।"
           >
             {isSearching ? (
               <i className="fal fa-circle-notch fa-spin" aria-hidden="true" />
@@ -767,8 +879,8 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               type="search"
               inputMode="search"
               enterKeyHint="search"
-              placeholder={isMobile ? "Search people, posts, videos" : "Search"}
-              aria-label="Search people, posts and videos"
+              placeholder={isMobile ? "Search people, posts, settings" : "Search"}
+              aria-label="Search people, posts, videos, features and settings"
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="none"
@@ -821,7 +933,7 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
                     </button>
                   </div>
                   <ul className="sh-results-list">
-                    {recentSearches.map((item, index) =>
+                    {recentItems.map((item, index) =>
                       renderResultItem(item, index, { isRecent: true }),
                     )}
                   </ul>
@@ -831,11 +943,34 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               {!trimmedQuery && !showingRecents && (
                 <div className="sh-results-note">
                   <i className="fal fa-search" aria-hidden="true" />
-                  <p>Search for people, posts, or videos</p>
+                  <p>Search for people, posts, videos or settings</p>
                 </div>
               )}
 
-              {Boolean(trimmedQuery) && isSearching && !hasAnyLiveResults && (
+              {Boolean(trimmedQuery) && appResults.length > 0 && !nothingFound && (
+                <div className="sh-results-section">
+                  <div className="sh-results-head">
+                    <h3 className="sh-results-title">
+                      <i className="fal fa-cog" aria-hidden="true" />
+                      Features and settings
+                    </h3>
+                    {appMatches.length > appResults.length && (
+                      <button
+                        type="button"
+                        className="sh-results-clear"
+                        onClick={() => setShowAllApp(true)}
+                      >
+                        Show all {appMatches.length}
+                      </button>
+                    )}
+                  </div>
+                  <ul className="sh-results-list">
+                    {appResults.map((item, index) => renderResultItem(item, index))}
+                  </ul>
+                </div>
+              )}
+
+              {Boolean(trimmedQuery) && isSearching && !hasAnyResults && (
                 <div className="sh-results-note">
                   <i className="fal fa-circle-notch fa-spin" aria-hidden="true" />
                   <p>Searching…</p>
@@ -852,15 +987,24 @@ let HeaderLeft = ({ onAIAgentOpen, onAIAgentVoice }) => {
               {Boolean(trimmedQuery) &&
                 !isSearching &&
                 !searchError &&
-                !hasAnyLiveResults && (
+                !hasAnyResults && (
                   <div className="sh-results-note">
                     <i className="fal fa-search" aria-hidden="true" />
                     <p>
                       No results for <strong>{trimmedQuery}</strong>
                     </p>
-                    <span>Try a different name or keyword</span>
+                    {!suggestions.length && <span>Try a different name or keyword</span>}
                   </div>
                 )}
+
+              {suggestions.length > 0 && (
+                <div className="sh-results-section">
+                  <h3 className="sh-results-title">Did you mean</h3>
+                  <ul className="sh-results-list">
+                    {suggestions.map((item, index) => renderResultItem(item, index))}
+                  </ul>
+                </div>
+              )}
 
               {Boolean(trimmedQuery) &&
                 searchedData.users &&

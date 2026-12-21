@@ -195,7 +195,7 @@ const Notes = () => {
 
     const createButtonStyle = {
         padding: 'clamp(8px, 2vw, 10px) clamp(16px, 4vw, 20px)',
-        background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         border: 'none',
         borderRadius: '8px',
         color: '#ffffff',
@@ -342,6 +342,7 @@ const Notes = () => {
     };
 
     const emptyIconStyle = {
+        color: '#12C8EA',
         fontSize: 'clamp(40px, 8vw, 64px)',
         marginBottom: '16px',
         opacity: 0.5
@@ -460,7 +461,7 @@ const Notes = () => {
                         </>
                     ) : (
                         <div style={emptyStateStyle}>
-                            <div style={emptyIconStyle}>📝</div>
+                            <div style={emptyIconStyle}><i className="fas fa-sticky-note" aria-hidden="true"></i></div>
                             <h2 style={{ margin: '0 0 8px 0', fontSize: '24px' }}>No note selected</h2>
                             <p style={{ opacity: 0.7, margin: 0 }}>Select a note from the sidebar or create a new one</p>
                         </div>

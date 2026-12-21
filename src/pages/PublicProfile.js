@@ -4,6 +4,7 @@ import { getServerAddress } from '../utils/offlineUtils';
 import config from '../config/config.json';
 import BrandLogo from '../partials/header/BrandLogo';
 import '../components/LandingPage.css';
+import ConnectIcon from '../components/icons/ConnectIcon';
 
 // Logged-out / search-engine view of /:username. Shows only the fields the
 // API's /profile/public/:username returns (name, bio, photos), and only for
@@ -177,7 +178,7 @@ const PublicProfile = () => {
               />
               <h1>
                 {p.name}
-                {p.isVerified ? <span className="public-profile-badge" title="Verified"> ✓</span> : null}
+                {p.isVerified ? <span className="public-profile-badge" title="Verified"> <ConnectIcon name="verified" style={{ verticalAlign: "-0.15em" }} /></span> : null}
               </h1>
               <p className="public-profile-username">@{p.username}</p>
               {p.bio ? <p className="public-profile-bio">{p.bio}</p> : null}

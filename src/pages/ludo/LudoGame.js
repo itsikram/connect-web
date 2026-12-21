@@ -794,7 +794,7 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
                       aria-label={game.isHost ? "Delete game" : "Leave game"}
                       title={game.isHost ? "Delete game" : "Leave game"}
                     >
-                      ✕
+                      <i className="fas fa-times" aria-hidden="true" />
                     </button>
                   </div>
                 );
@@ -1370,7 +1370,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
               }}
               aria-label="Close and roll a random value"
             >
-              ×
+              <i className="fas fa-times" aria-hidden="true" />
             </button>
             <h2 id="ludo-dice-picker-title" className="ludo-modal__title">
               Choose Dice Value

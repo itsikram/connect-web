@@ -52,7 +52,7 @@ const LudoInviteToast = ({
         }}
         aria-label="Close"
       >
-        ×
+        <i className="fas fa-times" aria-hidden="true" />
       </button>
       
       <div className="ludo-invite-toast__content">
