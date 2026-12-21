@@ -8,7 +8,7 @@ import ConnectCacheManager, {
 } from "../../utils/connectCacheManager";
 
 
-let ConnectsSuggest = () => {
+let ConnectsSuggest = ({ className = "mb-5" }) => {
     let myProfile = useSelector(state => state.profile)
     const myProfileId = myProfile?._id;
 
@@ -80,7 +80,7 @@ let ConnectsSuggest = () => {
 
     return (
         <Fragment>
-            <div id="connects-container" className="mb-5">
+            <div id="connects-container" className={className}>
                 <div className="heading">
                     <h4 className="heading-title">People You May Know</h4>
                 </div>
