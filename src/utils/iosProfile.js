@@ -26,6 +26,13 @@ export const getIosProfileUrls = () => {
   return [`${window.location.origin}/connect.mobileconfig`, `${server}/api/connect/ios-profile`];
 };
 
+/**
+ * True when the iPhone link from the admin panel is this profile, not an app
+ * file. It must then go through openIosProfile: a plain link has no check, no
+ * second try and opens in a new tab.
+ */
+export const isIosProfileUrl = (url) => /\.mobileconfig$|\/ios-profile$/i.test(String(url || "").split(/[?#]/)[0]);
+
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 /** True when the whole profile arrives from this address, not an error page. */
