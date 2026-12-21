@@ -37,6 +37,8 @@ import {
 import { seenMessage } from "../../services/actions/messageActions";
 import { showErrorToast, showSuccessToast } from "../../utils/toastUtils";
 import MessageStatusIcon from "./MessageStatusIcon";
+import RequestActions from "./RequestActions";
+import { applyRelationshipToContacts, contactTime, requestText } from "../../utils/requestContacts";
 import { getUserFromStorage } from "../../utils/storageUtils";
 // const isProfileActive = (id) => {
 //     return true
@@ -171,17 +173,25 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
   usePresenceVersion();
   const [loading, setLoading] = useState(() => cachedContacts.length === 0);
 
-  // HTTP-based contacts fetching (now includes online status)
+  // HTTP-based contacts fetching (now includes online status). The stored copy
+  // is only painted while this loads: a list from another moment may miss
+  // someone who just asked to connect. `force` skips even a request that is
+  // under way, because it began before whatever changed.
+  const latestFetchRef = useRef(0);
   const fetchContacts = useCallback(
-    async (showLoading = true) => {
+    async (showLoading = true, force = false) => {
       if (!effectiveProfileId) return;
+      latestFetchRef.current += 1;
+      const thisFetch = latestFetchRef.current;
       try {
         if (showLoading) setLoading(true);
         const contactsData = await fetchChatListCached(effectiveProfileId, {
-          ttlMs: 30000,
-          storageTtlMs: 120000,
+          ttlMs: 2000,
+          storageTtlMs: 2000,
+          forceRefresh: force,
         });
         if (!Array.isArray(contactsData)) return;
+        if (thisFetch !== latestFetchRef.current) return; // a newer one is on its way
         setContacts((prev) => {
           const merged = mergeContactsPreferNewer(contactsData, prev);
           try {
@@ -260,6 +270,21 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
     return () => clearInterval(interval);
   }, [effectiveProfileId, cachedContacts.length, fetchContacts]);
 
+  // Back online or back on this tab: something may have been missed.
+  useEffect(() => {
+    if (!effectiveProfileId) return undefined;
+    const refresh = () => fetchContacts(false, true);
+    const onVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    socket.on("connect", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      socket.off("connect", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [effectiveProfileId, fetchContacts]);
+
   const writeContactCache = useCallback(
     (nextContacts) => {
       if (!effectiveProfileId || !Array.isArray(nextContacts)) return;
@@ -272,6 +297,35 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
       }
     },
     [effectiveProfileId],
+  );
+
+  // A connect request sent, received, answered or taken back: the row changes at
+  // once, then the list is loaded again from the server.
+  const applyRelationship = useCallback(
+    (event) => {
+      setContacts((prev) => {
+        const next = applyRelationshipToContacts(prev, event, myId);
+        if (next !== prev) writeContactCache(next);
+        return next;
+      });
+      fetchContacts(false, true);
+    },
+    [fetchContacts, myId, writeContactCache],
+  );
+  useEffect(() => {
+    if (!myId) return undefined;
+    socket.on("connectRelationshipUpdate", applyRelationship);
+    return () => socket.off("connectRelationshipUpdate", applyRelationship);
+  }, [applyRelationship, myId]);
+
+  const onRequestAnswered = useCallback(
+    (personId, accepted) =>
+      applyRelationship({
+        actorId: myId,
+        targetId: personId,
+        status: accepted === null ? "unknown" : accepted ? "connects" : "none",
+      }),
+    [applyRelationship, myId],
   );
 
   useEffect(() => {
@@ -591,25 +645,8 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
           lastMessage.includes(query)
         );
       })
-      // Sort by last message timestamp (most recent first)
-      .sort((a, b) => {
-        const aLastMessage = a.messages?.[0];
-        const bLastMessage = b.messages?.[0];
-
-        // If both have messages, sort by timestamp (most recent first)
-        if (aLastMessage?.timestamp && bLastMessage?.timestamp) {
-          const aTimestamp = new Date(aLastMessage.timestamp).getTime();
-          const bTimestamp = new Date(bLastMessage.timestamp).getTime();
-          return bTimestamp - aTimestamp;
-        }
-
-        // If only one has messages, prioritize it
-        if (aLastMessage?.timestamp) return -1;
-        if (bLastMessage?.timestamp) return 1;
-
-        // If neither has messages, maintain original order
-        return 0;
-      });
+      // Most recent first, by the last message or the connect request
+      .sort((a, b) => contactTime(b) - contactTime(a));
 
     return filtered;
   }, [contacts, searchQuery]);
@@ -809,6 +846,11 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
                                 {unreadCount}
                               </span>
                             )}
+                            {contactMessages.length === 0 && contactItem.request?.at && (
+                              <span className="message-time" title={moment(contactItem.request.at).format("LT, ll")}>
+                                {getShortTimeAgo(contactItem.request.at)}
+                              </span>
+                            )}
                             {contactMessages.length > 0 && (
                               <span
                                 className="message-time"
@@ -831,8 +873,11 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
                             {isOutgoing && contactMessages.length > 0 && (
                               <span className="you-prefix">You: </span>
                             )}
-                            {getLastMessagePreview(lastMessage)}
+                            {requestText(contactItem) || getLastMessagePreview(lastMessage)}
                           </span>
+                          {contactItem.request?.kind === "received" && (
+                            <RequestActions personId={contactPerson._id} name={authorFullName} onAnswered={onRequestAnswered} />
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1116,6 +1161,11 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
                                   {unreadCount}
                                 </span>
                               )}
+                              {contactMessages.length === 0 && contactItem.request?.at && (
+                                <span className="message-time" title={moment(contactItem.request.at).format("LT, ll")}>
+                                  {getShortTimeAgo(contactItem.request.at)}
+                                </span>
+                              )}
                               {contactMessages.length > 0 && (
                                 <span
                                   className="message-time"
@@ -1141,8 +1191,11 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
                               {isOutgoing && contactMessages.length > 0 && (
                                 <span className="you-prefix">You: </span>
                               )}
-                              {getLastMessagePreview(lastMessage)}
+                              {requestText(contactItem) || getLastMessagePreview(lastMessage)}
                             </span>
+                            {contactItem.request?.kind === "received" && (
+                              <RequestActions personId={contactPerson._id} name={authorFullName} onAnswered={onRequestAnswered} />
+                            )}
                           </div>
                         </div>
                       </div>

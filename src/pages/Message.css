@@ -6930,3 +6930,36 @@ button.msg-media-item[hidden] {
 .composer-image-add:hover {
     border-color: #0790b0;
 }
+
+/* Someone who sent me a connect request, in the message list */
+.request-actions {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.request-actions button {
+    min-height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.request-actions button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.request-accept {
+    background: #057a97;
+    color: #fff;
+}
+
+.request-delete {
+    background: rgba(127, 145, 152, 0.28);
+    color: var(--msg-text-primary, #e1eaee);
+}

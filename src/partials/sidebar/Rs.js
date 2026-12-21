@@ -78,6 +78,7 @@ let RightSidebar = () => {
         }
 
         return contactsData
+            .filter(contact => !contact?.request) // not a connect yet
             .map(contact => contact?.person)
             .filter(connect => connect?._id);
     }, [myProfile.connects, contactsData]);
