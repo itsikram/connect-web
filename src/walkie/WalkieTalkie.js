@@ -6,6 +6,8 @@ import { createWalkieEngine, WALKIE_EVENTS } from "./walkieEngine";
 import { WALKIE_OPEN_EVENT, linkLabel } from "./walkieOpen";
 import { setWalkieActive } from "./walkieSession";
 import { isCallBusy, onCallBusyChange, refuseIfCallBusy } from "../utils/callSession";
+import { isMicBusy } from "../utils/micSession";
+import { inviteAction, pageCanPlaySound, autoJoinDelayMs } from "./walkieAutoJoin";
 import "./WalkieTalkie.css";
 
 const avatarOf = (pic) => pic || config?.defaultProfile;
@@ -45,20 +47,35 @@ const WalkieTalkie = ({ myId }) => {
     setMinimized(false);
   }, []);
 
+  // auto: joined by itself on an invite from someone the person joined with
+  // before. It only listens, as a small pill; talking still needs a press.
   const start = useCallback(
-    ({ peerId, peerName, peerPic }) => {
+    ({ peerId, peerName, peerPic, auto = false }) => {
       if (!peerId || String(peerId) === String(myId)) return;
-      if (refuseIfCallBusy("Finish your call before using the walkie-talkie.")) return;
+      if (auto ? isCallBusy() : refuseIfCallBusy("Finish your call before using the walkie-talkie.")) return;
       if (sessionRef.current?.peerId === String(peerId)) {
+        if (auto) return;
         setMinimized(false);
+        engineRef.current?.adopt();
         engineRef.current?.unlockAudio();
         return;
       }
+      if (auto && sessionRef.current) return;
       if (engineRef.current) engineRef.current.leave();
       const engine = createWalkieEngine({
         send: (event, payload) => socket.emit(event, payload),
         onState: (next) => {
-          if (engineRef.current === engine) setState(next);
+          if (engineRef.current !== engine) return;
+          if (next.status === "idle" && next.ended) {
+            // It closed by itself: the other person left, or the server did
+            // not let this device join by itself.
+            engineRef.current = null;
+            setSession(null);
+            setState(null);
+            setMinimized(false);
+            return;
+          }
+          setState(next);
         },
         log: (...args) => console.debug("[walkie]", ...args),
       });
@@ -66,31 +83,68 @@ const WalkieTalkie = ({ myId }) => {
       // Opened by a click, so sound may start now.
       engine.unlockAudio();
       setSession({ peerId: String(peerId), peerName: peerName || "", peerPic: peerPic || "" });
-      setMinimized(false);
+      setMinimized(Boolean(auto));
       setInvites((prev) => prev.filter((i) => i.from !== String(peerId)));
-      engine.join(peerId);
+      engine.join(peerId, { auto: Boolean(auto) });
     },
     [myId],
   );
 
-  // Socket events -> engine; invites -> popup.
+  const startRef = useRef(start);
+  startRef.current = start;
+
+  // Socket events -> engine; invites -> join by itself, or the popup.
   useEffect(() => {
     const handlers = WALKIE_EVENTS.map((event) => {
       const fn = (payload) => engineRef.current?.handle(event, payload);
       socket.on(event, fn);
       return [event, fn];
     });
+    const decide = (invite) =>
+      inviteAction({
+        from: invite.from,
+        autoJoin: invite.autoJoin,
+        sessionPeerId: sessionRef.current?.peerId,
+        callBusy: isCallBusy(),
+        micBusy: isMicBusy(),
+        canPlaySound: pageCanPlaySound(),
+        locked: false,
+      });
+    const ask = (invite) => setInvites((prev) => [...prev.filter((i) => i.from !== invite.from), invite]);
+    const autoTimers = new Map(); // from -> timer of a join that waits a moment
     const onInvite = (invite) => {
       if (!invite?.from) return;
-      if (sessionRef.current?.peerId === String(invite.from)) return; // already talking with them
-      if (isCallBusy()) {
+      const action = decide(invite);
+      if (action === "ignore") return; // already talking with them
+      if (action === "decline") {
         // In a call: the friend sees "can't talk right now" instead of waiting.
         socket.emit("walkie:decline", { to: invite.from });
         return;
       }
-      setInvites((prev) => [...prev.filter((i) => i.from !== invite.from), invite]);
+      if (action === "ask") {
+        ask(invite);
+        return;
+      }
+      const from = String(invite.from);
+      if (autoTimers.has(from)) return;
+      autoTimers.set(
+        from,
+        setTimeout(() => {
+          autoTimers.delete(from);
+          // Things may have changed while waiting (a call, a recording).
+          const now = decide(invite);
+          if (now === "join") {
+            startRef.current({ peerId: from, peerName: invite.fromName, peerPic: invite.fromProfilePic, auto: true });
+          } else if (now === "ask") ask(invite);
+          else if (now === "decline") socket.emit("walkie:decline", { to: from });
+        }, autoJoinDelayMs()),
+      );
     };
     const onInviteCancel = ({ from } = {}) => {
+      // They left, or another device of mine joined: nothing to join here.
+      const timer = autoTimers.get(String(from));
+      if (timer) clearTimeout(timer);
+      autoTimers.delete(String(from));
       setInvites((prev) => prev.filter((i) => i.from !== String(from)));
     };
     const onConnect = () => engineRef.current?.rejoin();
@@ -98,6 +152,7 @@ const WalkieTalkie = ({ myId }) => {
     socket.on("walkie:invite-cancel", onInviteCancel);
     socket.on("connect", onConnect);
     return () => {
+      autoTimers.forEach((timer) => clearTimeout(timer));
       handlers.forEach(([event, fn]) => socket.off(event, fn));
       socket.off("walkie:invite", onInvite);
       socket.off("walkie:invite-cancel", onInviteCancel);
@@ -238,6 +293,8 @@ const WalkieTalkie = ({ myId }) => {
           className={`wt-pill${talking === "them" ? " wt-pill-live" : ""}`}
           onClick={() => {
             engineRef.current?.unlockAudio();
+            // Opened by the person: it now stays open like one they started.
+            engineRef.current?.adopt();
             setMinimized(false);
           }}
           aria-label={`Open walkie-talkie with ${name}`}
@@ -288,6 +345,26 @@ const WalkieTalkie = ({ myId }) => {
           <p className="wt-hint">
             {state?.error && status !== "error" ? state.error : "Hold the button (or Space) and talk. Let go to listen."}
           </p>
+          {typeof state?.autoJoin === "boolean" && (
+            <label className="wt-auto">
+              <span className="wt-auto-text">
+                <span className="wt-auto-title">Auto join</span>
+                <span className="wt-auto-help">
+                  {state.autoJoin
+                    ? `Joins by itself when ${name.split(" ")[0]} starts. You only talk when you hold the button.`
+                    : `You are asked each time ${name.split(" ")[0]} wants to talk.`}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="wt-switch"
+                checked={state.autoJoin}
+                onChange={(e) => engineRef.current?.setAutoJoin(e.target.checked)}
+                aria-label={`Auto join with ${name}`}
+              />
+            </label>
+          )}
         </section>
       )}
     </>,

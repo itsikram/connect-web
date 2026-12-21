@@ -28,6 +28,7 @@ import {
   refuseIfCallBusy,
 } from "../../utils/callSession";
 import { refuseIfWalkieActive } from "../../walkie/walkieSession";
+import { useMicBusy } from "../../utils/micSession";
 import useAutoGrowTextarea from "../../hooks/useAutoGrowTextarea";
 import { reportMediaFailure } from "../../utils/mediaPermissions";
 import "./SecureMessage.css";
@@ -248,6 +249,8 @@ const ChatFooter = ({
     onFinal: handleTranscriptFinal,
     onInterim: handleTranscriptInterim,
   });
+  // The walkie-talkie does not join by itself into a recording.
+  useMicBusy("chat-footer", isRecording || isTranscribing);
 
   useEffect(() => {
     const handleClickOutside = (event) => {

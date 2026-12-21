@@ -18,6 +18,7 @@ import {
   refuseIfCallBusy,
 } from "../../utils/callSession";
 import { refuseIfWalkieActive } from "../../walkie/walkieSession";
+import { useMicBusy } from "../../utils/micSession";
 import ComposerMicMenu from "./ComposerMicMenu";
 import useComposerLiveTranscribe from "../../hooks/useComposerLiveTranscribe";
 import { mergeTranscriptChunk } from "../../hooks/transcriptText";
@@ -208,6 +209,8 @@ const StickyChatFooter = ({
     onFinal: handleTranscriptFinal,
     onInterim: handleTranscriptInterim,
   });
+  // The walkie-talkie does not join by itself into a recording.
+  useMicBusy("sticky-chat-footer", isRecording || isTranscribing);
 
   useEffect(() => {
     const onDown = (event) => {
