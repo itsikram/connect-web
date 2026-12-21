@@ -1,9 +1,9 @@
-import React, { Fragment, useState } from 'react';
+import React, { Fragment, useEffect, useState } from 'react';
 import { showErrorToast } from '../../utils/toastUtils';
 import api from '../../api/api';
 import $ from 'jquery';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import CreateStoryModal from '../story/CreateStoryModal';
 import ReportModal from '../modal/ReportModal';
 import RelationshipPickerModal from '../RelationshipPickerModal';
@@ -11,6 +11,7 @@ import { getProfileSuccess } from '../../services/actions/profileActions';
 
 const ProfileButtons = (props) => {
     const navigate = useNavigate();
+    const location = useLocation();
     const myProfile = useSelector(state => state.profile);
     const dispatch = useDispatch();
     const profileData = props.profileData;
@@ -23,6 +24,15 @@ const ProfileButtons = (props) => {
     const [isRemovingConnect, setIsRemovingConnect] = useState(false);
     const [isReportOpen, setIsReportOpen] = useState(false);
     const [relationshipMode, setRelationshipMode] = useState(null);
+
+    // "Add to story" in the header search opens this page with the composer up.
+    // Asked once: coming back to the page or reloading it must not ask again.
+    const wantsStory = Boolean(isAuth && location.state?.createStory);
+    useEffect(() => {
+        if (!wantsStory) return;
+        setIsStoryModal(true);
+        navigate(location.pathname, { replace: true, state: null });
+    }, [wantsStory, location.pathname, navigate]);
     const [requestSent, setRequestSent] = useState(null);
     const [requestReceived, setRequestReceived] = useState(null);
     const containsProfileId = (list, id) =>

@@ -64,7 +64,7 @@ export default function StorageSetting() {
 
   return (
     <>
-      <SettingCard title="Google Drive">
+      <SettingCard id="driveCard" title="Google Drive">
         {storage?.connected ? (
           <>
             <SwitchRow

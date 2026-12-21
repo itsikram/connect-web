@@ -71,8 +71,9 @@ const SaveNote = ({ status }) => (
     </span>
 );
 
-export const SettingCard = ({ title, danger, children, className = '' }) => (
-    <section className={`set-card${danger ? ' danger' : ''} ${className}`.trim()}>
+// `id` is for links to the card (see useSettingTarget.js).
+export const SettingCard = ({ id, title, danger, children, className = '' }) => (
+    <section id={id} className={`set-card${danger ? ' danger' : ''} ${className}`.trim()}>
         {title ? <h3 className="set-card-title">{title}</h3> : null}
         {children}
     </section>

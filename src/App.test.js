@@ -7,6 +7,9 @@ import { MENU_APPS } from './constants/menuApps';
 
 // Menu only needs logout(); the real provider would load a session.
 jest.mock('./hooks/useAuth', () => ({ useAuth: () => ({ logout: () => {} }) }));
+// The feature flags and the account list ask the server.
+jest.mock('./api/api', () => ({ __esModule: true, default: { get: () => new Promise(() => {}) } }));
+jest.mock('./services/accountSessions', () => ({}));
 
 test('menu page links every app plus the wallet', () => {
   const store = configureStore({ reducer: () => ({ profile: null, message: [] }) });

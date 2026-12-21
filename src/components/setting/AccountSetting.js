@@ -441,7 +441,7 @@ const AccountSetting = () => {
         ) : null}
       </SettingCard>
 
-      <SettingCard title="This device">
+      <SettingCard id="deviceCard" title="This device">
         {appLockAvailable ? (
           <SwitchRow
             id="device-lock-toggle"

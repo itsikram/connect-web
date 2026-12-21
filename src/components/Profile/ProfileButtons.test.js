@@ -8,8 +8,10 @@ import ProfileButtons from './ProfileButtons';
 import api from '../../api/api';
 
 jest.mock('../../api/api', () => ({ __esModule: true, default: { get: jest.fn(), post: jest.fn() } }));
-jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn() }), { virtual: true });
-jest.mock('../story/CreateStoryModal', () => () => null);
+const mockNavigate = jest.fn();
+let mockLocation;
+jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate, useLocation: () => mockLocation }), { virtual: true });
+jest.mock('../story/CreateStoryModal', () => ({ isOpen }) => (isOpen ? <p className="story">story</p> : null));
 jest.mock('../modal/ReportModal', () => () => null);
 jest.mock('../RelationshipPickerModal', () => ({ open, onSubmit }) =>
     open ? <button className="pick" onClick={() => onSubmit(['Friend'])}>pick</button> : null);
@@ -19,7 +21,7 @@ jest.mock('../../services/actions/profileActions', () => ({ getProfileSuccess: (
 global.IS_REACT_ACT_ENVIRONMENT = true;
 let root;
 let box;
-const show = async (profileData) => {
+const show = async (profileData, isAuth = false) => {
     const store = createStore(
         (state, action) => (action.type === 'PROFILE' ? { profile: action.profile } : state),
         { profile: { _id: 'me', fullName: 'Me', connects: [] } },
@@ -28,7 +30,7 @@ const show = async (profileData) => {
         const [, refresh] = React.useState(0);
         React.useEffect(() => store.subscribe(() => refresh((n) => n + 1)), []);
         const isConnect = store.getState().profile.connects.includes(profileData._id);
-        return <ProfileButtons profileData={profileData} isAuth={false} isConnect={isConnect} />;
+        return <ProfileButtons profileData={profileData} isAuth={isAuth} isConnect={isConnect} />;
     };
     box = document.body.appendChild(document.createElement('div'));
     root = createRoot(box);
@@ -38,6 +40,8 @@ const show = async (profileData) => {
 const click = (selector) => act(async () => { box.querySelector(selector).click(); });
 
 beforeEach(() => {
+    mockNavigate.mockReset();
+    mockLocation = { pathname: '/ana/', state: null };
     api.get.mockReset().mockResolvedValue({ data: { connected: false, outgoing: false, incoming: false } });
     api.post.mockReset();
 });
@@ -73,4 +77,19 @@ test('after Disconnect, Add Connect is there to come back with', async () => {
     const add = box.querySelector('.add-connect');
     expect(add).not.toBeNull();
     expect(add.style.display).not.toBe('none');
+});
+
+test('the header search opens the story composer once, on your own page only', async () => {
+    mockLocation = { pathname: '/me/', state: { createStory: true } };
+    await show({ _id: 'me', user: {} }, true);
+    expect(box.querySelector('.story')).not.toBeNull();
+    // The wish is taken out of the history, so a reload does not repeat it.
+    expect(mockNavigate).toHaveBeenCalledWith('/me/', { replace: true, state: null });
+});
+
+test('no story composer on somebody else\'s page, or without the wish', async () => {
+    mockLocation = { pathname: '/ana/', state: { createStory: true } };
+    await show({ _id: 'ana', user: {} }, false);
+    expect(box.querySelector('.story')).toBeNull();
+    expect(mockNavigate).not.toHaveBeenCalled();
 });

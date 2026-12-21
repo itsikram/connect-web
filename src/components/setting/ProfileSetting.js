@@ -159,7 +159,7 @@ const ProfileSetting = () => {
         })}
       </SettingCard>
 
-      <SettingCard title="Education">
+      <SettingCard id="educationCard" title="Education">
         <ListEditor
           idBase="school"
           items={form.schools}
@@ -174,7 +174,7 @@ const ProfileSetting = () => {
         />
       </SettingCard>
 
-      <SettingCard title="Work">
+      <SettingCard id="workCard" title="Work">
         <ListEditor
           idBase="work"
           items={form.workPlaces}
