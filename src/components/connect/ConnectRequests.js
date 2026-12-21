@@ -8,7 +8,7 @@ import ConnectCacheManager, {
     CONNECT_CACHE_EVENT,
 } from "../../utils/connectCacheManager";
 
-let ConnectRequests = () => {
+let ConnectRequests = ({ onCountChange }) => {
     const location = useLocation();
     const isRequestsPage = location.pathname.includes("/connects/requests");
     const myProfileId = useSelector((state) => state.profile?._id);
@@ -76,6 +76,10 @@ let ConnectRequests = () => {
         window.addEventListener(CONNECT_CACHE_EVENT, onCacheUpdate);
         return () => window.removeEventListener(CONNECT_CACHE_EVENT, onCacheUpdate);
     }, [myProfileId]);
+
+    useEffect(() => {
+        onCountChange?.(reqData.length);
+    }, [onCountChange, reqData.length]);
 
     const showSkeleton = isLoading && reqData.length === 0;
 
