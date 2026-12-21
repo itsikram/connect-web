@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { getServerAddress } from "../utils/offlineUtils";
-import { openIosProfile } from "../utils/iosProfile";
+import { isIosProfileUrl, openIosProfile } from "../utils/iosProfile";
 import "./DownloadApp.css";
 
 const EXPO_GO_IOS = "https://apps.apple.com/app/expo-go/id982107779";
@@ -311,7 +311,7 @@ const DownloadApp = () => {
             href={links.apkUrl}
           />
 
-          {links.ipaUrl ? (
+          {links.ipaUrl && !isIosProfileUrl(links.ipaUrl) ? (
             <DownloadCard
               kind="ios"
               icon="fab fa-apple"
