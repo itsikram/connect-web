@@ -82,6 +82,19 @@ fs.writeFileSync(path.join(OUT, "download.html"), render("/download-app", "pages
       `<style>${minifyCss(css)}</style>`
   );
 }
+// The legal pages, also replaced by the full app. File name = route.
+for (const [route, file] of Object.entries({
+  "privacy-policy": "PrivacyPolicy",
+  "terms-of-service": "TermsOfService",
+  "delete-account": "DeleteAccount",
+  "child-safety": "ChildSafety",
+})) {
+  fs.writeFileSync(path.join(OUT, `${route}.html`), render(`/${route}`, `pages/legal/${file}.js`));
+}
+fs.writeFileSync(
+  path.join(OUT, "legal.css"),
+  minifyCss(fs.readFileSync(path.join(SRC, "pages", "legal", "Legal.css"), "utf8"))
+);
 fs.writeFileSync(
   path.join(OUT, "public.css"),
   minifyCss(
@@ -90,4 +103,4 @@ fs.writeFileSync(
       .join("\n")
   )
 );
-console.log("Pre-rendered /, /about and /download-app into build/prerender/");
+console.log("Pre-rendered /, /about, /download-app and the legal pages into build/prerender/");

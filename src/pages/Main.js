@@ -144,6 +144,8 @@ const Menu = lazy(() => import("./Menu"));
 const DownloadApp = lazy(() => import("./DownloadApp"));
 const PrivacyPolicy = lazy(() => import("./legal/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./legal/TermsOfService"));
+const DeleteAccount = lazy(() => import("./legal/DeleteAccount"));
+const ChildSafety = lazy(() => import("./legal/ChildSafety"));
 const YtDownload = lazy(() => import("./YtDownload.js"));
 const Message = lazy(() => import("./Message"));
 const Story = lazy(() => import("./Story"));
@@ -498,6 +500,18 @@ const Main = () => {
       title: "Terms of Service | Connect BD",
       description:
         "The terms and rules for using Connect BD, the social media app for messaging, video calls, sharing moments and communities.",
+    },
+    {
+      match: /^\/delete-account\/?$/,
+      title: "Delete your account | Connect BD",
+      description:
+        "How to delete your Connect BD account in the app or on the website, and what is deleted with it.",
+    },
+    {
+      match: /^\/child-safety\/?$/,
+      title: "Child safety standards | Connect BD",
+      description:
+        "Connect BD's standards against child sexual abuse and exploitation, how to report it, and what we do about it.",
     },
     // Keep in sync with PUBLIC_PAGES in server.js, which serves these per
     // route to crawlers and marks every other route noindex.
@@ -2698,6 +2712,8 @@ const Main = () => {
             <Route path="privacy-policy" element={<PrivacyPolicy />}></Route>
             <Route path="terms" element={<TermsOfService />}></Route>
             <Route path="terms-of-service" element={<TermsOfService />}></Route>
+            <Route path="delete-account" element={<DeleteAccount />}></Route>
+            <Route path="child-safety" element={<ChildSafety />}></Route>
             <Route path="downloads" element={<SavedVideos />}></Route>
             <Route path="downloads/:videoId" element={<SingleVideo />}></Route>
             <Route

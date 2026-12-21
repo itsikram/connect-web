@@ -7,7 +7,7 @@ const RESERVED = new Set(
     'forgot-password reset-password story post connects watch message ludo-game chess-game ' +
     'media-player video-player marketplace groups yt-download camera notes tasks timer flashcards calendar ' +
     'habits health rehab emotion-detector settings test-notifications privacy terms about portfolio api static ' +
-    'assets privacy-policy terms-of-service face images'
+    'assets privacy-policy terms-of-service delete-account child-safety face images'
   ).split(' ')
 );
 const USERNAME_RE = /^[A-Za-z0-9._-]{1,64}$/;

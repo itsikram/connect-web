@@ -15,6 +15,8 @@ const OTHER_PAGES = [
   { href: "/privacy-policy", name: "Privacy" },
   { href: "/terms", name: "Terms" },
   { href: "/terms-of-service", name: "Terms" },
+  { href: "/delete-account", name: "Delete account" },
+  { href: "/child-safety", name: "Child safety" },
 ];
 
 /**
