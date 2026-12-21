@@ -442,7 +442,7 @@ const Tasks = () => {
             {filteredTasks.length === 0 ? (
                 <div style={emptyStateStyle}>
                     <div style={emptyIconStyle}>
-                        <i className={filter === 'active' ? 'fas fa-clipboard-list' : 'fas fa-clipboard-check'} aria-hidden="true"></i>
+                        <i className={filter === 'active' ? 'fas fa-tasks' : 'fas fa-clipboard-check'} aria-hidden="true"></i>
                     </div>
                     <h2 style={{ margin: '0 0 8px 0', fontSize: '24px' }}>
                         {filter === 'completed' ? 'No completed tasks' : filter === 'active' ? 'No active tasks' : 'No tasks yet'}
@@ -478,7 +478,7 @@ const Tasks = () => {
                                     aria-label={`Mark "${task.text}" as ${task.completed ? 'active' : 'completed'}`}
                                 >
                                     {task.completed && (
-                                        <span style={{ color: '#ffffff', fontSize: '12px' }}>✓</span>
+                                        <span style={{ color: '#ffffff', fontSize: '12px' }}><i className="fas fa-check" aria-hidden="true" /></span>
                                     )}
                                 </button>
                                 <div style={{ flex: 1 }}>

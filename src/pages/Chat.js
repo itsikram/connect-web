@@ -36,6 +36,7 @@ import {
 import useConnectChatSettings from "../hooks/useConnectChatSettings";
 import { isRomanticMessage } from "../utils/chatThemes";
 import LoveEmojiRain from "../components/Message/LoveEmojiRain";
+import MoodRainbow from "../components/Message/MoodRainbow";
 import {
   emitChatMessage,
   idOf,
@@ -1556,6 +1557,7 @@ const Chat = () => {
           }}
         >
           {theme?.loveRain ? <LoveEmojiRain burstId={loveRainBurst} /> : null}
+          <MoodRainbow friendId={connectId} />
           <div
             className="chat-message-list"
             id="chatMessageList"

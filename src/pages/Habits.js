@@ -447,7 +447,7 @@ const Habits = () => {
                                     style={isTodayCompleted ? checkboxCheckedStyle : checkboxStyle}
                                 >
                                     {isTodayCompleted && (
-                                        <span style={{ color: '#ffffff', fontSize: '18px' }}>✓</span>
+                                        <span style={{ color: '#ffffff', fontSize: '18px' }}><i className="fas fa-check" aria-hidden="true" /></span>
                                     )}
                                 </div>
 

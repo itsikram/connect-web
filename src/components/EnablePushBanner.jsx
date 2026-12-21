@@ -67,7 +67,7 @@ const EnablePushBanner = ({ profileId, api }) => {
   return (
     <div className="enable-push-banner" role="dialog" aria-label="Enable notifications">
       <button type="button" className="enable-push-close" onClick={dismiss} aria-label="Dismiss">
-        ×
+        <i className="fas fa-times" aria-hidden="true" />
       </button>
       <div className="enable-push-copy">
         <strong>Stay updated</strong>

@@ -1,13 +1,13 @@
 import React, { memo } from "react";
-import { MdDone, MdDoneAll, MdVisibility, MdWifiOff } from "react-icons/md";
+import ConnectIcon from "../icons/ConnectIcon";
 import { MESSAGE_STATUS_LABELS } from "../../utils/messageStatus";
 import "./MessageStatusIcon.css";
 
 const ICONS = {
-  pending: MdWifiOff,
-  sent: MdDone,
-  delivered: MdDoneAll,
-  seen: MdVisibility,
+  pending: "wifi-off",
+  sent: "check",
+  delivered: "check-double",
+  seen: "eye",
 };
 
 /**
@@ -16,7 +16,6 @@ const ICONS = {
  * Sized and colored by CSS (`.message-status-icon.<status>`).
  */
 const MessageStatusIcon = ({ status, className = "", title }) => {
-  const Icon = ICONS[status] || MdDone;
   const label = title || MESSAGE_STATUS_LABELS[status] || "";
   return (
     <span
@@ -26,7 +25,7 @@ const MessageStatusIcon = ({ status, className = "", title }) => {
       role="img"
       data-status={status}
     >
-      <Icon aria-hidden="true" focusable="false" />
+      <ConnectIcon name={ICONS[status] || "check"} />
     </span>
   );
 };

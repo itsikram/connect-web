@@ -3200,7 +3200,7 @@
     line-height: 1;
 }
 
-.message-reaction-choice img {
+.message-reaction-choice .message-react-icon {
     display: block;
     width: 24px;
     height: 24px;
@@ -3216,7 +3216,7 @@
     opacity: 0.7;
 }
 
-.message-react-item img {
+.message-react-item .message-react-icon {
     display: block;
     width: 18px;
     height: 18px;

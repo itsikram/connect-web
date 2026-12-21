@@ -34,6 +34,7 @@ import useIsMobile from "../../utils/useIsMobile";
 import useConnectChatSettings from "../../hooks/useConnectChatSettings";
 import { isRomanticMessage } from "../../utils/chatThemes";
 import LoveEmojiRain from "./LoveEmojiRain";
+import MoodRainbow from "./MoodRainbow";
 import "./StickyChatBox.css";
 import "../../pages/Message.css";
 import "./UserInfoModal.css";
@@ -1496,6 +1497,7 @@ const StickyChatBox = ({
         }
       >
         {theme?.loveRain ? <LoveEmojiRain burstId={loveRainBurst} /> : null}
+        <MoodRainbow friendId={connectId} />
         <div
           className="sticky-chat-message-list"
           id="chatMessageList"
