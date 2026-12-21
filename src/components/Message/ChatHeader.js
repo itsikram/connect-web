@@ -42,6 +42,7 @@ import {
 import LocationMap from "../modal/LocationMap";
 import ReportModal from "../modal/ReportModal";
 import ChatSettingsModal from "./ChatSettingsModal";
+import SharedMediaPhone from "./SharedMediaPhone";
 import ConnectSoundSettings from "./ConnectSoundSettings";
 import "./UserInfoModal.css";
 import { getProfilePath } from "../../utils/profilePath";
@@ -2520,6 +2521,18 @@ const ChatHeader = ({
     setIsChatSettingsOpen(true);
   }, []);
 
+  // Phones have no room for the Shared Media sidebar: it opens as a screen of
+  // its own, kept in the history so the phone's back button closes it.
+  const openSharedMedia = useCallback(() => {
+    if (isChatLoadingRef.current) return;
+    setIsChatOptionMenu(false);
+    setIsCallDropdownOpen(false);
+    navigate(
+      { pathname: location.pathname, search: location.search },
+      { state: { ...location.state, sharedMedia: true } },
+    );
+  }, [navigate, location.pathname, location.search, location.state]);
+
   const handleOpenStickyChat = useCallback(() => {
     if (isChatLoadingRef.current) return;
     // Dispatch event to open sticky chat box
@@ -3078,6 +3091,18 @@ const ChatHeader = ({
                 </div>
               )}
             </div>
+            {isMobile && (
+              <button
+                type="button"
+                onClick={openSharedMedia}
+                className="shared-media-button action-button"
+                title="Shared media"
+                aria-label="Shared media"
+                disabled={isChatLoading}
+              >
+                <i className="fas fa-images" aria-hidden="true"></i>
+              </button>
+            )}
             <div
               style={{ position: "relative", overflow: "visible", zIndex: 2 }}
               ref={chatOptionRef}
@@ -3108,6 +3133,24 @@ const ChatHeader = ({
               {isChatOptionMenu && (
                 <div className="chat-option-menu">
                   <ul>
+                    {isMobile && (
+                      <li
+                        onClick={openSharedMedia}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            openSharedMedia();
+                          }
+                        }}
+                        tabIndex={0}
+                      >
+                        <i
+                          className="fas fa-images"
+                          style={{ marginRight: "8px" }}
+                        ></i>
+                        Shared media
+                      </li>
+                    )}
                     <li
                       onClick={handleChatSettingsClick}
                       onKeyDown={(e) => {
@@ -3874,6 +3917,15 @@ const ChatHeader = ({
           connectId={connectId || routeConnectId || connectProfile?._id}
           connectProfile={connectProfile}
         />
+
+        {isMobile && location.state?.sharedMedia && connectId && (
+          <SharedMediaPhone
+            key={connectId}
+            connectId={connectId}
+            connectName={displayName}
+            myId={profileId}
+          />
+        )}
 
       </div>
     </>

@@ -30,7 +30,23 @@
   color: rgba(255, 255, 255, 0.8);
 }
 
+.photo-viewer-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.photo-viewer .photo-viewer-caption {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .photo-viewer-actions {
+  flex: none;
   display: flex;
   gap: 8px;
 }
@@ -90,6 +106,33 @@
   opacity: 0;
   transition: opacity 0.2s ease;
   user-select: none;
+}
+
+/* The viewer does its own pinch, double-tap and drag (usePinchZoom) */
+.photo-viewer img.photo-viewer-img {
+  touch-action: none;
+}
+
+.photo-viewer-stage.is-zoomed .photo-viewer-img {
+  border-radius: 0;
+}
+
+.photo-viewer-stage.is-zoomed {
+  overflow: hidden;
+}
+
+.photo-viewer-stage.is-zoomed .photo-viewer-prev,
+.photo-viewer-stage.is-zoomed .photo-viewer-next {
+  display: none;
+}
+
+.photo-viewer .photo-viewer-save {
+  width: auto;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .photo-viewer .photo-viewer-img.is-loaded {

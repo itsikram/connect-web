@@ -1,0 +1,568 @@
+/* Shared media on phones: a full screen over the chat. It follows the site's
+   dark and light themes, and uses the same colours as the mobile app. */
+.smp {
+  --smp-bg: #080b0d;
+  --smp-surface: #192225;
+  --smp-pressed: #222f34;
+  --smp-line: #26343a;
+  --smp-text: #e0eaee;
+  --smp-muted: #a8b9c0;
+  --smp-accent: #12c8ea;
+  --smp-on-accent: #001014;
+  --smp-soft: rgba(18, 200, 234, 0.16);
+  --smp-shine: rgba(255, 255, 255, 0.07);
+  --smp-audio: #c4a1ff;
+  --smp-video: #ffb067;
+  --smp-pdf: #ff8a84;
+  --smp-archive: #f3cf5b;
+
+  position: fixed;
+  inset: 0;
+  /* Over the chat and its header, under calls, toasts and the offline banner */
+  z-index: 10030;
+  display: flex;
+  flex-direction: column;
+  background: var(--smp-bg);
+  color: var(--smp-text);
+  font-size: 16px;
+  line-height: 1.4;
+  animation: smp-in 0.2s ease-out;
+}
+
+html[data-theme="light"] .smp {
+  --smp-bg: #ffffff;
+  --smp-surface: #eff4f6;
+  --smp-pressed: #e5edf0;
+  --smp-line: #e5edf0;
+  --smp-text: #151c1f;
+  --smp-muted: #5f6368;
+  --smp-accent: #057a97;
+  --smp-on-accent: #ffffff;
+  --smp-soft: rgba(5, 122, 151, 0.12);
+  --smp-shine: rgba(255, 255, 255, 0.7);
+  --smp-audio: #7c3aed;
+  --smp-video: #b45309;
+  --smp-pdf: #c81e1e;
+  --smp-archive: #8a6100;
+}
+
+.smp button {
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.smp button:focus-visible,
+.smp a:focus-visible {
+  outline: 2px solid var(--smp-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Top: back, title, search, tabs ---- */
+.smp-head {
+  flex: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+    env(safe-area-inset-left, 0px);
+  border-bottom: 1px solid var(--smp-line);
+}
+
+.smp-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 6px 16px 6px 6px;
+}
+
+.smp-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--smp-text);
+  font-size: 19px;
+}
+
+.smp-back:active {
+  background: var(--smp-pressed);
+}
+
+.smp-titles {
+  min-width: 0;
+}
+
+.smp .smp-titles h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--smp-text);
+}
+
+.smp .smp-titles p {
+  margin: 1px 0 0;
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--smp-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.smp-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 2px 16px 10px;
+}
+
+.smp-search > i {
+  position: absolute;
+  left: 16px;
+  z-index: 1;
+  color: var(--smp-muted);
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.smp .smp-search input {
+  width: 100%;
+  height: 46px;
+  padding: 0 46px 0 44px;
+  border: 1px solid transparent;
+  border-radius: 23px;
+  background: var(--smp-surface);
+  color: var(--smp-text);
+  /* Under 16px an iPhone zooms the page in when the field is tapped */
+  font-size: 16px;
+}
+
+.smp .smp-search input::placeholder {
+  color: var(--smp-muted);
+  opacity: 1;
+}
+
+.smp .smp-search input:focus {
+  outline: none;
+  border-color: var(--smp-accent);
+}
+
+.smp-search button {
+  position: absolute;
+  right: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--smp-muted);
+  font-size: 16px;
+}
+
+.smp-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.smp-tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--smp-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.smp-tabs button::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: -1px;
+  left: 12px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+
+.smp-tabs button.is-active {
+  color: var(--smp-accent);
+}
+
+.smp-tabs button.is-active::after {
+  background: var(--smp-accent);
+}
+
+.smp-count {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 11px;
+  background: var(--smp-surface);
+  color: var(--smp-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.smp-tabs button.is-active .smp-count {
+  background: var(--smp-soft);
+  color: var(--smp-accent);
+}
+
+/* ---- The list ---- */
+.smp-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 env(safe-area-inset-right, 0px)
+    calc(24px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The site's own scroll bar would take room from the photos */
+  scrollbar-width: none;
+}
+
+.smp-list::-webkit-scrollbar {
+  display: none;
+}
+
+.smp .smp-month {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 14px 16px 8px;
+  background: var(--smp-bg);
+  color: var(--smp-text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.smp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.smp-rows {
+  padding: 0 8px;
+}
+
+/* The loading picture leaves room for the month's name */
+.smp-grid.is-skeleton,
+.smp-rows.is-skeleton {
+  padding-top: 42px;
+}
+
+@media (min-width: 560px) {
+  .smp-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.smp-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--smp-surface);
+  color: var(--smp-muted);
+  font-size: 24px;
+}
+
+.smp .smp-photo:focus-visible {
+  z-index: 1;
+  outline-offset: -3px;
+  border-radius: 0;
+}
+
+.smp-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.smp-photo.is-loaded img {
+  opacity: 1;
+}
+
+.smp-photo.is-loaded:active img {
+  opacity: 0.75;
+}
+
+.smp-photo.is-loading::after,
+.is-skeleton .smp-row-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--smp-shine), transparent);
+  animation: smp-shine 1.4s ease-in-out infinite;
+}
+
+.smp .smp-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--smp-text);
+  text-align: left;
+  text-decoration: none;
+}
+
+.smp .smp-row:active {
+  background: var(--smp-surface);
+}
+
+.smp .smp-row:disabled {
+  cursor: progress;
+}
+
+.smp-row-icon {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--smp-surface);
+  color: var(--smp-tone, var(--smp-accent));
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.smp-row-icon.is-audio {
+  --smp-tone: var(--smp-audio);
+}
+
+.smp-row-icon.is-video {
+  --smp-tone: var(--smp-video);
+}
+
+.smp-row-icon.is-pdf {
+  --smp-tone: var(--smp-pdf);
+}
+
+.smp-row-icon.is-archive {
+  --smp-tone: var(--smp-archive);
+}
+
+.smp-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.smp-row-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.smp-row-detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--smp-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.smp-row-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.smp-row-action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--smp-soft);
+  color: var(--smp-accent);
+  font-size: 15px;
+}
+
+.is-skeleton .smp-row-text {
+  gap: 8px;
+}
+
+.is-skeleton .smp-row-text > span {
+  width: 65%;
+  height: 13px;
+  border-radius: 7px;
+  background: var(--smp-surface);
+}
+
+.is-skeleton .smp-row-text > span + span {
+  width: 38%;
+  height: 11px;
+}
+
+.smp-more {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  background: transparent;
+  color: var(--smp-accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.smp .smp-end {
+  margin: 0;
+  padding: 20px 24px 4px;
+  color: var(--smp-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ---- Nothing here, nothing found, no connection ---- */
+.smp-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: clamp(24px, 10vh, 88px) 24px 24px;
+  text-align: center;
+}
+
+.smp-notice-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: var(--smp-soft);
+  color: var(--smp-accent);
+  font-size: 32px;
+}
+
+.smp .smp-notice h2 {
+  margin: 0;
+  color: var(--smp-text);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.smp .smp-notice p {
+  margin: 8px 0 0;
+  color: var(--smp-muted);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.smp-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.smp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--smp-accent);
+  color: var(--smp-on-accent);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.smp-button.is-quiet {
+  background: var(--smp-soft);
+  color: var(--smp-accent);
+}
+
+.smp-button:active {
+  opacity: 0.8;
+}
+
+/* Small phones: the words and numbers matter more than the pictures */
+@media (max-width: 359px) {
+  .smp-tabs button i {
+    display: none;
+  }
+}
+
+@keyframes smp-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes smp-shine {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smp,
+  .smp-photo.is-loading::after,
+  .is-skeleton .smp-row-icon::after {
+    animation: none;
+  }
+
+  .smp-photo img {
+    transition: none;
+  }
+}

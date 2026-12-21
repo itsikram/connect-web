@@ -8,14 +8,15 @@ const FILE_RE =
 const AUDIO_RE = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i;
 const VIDEO_RE = /\.(mp4|m4v|mov|webm|mkv|avi|m3u8)$/i;
 
-const fileName = (url) => {
-  const last = url.split(/[?#]/)[0].split("/").pop() || "";
+const decoded = (value) => {
   try {
-    return decodeURIComponent(last);
+    return decodeURIComponent(value);
   } catch {
-    return last;
+    return value;
   }
 };
+
+const fileName = (url) => decoded(url.split(/[?#]/)[0].split("/").pop() || "");
 
 const fileIcon = (name) => {
   if (AUDIO_RE.test(name)) return "fa-music";
@@ -64,6 +65,7 @@ export const sharedMediaItems = (messages) => {
         key: `${id}:${items.length}`,
         text: message.message || "",
         timestamp: message.timestamp,
+        senderId: message.senderId,
       });
 
     const attachment = attachmentItem(message);
@@ -83,4 +85,44 @@ export const searchSharedMedia = (items, term) => {
   return items.filter((item) =>
     `${item.name} ${item.url} ${item.text}`.toLowerCase().includes(needle),
   );
+};
+
+/** How many photos, files and links there are, for the tabs. */
+export const countByKind = (items) =>
+  items.reduce((counts, item) => ({ ...counts, [item.kind]: counts[item.kind] + 1 }), {
+    images: 0,
+    files: 0,
+    links: 0,
+  });
+
+/** "PDF" for report.pdf; nothing for a voice message or a private Drive file. */
+export const fileTypeLabel = (item) =>
+  /\.([a-z0-9]{2,5})$/i.exec(item.name)?.[1].toUpperCase() || "";
+
+export const isPlayable = (item) =>
+  item.kind === "files" && (item.icon === "fa-microphone" || item.icon === "fa-music");
+
+/** What comes after the site's name in a link, in letters people can read. */
+export const linkPath = (url) => decoded(url.replace(/^https?:\/\/[^/]+\/?/i, ""));
+
+const monthLabel = (date, now) => {
+  if (!date) return "Earlier";
+  const months = (now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth();
+  if (months === 0) return "This month";
+  if (months === 1) return "Last month";
+  return date.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+};
+
+/** Items (newest first) in month groups, each item with its place in the whole list. */
+export const groupByMonth = (items, now = new Date()) => {
+  const groups = [];
+  items.forEach((item, index) => {
+    const parsed = item.timestamp ? new Date(item.timestamp) : null;
+    const date = parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
+    const label = monthLabel(date, now);
+    const last = groups[groups.length - 1];
+    if (last?.label === label) last.items.push({ item, index });
+    else groups.push({ label, items: [{ item, index }] });
+  });
+  return groups;
 };

@@ -20,6 +20,17 @@ export const driveDownloadName = (header) => {
   return /filename="([^"]+)"/i.exec(header || "")?.[1] || "attachment";
 };
 
+/** Downloads a private Drive file: it needs the signed-in request, so it can't be a plain link. */
+export const saveDriveChatFile = async (reference) => {
+  const { data, headers } = await fetchDriveChatFile(reference);
+  const url = URL.createObjectURL(data);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = driveDownloadName(headers["content-disposition"]);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+
 export const chatUploadForm = (file, recipient) => {
   const form = new FormData();
   form.append("file", file);

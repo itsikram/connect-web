@@ -1580,6 +1580,11 @@
     z-index: 80;
 }
 
+/* The chat stays dark in the light theme, and so does this menu: its text must stay light */
+.modern-message-container #chatBox .chat-option-menu {
+    color: #e0eaee;
+}
+
 /* Keep chat header visible on mobile */
 @media (max-width: 768px) {
     .modern-message-container #chatBox .chat-header {

@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import api from '../../api/api';
 import Masonry, { ResponsiveMasonry } from 'react-responsive-masonry';
 import { useParams } from 'react-router-dom';
 import SingleMedia from './SingleMedia';
 import Lightbox from './Lightbox';
-import { driveDownloadName, fetchDriveChatFile } from '../../utils/privateChatFiles';
-import { searchSharedMedia, sharedMediaItems } from '../../utils/sharedMedia';
+import { saveDriveChatFile } from '../../utils/privateChatFiles';
+import { searchSharedMedia } from '../../utils/sharedMedia';
+import useSharedMedia from '../../hooks/useSharedMedia';
 
 const TABS = [
     { id: 'all', label: 'All', icon: 'fa-th-large' },
@@ -42,13 +42,7 @@ const PrivateFileRow = ({ item }) => {
     const download = async () => {
         setStatus('Downloading…');
         try {
-            const { data, headers } = await fetchDriveChatFile(item.url);
-            const url = URL.createObjectURL(data);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = driveDownloadName(headers['content-disposition']);
-            link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            await saveDriveChatFile(item.url);
             setStatus('');
         } catch {
             setStatus('File unavailable');
@@ -77,41 +71,15 @@ const SharedRow = ({ item }) => {
 };
 
 const MessageOptions = () => {
-    const [items, setItems] = useState([]);
+    const { profile } = useParams();
+    const { items, loading, error, retry } = useSharedMedia(profile);
     const [viewerIndex, setViewerIndex] = useState(0);
     const [isViewerOpen, setIsViewerOpen] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
-    const [attempt, setAttempt] = useState(0);
     const [filter, setFilter] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-    const { profile } = useParams();
-
-    useEffect(() => {
-        setItems([]);
-        setIsViewerOpen(false);
-        setError(null);
-        if (!profile) return undefined;
-
-        // A slow answer for the previous chat must not land in this one
-        let current = true;
-        setLoading(true);
-        api.get('message/media/', { params: { profileId: profile, all: 1 } })
-            .then((res) => {
-                if (current) setItems(sharedMediaItems(res.data));
-            })
-            .catch((err) => {
-                console.error('Error loading media:', err);
-                if (current) setError('Failed to load media');
-            })
-            .finally(() => {
-                if (current) setLoading(false);
-            });
-        return () => { current = false; };
-    }, [profile, attempt]);
-
+    useEffect(() => setIsViewerOpen(false), [profile]);
     useEffect(() => setVisibleCount(PAGE_SIZE), [profile, filter, searchTerm]);
 
     const found = useMemo(() => searchSharedMedia(items, searchTerm), [items, searchTerm]);
@@ -204,8 +172,8 @@ const MessageOptions = () => {
                         <div className="error-icon">
                             <i className="fas fa-exclamation-triangle"></i>
                         </div>
-                        <p className="error-text">{error}</p>
-                        <button className="retry-btn" onClick={() => setAttempt((n) => n + 1)}>
+                        <p className="error-text">Failed to load media</p>
+                        <button className="retry-btn" onClick={retry}>
                             <i className="fas fa-redo"></i>
                             Retry
                         </button>

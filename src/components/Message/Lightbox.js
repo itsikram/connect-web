@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { isVideoFileUrl, screenImage, sizedImage } from '../../utils/imageUrl';
 import { driveChatFile } from '../../utils/privateChatFiles';
 import { useDriveChatMedia } from './DriveChatAttachment';
+import usePinchZoom from '../../hooks/usePinchZoom';
+import { savePhoto } from '../../utils/savePhoto';
 import './Lightbox.css';
 
 const SWIPE_DISTANCE = 50;
@@ -33,8 +35,40 @@ const Thumbnail = ({ src, active, label, onClick }) => {
     );
 };
 
-/** Full-screen photo and video viewer (shared media in a chat, photos on a profile). */
-const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex }) => {
+const SAVE_LABEL = { '': 'Save photo', saving: 'Saving photo', failed: 'Not saved. Try again' };
+
+const SaveButton = ({ src }) => {
+    const [status, setStatus] = useState(''); // '', saving, failed
+
+    const save = async () => {
+        setStatus('saving');
+        try {
+            await savePhoto(src);
+            setStatus('');
+        } catch {
+            setStatus('failed');
+        }
+    };
+
+    return (
+        <button
+            type="button"
+            className="photo-viewer-btn photo-viewer-save"
+            onClick={save}
+            disabled={status === 'saving'}
+            aria-label={SAVE_LABEL[status]}
+        >
+            <i className={`fas ${status === 'saving' ? 'fa-spinner fa-spin' : 'fa-download'}`} aria-hidden="true"></i>
+            <span aria-live="polite">{status === 'failed' ? 'Not saved. Try again' : 'Save'}</span>
+        </button>
+    );
+};
+
+/**
+ * Full-screen photo and video viewer (shared media in a chat, photos on a profile).
+ * `caption` (who sent it and when) and `canSave` are for the phone's Shared media.
+ */
+const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex, caption, canSave = false }) => {
     const src = images[imageIndex];
     const isPrivate = Boolean(driveChatFile(src));
     const { media, failed: driveFailed } = useDriveChatMedia(src);
@@ -42,6 +76,7 @@ const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex }) => {
     const [failedSrc, setFailedSrc] = useState(null);
     const closeRef = useRef(null);
     const touchStart = useRef(null);
+    const zoom = usePinchZoom(src);
 
     const last = images.length - 1;
     const close = useCallback(() => setIsLightbox(false), [setIsLightbox]);
@@ -80,12 +115,14 @@ const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex }) => {
 
     const onTouchStart = (e) => {
         // Dragging on a video moves its seek bar
-        const canSwipe = e.touches.length === 1 && e.target.tagName !== 'VIDEO';
+        const canSwipe = e.touches.length === 1 && e.target.tagName !== 'VIDEO' && !zoom.zoomed;
         touchStart.current = canSwipe ? e.touches[0] : null;
+        zoom.touch.onTouchStart(e);
     };
     const onTouchEnd = (e) => {
         const start = touchStart.current;
         touchStart.current = null;
+        zoom.touch.onTouchEnd(e);
         if (!start) return;
         const x = e.changedTouches[0].clientX - start.clientX;
         const y = e.changedTouches[0].clientY - start.clientY;
@@ -99,11 +136,15 @@ const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex }) => {
     return createPortal(
         <div className="photo-viewer" role="dialog" aria-modal="true" aria-label="Photo viewer">
             <div className="photo-viewer-bar">
-                <span className="photo-viewer-count" aria-live="polite">
-                    {imageIndex + 1} / {images.length}
-                </span>
+                <div className="photo-viewer-info">
+                    {caption && <span className="photo-viewer-caption">{caption}</span>}
+                    <span className="photo-viewer-count" aria-live="polite">
+                        {imageIndex + 1} / {images.length}
+                    </span>
+                </div>
                 <div className="photo-viewer-actions">
-                    {originalSrc && (
+                    {canSave && originalSrc && !failed && <SaveButton key={src} src={originalSrc} />}
+                    {!canSave && originalSrc && (
                         <a
                             href={originalSrc}
                             target="_blank"
@@ -131,9 +172,11 @@ const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex }) => {
             {/* A click beside the photo closes the viewer; keyboard users have Escape */}
             {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
             <div
-                className="photo-viewer-stage"
+                ref={zoom.stageRef}
+                className={`photo-viewer-stage${zoom.zoomed ? ' is-zoomed' : ''}`}
                 onClick={(e) => { if (e.target === e.currentTarget) close(); }}
                 onTouchStart={onTouchStart}
+                onTouchMove={zoom.touch.onTouchMove}
                 onTouchEnd={onTouchEnd}
             >
                 {failed ? (
@@ -162,6 +205,7 @@ const Lightbox = ({ images, imageIndex, setIsLightbox, setImageIndex }) => {
                                 src={shownSrc}
                                 alt={`${imageIndex + 1} of ${images.length}`}
                                 className={`photo-viewer-img${loaded ? ' is-loaded' : ''}`}
+                                style={zoom.style}
                                 onLoad={() => setLoadedSrc(src)}
                                 onError={() => setFailedSrc(src)}
                                 draggable={false}
