@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import { getServerAddress } from "../utils/offlineUtils";
 import { openIosProfile } from "../utils/iosProfile";
-import "./Menu.css";
 import "./DownloadApp.css";
 
 const EXPO_GO_IOS = "https://apps.apple.com/app/expo-go/id982107779";
@@ -148,28 +147,27 @@ const detectPlatform = () => {
   return "other";
 };
 
-const DownloadCard = ({ accent, icon, name, desc, badge, disabled, href, to, onClick }) => {
+const DownloadCard = ({ kind, icon, name, desc, badge, disabled, href, to, onClick }) => {
   const body = (
     <>
-      <span className="apps-menu-icon" aria-hidden="true">
+      <span className="download-app-card-icon" aria-hidden="true">
         <i className={icon} />
       </span>
-      <span className="apps-menu-text">
-        <span className="apps-menu-name">
+      <span className="download-app-card-text">
+        <span className="download-app-card-name">
           {name}
           {badge && <span className="download-app-badge">{badge}</span>}
         </span>
-        <span className="apps-menu-desc">{desc}</span>
+        <span className="download-app-card-desc">{desc}</span>
       </span>
       <i
-        className={`fas ${disabled ? "fa-clock" : to ? "fa-chevron-right" : "fa-download"} apps-menu-chevron`}
+        className={`fas ${disabled ? "fa-clock" : to ? "fa-chevron-right" : "fa-download"} download-app-card-go`}
         aria-hidden="true"
       />
     </>
   );
   const props = {
-    className: `apps-menu-card download-app-card${disabled ? " is-disabled" : ""}`,
-    style: { "--app-accent": accent },
+    className: `download-app-card is-${kind}${disabled ? " is-disabled" : ""}`,
   };
 
   if (disabled) {
@@ -269,12 +267,12 @@ const DownloadApp = () => {
   const recommended = (p) => (platform === p ? "For this device" : null);
 
   return (
-    <div className="apps-menu-page">
-      <div className="apps-menu-container download-app-container">
+    <div className="download-app-page">
+      <div className="download-app-container">
         <Link to="/menu" className="download-app-back">
           <i className="fas fa-arrow-left" aria-hidden="true" /> Apps
         </Link>
-        <header className="apps-menu-header">
+        <header className="download-app-header">
           <p className="download-app-eyebrow">Connect Download</p>
           <h1>Download the Connect App</h1>
           <p>
@@ -296,7 +294,7 @@ const DownloadApp = () => {
 
         <nav className="download-app-list" aria-label="Download options">
           <DownloadCard
-            accent="#3DDC84"
+            kind="android"
             icon="fab fa-android"
             name="Android"
             badge={recommended("android")}
@@ -315,7 +313,7 @@ const DownloadApp = () => {
 
           {links.ipaUrl ? (
             <DownloadCard
-              accent="#E2EBEE"
+              kind="ios"
               icon="fab fa-apple"
               name="iOS"
               badge={recommended("ios")}
@@ -324,7 +322,7 @@ const DownloadApp = () => {
             />
           ) : (
             <DownloadCard
-              accent="#E2EBEE"
+              kind="ios"
               icon="fab fa-apple"
               name="iOS"
               badge={recommended("ios")}
@@ -339,7 +337,7 @@ const DownloadApp = () => {
           )}
 
           <DownloadCard
-            accent="#12C8EA"
+            kind="expo"
             icon="fas fa-mobile-alt"
             name="Expo Go"
             desc="Run the latest development build in the Expo Go app."
@@ -350,7 +348,7 @@ const DownloadApp = () => {
         {versions.length > 0 && (
           <section
             id="android-versions"
-            className="download-app-section download-app-versions"
+            className="download-app-section"
             aria-labelledby="download-versions"
           >
             <h2 id="download-versions">All Android versions</h2>

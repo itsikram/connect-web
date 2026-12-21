@@ -75,9 +75,7 @@ fs.writeFileSync(
 fs.writeFileSync(path.join(OUT, "download.html"), render("/download-app", "pages/DownloadApp.js"));
 {
   const { DOWNLOAD_JSON_LD, JSON_LD_ID } = require(path.join(SRC, "pages", "DownloadApp.js"));
-  const css = ["Menu.css", "DownloadApp.css"]
-    .map((f) => fs.readFileSync(path.join(SRC, "pages", f), "utf8"))
-    .join("\n");
+  const css = fs.readFileSync(path.join(SRC, "pages", "DownloadApp.css"), "utf8");
   fs.writeFileSync(
     path.join(OUT, "download.head.html"),
     `<script type="application/ld+json" id="${JSON_LD_ID}">${JSON.stringify(DOWNLOAD_JSON_LD).replace(/</g, "\\u003c")}</script>` +
