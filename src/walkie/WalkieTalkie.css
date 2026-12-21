@@ -215,3 +215,5 @@ html[data-theme="light"] .wt-auto { background: rgba(16, 36, 44, 0.06); }
 html[data-theme="light"] .wt-switch { background: rgba(16, 36, 44, 0.28); }
 html[data-theme="light"] .wt-switch:checked { background: #0790b0; }
 html[data-theme="light"] .wt-btn:not(.wt-btn-primary) { background: rgba(16, 36, 44, 0.08); color: #10242c; }
+html[data-theme="light"] .wt-status-ready { color: #0b7a55; }
+html[data-theme="light"] .wt-status-error { color: #c0263b; }
