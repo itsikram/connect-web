@@ -134,7 +134,7 @@ const NotificationSetting = () => {
             ) : null}
 
             <SettingCard title="Alerts">{ALERTS.map(renderSwitch)}</SettingCard>
-            <SettingCard title="Emails">{EMAILS.map(renderSwitch)}</SettingCard>
+            <SettingCard id="emailsCard" title="Emails">{EMAILS.map(renderSwitch)}</SettingCard>
             <SettingCard title="Devices">
                 <SettingRow
                     inputId="otherDevices"

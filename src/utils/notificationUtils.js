@@ -1,4 +1,5 @@
 import api from '../api/api';
+import { getReactIcon } from './reactTypes';
 
 // Send notification to specific browser IDs
 export const sendNotificationToBrowsers = async (profileId, browserIds, notificationData) => {
@@ -133,29 +134,29 @@ export function getNotificationLink(notification) {
 }
 
 const TYPE_META = {
-    postComment: { label: 'Comment', icon: 'fas fa-comment', color: '#45BD62' },
-    storyComment: { label: 'Story comment', icon: 'fas fa-comment', color: '#45BD62' },
+    postComment: { label: 'Comment', icon: 'fas fa-comment', color: '#075F78' },
+    storyComment: { label: 'Story comment', icon: 'fas fa-comment', color: '#075F78' },
     commentReact: { label: 'Reaction', icon: 'fas fa-thumbs-up', color: '#0790B0' },
-    postCommentReply: { label: 'Reply', icon: 'fas fa-reply', color: '#45BD62' },
-    commentReply: { label: 'Reply', icon: 'fas fa-reply', color: '#45BD62' },
+    postCommentReply: { label: 'Reply', icon: 'fas fa-reply', color: '#075F78' },
+    commentReply: { label: 'Reply', icon: 'fas fa-reply', color: '#075F78' },
     postReact: { label: 'Reaction', icon: 'fas fa-thumbs-up', color: '#0790B0' },
-    storyReact: { label: 'Story reaction', icon: 'fas fa-heart', color: '#F33E58' },
+    storyReact: { label: 'Story reaction', icon: 'fas fa-heart', color: '#057A97' },
     connectReq: { label: 'Connect request', icon: 'fas fa-user-plus', color: '#0790B0' },
     connectReqAccept: { label: 'Connect', icon: 'fas fa-user-check', color: '#0790B0' },
     message: { label: 'Message', icon: 'fas fa-comment-alt', color: '#0790B0' },
-    general: { label: 'Update', icon: 'fas fa-bell', color: '#F7B928' },
-    test: { label: 'Update', icon: 'fas fa-bell', color: '#F7B928' },
-    ludo_invite: { label: 'Ludo Invite', icon: 'fas fa-dice', color: '#8B5CF6' },
-    chess_invite: { label: 'Chess Invite', icon: 'fas fa-chess', color: '#2E7D32' },
+    general: { label: 'Update', icon: 'fas fa-bell', color: '#0A465A' },
+    test: { label: 'Update', icon: 'fas fa-bell', color: '#0A465A' },
+    ludo_invite: { label: 'Ludo Invite', icon: 'fas fa-dice', color: '#0A465A' },
+    chess_invite: { label: 'Chess Invite', icon: 'fas fa-chess', color: '#0A465A' },
 };
 
 const REACT_ICONS = {
     like: { icon: 'fas fa-thumbs-up', color: '#0790B0' },
-    love: { icon: 'fas fa-heart', color: '#F33E58' },
-    haha: { icon: 'fas fa-laugh', color: '#F7B928' },
-    wow: { icon: 'fas fa-surprise', color: '#F7B928' },
-    sad: { icon: 'fas fa-sad-tear', color: '#F7B928' },
-    angry: { icon: 'fas fa-angry', color: '#E9710F' },
+    love: { icon: 'fas fa-heart', color: '#075F78' },
+    haha: { icon: 'fas fa-laugh', color: '#0790B0' },
+    wow: { icon: 'fas fa-surprise', color: '#0790B0' },
+    sad: { icon: 'fas fa-sad-tear', color: '#0790B0' },
+    angry: { icon: 'fas fa-angry', color: '#0A465A' },
 };
 
 function inferType(notification, data) {
@@ -208,7 +209,7 @@ export function getNotificationDisplayParts(notification) {
     let reactMeta = null;
     if (data.reactType) {
         reactMeta = REACT_ICONS[String(data.reactType).toLowerCase()] || REACT_ICONS.like;
-        typeMeta = { ...typeMeta, icon: reactMeta.icon, color: reactMeta.color, label: String(data.reactType) };
+        typeMeta = { ...typeMeta, icon: reactMeta.icon, color: reactMeta.color, label: String(data.reactType), image: getReactIcon(String(data.reactType).toLowerCase()) };
     }
 
     let headline = text || storedTitle || 'Notification';

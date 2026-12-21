@@ -99,7 +99,7 @@
     padding: 0 18px;
     border: none;
     border-radius: 8px;
-    background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
+    background: linear-gradient(135deg, #0790b0 0%, #075f78 100%);
     color: #ffffff;
     font-weight: 600;
     display: inline-flex;
@@ -109,7 +109,7 @@
 }
 
 .yt-search-btn:hover:not(:disabled) {
-    box-shadow: 0 8px 20px rgba(255, 0, 0, 0.28);
+    box-shadow: 0 8px 20px rgba(7, 144, 176, 0.35);
 }
 
 .yt-search-btn:disabled {
@@ -171,7 +171,7 @@
 }
 
 .yt-search-result.is-selected {
-    border-color: #ef4444;
+    border-color: #12c8ea;
     background: #1e293b;
 }
 
@@ -243,12 +243,12 @@
 }
 
 .yt-search-download-btn {
-    color: #86efac !important;
+    color: #58d8f0 !important;
     font-weight: 600 !important;
 }
 
 .yt-search-download-btn:hover {
-    color: #bbf7d0 !important;
+    color: #9be6f6 !important;
 }
 
 @media (max-width: 768px) {

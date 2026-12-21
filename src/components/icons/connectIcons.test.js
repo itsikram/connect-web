@@ -58,9 +58,9 @@ test("an inline icon is one svg that screen readers skip", () => {
   expect(svg).toHaveAttribute("viewBox", "0 0 24 24");
 });
 
-test("chat reactions that are one of our six show its icon", () => {
+test("chat reactions we have a drawing for show it, other emoji stay", () => {
   expect(["👍", "❤️", "❤", "😂", "😮", "😢", "😡"].map(reactOfEmoji)).toEqual([
     "like", "love", "love", "haha", "wow", "sad", "angry",
   ]);
-  expect(reactOfEmoji("🔥")).toBeNull();
+  expect(reactOfEmoji("🙏")).toBeNull();
 });

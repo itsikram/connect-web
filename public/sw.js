@@ -1,6 +1,6 @@
 // Service Worker for Web Push Notifications and Offline Support
-const CACHE_NAME = "connect-app-v8";
-const STATIC_CACHE_NAME = "connect-static-v8";
+const CACHE_NAME = "connect-app-v9";
+const STATIC_CACHE_NAME = "connect-static-v9";
 // Profile pictures, post photos and story images from the image hosts. Kept
 // across app updates so the home page paints them at once, even offline.
 const IMAGE_CACHE_NAME = "connect-images-v1";

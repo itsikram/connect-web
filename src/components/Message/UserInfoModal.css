@@ -181,28 +181,28 @@
     justify-content: center;
     flex-shrink: 0;
     background: rgba(6, 172, 206, 0.1);
-    color: #06acce;
+    color: #12c8ea;
 }
 
 .user-info-card-icon.location {
     background: rgba(6, 172, 206, 0.1);
-    color: #06acce;
+    color: #12c8ea;
     margin: 0;
 }
 
 .user-info-card-icon.active {
-    background: rgba(76, 175, 80, 0.1);
-    color: #4caf50;
+    background: rgba(6, 172, 206, 0.1);
+    color: #12c8ea;
 }
 
 .user-info-card-icon.emotion {
-    background: rgba(255, 193, 7, 0.1);
-    color: #ffc107;
+    background: rgba(6, 172, 206, 0.1);
+    color: #12c8ea;
 }
 
 .user-info-card-icon.action {
-    background: rgba(156, 39, 176, 0.1);
-    color: #9c27b0;
+    background: rgba(6, 172, 206, 0.1);
+    color: #12c8ea;
 }
 
 .user-info-card-content {

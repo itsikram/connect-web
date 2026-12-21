@@ -5,7 +5,7 @@
 }
 
 .camera-app {
-  --cam-yellow: #ffd60a;
+  --cam-accent: #12c8ea;
   --cam-red: #ff3b30;
   --cam-blue: #0790b0;
   --cam-text: #ffffff;
@@ -212,7 +212,7 @@ body.camera-page-open #nprogress {
   width: 72px;
   height: 72px;
   margin: -36px 0 0 -36px;
-  border: 1.5px solid var(--cam-yellow);
+  border: 1.5px solid var(--cam-accent);
   border-radius: 8px;
   pointer-events: none;
   z-index: 7;
@@ -232,7 +232,7 @@ body.camera-page-open #nprogress {
   padding: 4px 8px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.58);
-  color: var(--cam-yellow);
+  color: var(--cam-accent);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -404,8 +404,8 @@ body.camera-page-open #nprogress {
 }
 
 .camera-icon-btn.is-active {
-  color: var(--cam-yellow);
-  border-color: rgba(255, 214, 10, 0.45);
+  color: var(--cam-accent);
+  border-color: rgba(18, 200, 234, 0.45);
 }
 
 .camera-icon-btn svg {
@@ -422,7 +422,7 @@ body.camera-page-open #nprogress {
   height: 16px;
   padding: 0 4px;
   border-radius: 8px;
-  background: var(--cam-yellow);
+  background: var(--cam-accent);
   color: #111;
   font-size: 9px;
   font-weight: 800;
@@ -437,7 +437,7 @@ body.camera-page-open #nprogress {
   bottom: 6px;
   font-size: 9px;
   font-weight: 800;
-  color: var(--cam-yellow);
+  color: var(--cam-accent);
 }
 
 .camera-zoom-row {
@@ -497,7 +497,7 @@ body.camera-page-open #nprogress {
 }
 
 .camera-mode.is-active {
-  color: var(--cam-yellow);
+  color: var(--cam-accent);
   transform: scale(1.06);
 }
 
@@ -637,13 +637,13 @@ body.camera-page-open #nprogress {
 }
 
 .camera-filter-item.is-active .camera-filter-thumb {
-  border-color: var(--cam-yellow);
-  box-shadow: 0 0 0 2px var(--cam-yellow);
+  border-color: var(--cam-accent);
+  box-shadow: 0 0 0 2px var(--cam-accent);
   transform: scale(1.08);
 }
 
 .camera-filter-item.is-active {
-  color: var(--cam-yellow);
+  color: var(--cam-accent);
 }
 
 .camera-filter-item span {
@@ -822,7 +822,7 @@ body.camera-page-open #nprogress {
 }
 
 .camera-use-btn {
-  background: var(--cam-yellow);
+  background: var(--cam-accent);
   color: #111;
 }
 

@@ -3200,16 +3200,31 @@
     line-height: 1;
 }
 
+.message-reaction-choice .message-react-icon {
+    display: block;
+    width: 24px;
+    height: 24px;
+    margin: 0 auto;
+}
+
+/* The line under a message is dimmed; reactions on it stay clear. */
+.message-meta:has(.message-react-item) {
+    opacity: 1;
+}
+
+.message-meta:has(.message-react-item) > :not(.message-react) {
+    opacity: 0.7;
+}
+
+.message-react-item .message-react-icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+}
+
 .message-reaction-choice:hover,
 .message-reaction-choice.selected {
     background: rgba(18, 200, 234, 0.18);
-}
-
-.message-react-icon {
-    display: block;
-    width: 1.2em;
-    height: 1.2em;
-    margin: auto;
 }
 
 .message-react-item {
@@ -3402,15 +3417,15 @@
 }
 
 .composer-mic-menu-icon.lang-bn {
-    background: rgba(245, 158, 11, 0.16);
-    color: #fbbf24;
-    -webkit-text-fill-color: #fbbf24 !important;
+    background: rgba(18, 200, 234, 0.16);
+    color: var(--msg-primary);
+    -webkit-text-fill-color: var(--msg-primary) !important;
 }
 
 .composer-mic-menu-icon.lang-en {
     background: rgba(6, 172, 206, 0.18);
-    color: #a5b4fc;
-    -webkit-text-fill-color: #a5b4fc !important;
+    color: var(--msg-primary);
+    -webkit-text-fill-color: var(--msg-primary) !important;
 }
 
 .composer-mic-menu-item.is-back {
@@ -3421,26 +3436,26 @@
 
 .composer-mic-menu-icon.voice,
 .modern-message-container .composer-mic-menu-icon.voice {
-    background: rgba(29, 185, 84, 0.22);
-    color: #4ade80 !important;
-    -webkit-text-fill-color: #4ade80 !important;
+    background: rgba(18, 200, 234, 0.22);
+    color: var(--msg-primary) !important;
+    -webkit-text-fill-color: var(--msg-primary) !important;
 }
 
 .composer-mic-menu-icon.voice i,
 .modern-message-container .composer-mic-menu-icon.voice i {
-    color: #4ade80 !important;
-    -webkit-text-fill-color: #4ade80 !important;
+    color: var(--msg-primary) !important;
+    -webkit-text-fill-color: var(--msg-primary) !important;
     background: transparent;
 }
 
 .composer-mic-menu-item.is-voice-send {
-    background: rgba(29, 185, 84, 0.12);
-    border: 1px solid rgba(74, 222, 128, 0.28);
+    background: rgba(18, 200, 234, 0.12);
+    border: 1px solid rgba(18, 200, 234, 0.28);
 }
 
 .composer-mic-menu-item.is-voice-send:hover,
 .modern-message-container .composer-mic-menu-item.is-voice-send:hover {
-    background: rgba(29, 185, 84, 0.2);
+    background: rgba(18, 200, 234, 0.2);
 }
 
 /* Portaled above #chatBox overflow / footer backdrop-filter so the
@@ -3632,7 +3647,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #f4d52f;
+    color: var(--msg-primary);
     cursor: pointer;
     position: relative;
     flex-shrink: 0;
@@ -3718,7 +3733,7 @@
     background: linear-gradient(135deg, #06acce, #057a97);
 }
 .composer-attach-icon.file {
-    background: linear-gradient(135deg, #8b7cff, #6a5acd);
+    background: linear-gradient(135deg, #0790b0, #0a465a);
 }
 .composer-attach-icon.react,
 .composer-attach-icon.react-edit {
@@ -4337,8 +4352,8 @@
     }
 
     .composer-mic-menu-item.is-voice-send {
-        background: rgba(29, 185, 84, 0.18);
-        border-color: rgba(74, 222, 128, 0.45);
+        background: rgba(18, 200, 234, 0.18);
+        border-color: rgba(18, 200, 234, 0.45);
     }
 
     .composer-mic-menu-icon {
@@ -5755,7 +5770,7 @@ button.msg-media-item[hidden] {
     font-size: 12px;
 }
 .modern-chat-list .modern-chat-item .message-status-icon.seen {
-    color: #22c55e; /* green-500 */
+    color: var(--lg-accent-text, #12c8ea);
 }
 .modern-chat-list .modern-chat-item .message-status-icon.delivered {
     color: #cbd5e1; /* slate-300 */

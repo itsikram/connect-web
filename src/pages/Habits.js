@@ -198,7 +198,7 @@ const Habits = () => {
 
     const buttonStyle = {
         padding: 'clamp(8px, 2vw, 10px) clamp(16px, 4vw, 20px)',
-        background: 'linear-gradient(135deg, #22C55E, #84CC16)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         border: 'none',
         borderRadius: '8px',
         color: '#ffffff',
@@ -264,8 +264,8 @@ const Habits = () => {
 
     const checkboxCheckedStyle = {
         ...checkboxStyle,
-        background: '#22C55E',
-        borderColor: '#22C55E'
+        background: '#057A97',
+        borderColor: '#057A97'
     };
 
     const statsStyle = {
@@ -306,7 +306,7 @@ const Habits = () => {
 
     const completionFillStyle = {
         height: '100%',
-        background: 'linear-gradient(90deg, #22C55E, #84CC16)',
+        background: 'linear-gradient(90deg, #0790B0, #12C8EA)',
         transition: 'width 0.3s'
     };
 
@@ -346,6 +346,7 @@ const Habits = () => {
     };
 
     const emptyIconStyle = {
+        color: '#12C8EA',
         fontSize: 'clamp(40px, 8vw, 64px)',
         marginBottom: '16px'
     };
@@ -408,7 +409,7 @@ const Habits = () => {
 
             {habits.length === 0 ? (
                 <div style={emptyStateStyle}>
-                    <div style={emptyIconStyle}>📈</div>
+                    <div style={emptyIconStyle}><i className="fas fa-chart-line" aria-hidden="true"></i></div>
                     <h2 style={{ margin: '0 0 8px 0', fontSize: '24px' }}>No habits yet</h2>
                     <p style={{ margin: 0 }}>Create your first habit to start building consistency!</p>
                 </div>
@@ -484,13 +485,13 @@ const Habits = () => {
                                 </button>
                                 <div style={statsStyle}>
                                     <div style={statItemStyle}>
-                                        <div style={{ ...statValueStyle, color: '#22C55E' }}>
+                                        <div style={{ ...statValueStyle, color: '#12C8EA' }}>
                                             {habit.streak}
                                         </div>
                                         <div style={statLabelStyle}>Current Streak</div>
                                     </div>
                                     <div style={statItemStyle}>
-                                        <div style={{ ...statValueStyle, color: '#F59E0B' }}>
+                                        <div style={{ ...statValueStyle, color: '#12C8EA' }}>
                                             {habit.longestStreak}
                                         </div>
                                         <div style={statLabelStyle}>Longest Streak</div>

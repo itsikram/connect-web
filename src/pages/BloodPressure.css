@@ -3,7 +3,8 @@
   --bp-muted: #a8adb4;
   --bp-card: rgba(255, 255, 255, 0.045);
   --bp-border: rgba(255, 255, 255, 0.08);
-  --bp-accent: #8b5cf6;
+  --bp-accent: var(--lg-accent-text, #12c8ea);
+  --bp-accent-fill: #057a97;
   --bp-track: rgba(255, 255, 255, 0.1);
   --bp-input: rgba(255, 255, 255, 0.06);
   padding: 10px max(14px, env(safe-area-inset-left, 0px)) 28px max(14px, env(safe-area-inset-right, 0px));
@@ -15,7 +16,7 @@ html[data-theme="light"] .bp-page {
   --bp-muted: #5b616b;
   --bp-card: #ffffff;
   --bp-border: #e2ebee;
-  --bp-accent: #7c3aed;
+  --bp-accent: var(--lg-accent-text, #12c8ea);
   --bp-track: #e2ebee;
   --bp-input: #f9fbfb;
   background: #eff4f6;
@@ -115,7 +116,7 @@ html[data-theme="light"] .bp-page {
 }
 
 .bp-pulse i {
-  color: #f43f5e;
+  color: var(--bp-accent);
 }
 
 .bp-tag {
@@ -246,7 +247,7 @@ html[data-theme="light"] .bp-page {
 
 .bp-btn-primary {
   border: 0;
-  background: var(--bp-accent);
+  background: var(--bp-accent-fill);
   color: #fff;
 }
 

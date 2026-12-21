@@ -52,7 +52,7 @@ const CameraFilterStrip = ({
             onChange={(e) => onIntensity(Number(e.target.value))}
             aria-label="Filter intensity"
             style={{
-              background: `linear-gradient(to right, #ffd60a ${intensity}%, rgba(255,255,255,0.22) ${intensity}%)`,
+              background: `linear-gradient(to right, #12c8ea ${intensity}%, rgba(255,255,255,0.22) ${intensity}%)`,
             }}
           />
           <span className="camera-intensity-val">{intensity}</span>

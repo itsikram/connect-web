@@ -11,10 +11,10 @@
   --smp-on-accent: #001014;
   --smp-soft: rgba(18, 200, 234, 0.16);
   --smp-shine: rgba(255, 255, 255, 0.07);
-  --smp-audio: #c4a1ff;
-  --smp-video: #ffb067;
-  --smp-pdf: #ff8a84;
-  --smp-archive: #f3cf5b;
+  --smp-audio: var(--smp-accent);
+  --smp-video: var(--smp-accent);
+  --smp-pdf: var(--smp-accent);
+  --smp-archive: var(--smp-accent);
 
   position: fixed;
   inset: 0;
@@ -40,10 +40,10 @@ html[data-theme="light"] .smp {
   --smp-on-accent: #ffffff;
   --smp-soft: rgba(5, 122, 151, 0.12);
   --smp-shine: rgba(255, 255, 255, 0.7);
-  --smp-audio: #7c3aed;
-  --smp-video: #b45309;
-  --smp-pdf: #c81e1e;
-  --smp-archive: #8a6100;
+  --smp-audio: var(--smp-accent);
+  --smp-video: var(--smp-accent);
+  --smp-pdf: var(--smp-accent);
+  --smp-archive: var(--smp-accent);
 }
 
 .smp button {

@@ -2,7 +2,7 @@
    the --lg-* variables. */
 
 .emo-page {
-  --emo-accent: #f59e0b;
+  --emo-accent: var(--lg-accent-text, #12c8ea);
   --emo-card: rgba(255, 255, 255, 0.045);
   --emo-track: rgba(255, 255, 255, 0.1);
   padding: 10px max(14px, env(safe-area-inset-left, 0px)) 28px max(14px, env(safe-area-inset-right, 0px));
@@ -10,7 +10,7 @@
 }
 
 html[data-theme="light"] .emo-page {
-  --emo-accent: #b45309;
+  --emo-accent: var(--lg-accent-text, #12c8ea);
   --emo-card: #ffffff;
   --emo-track: #e2ebee;
   background: #eff4f6;

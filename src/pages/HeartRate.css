@@ -3,7 +3,8 @@
   --hr-muted: #a8adb4;
   --hr-card: rgba(255, 255, 255, 0.045);
   --hr-border: rgba(255, 255, 255, 0.08);
-  --hr-accent: #f43f5e;
+  --hr-accent: var(--lg-accent-text, #12c8ea);
+  --hr-accent-fill: #057a97;
   --hr-track: rgba(255, 255, 255, 0.1);
   padding: 10px max(14px, env(safe-area-inset-left, 0px)) 28px
     max(14px, env(safe-area-inset-right, 0px));
@@ -15,7 +16,7 @@ html[data-theme="light"] .hr-page {
   --hr-muted: #5b616b;
   --hr-card: #ffffff;
   --hr-border: #e2ebee;
-  --hr-accent: #e11d48;
+  --hr-accent: var(--lg-accent-text, #12c8ea);
   --hr-track: #e2ebee;
   background: #eff4f6;
   min-height: calc(100dvh - var(--site-header-height, 64px));
@@ -281,7 +282,7 @@ html[data-theme="light"] .hr-page {
 
 .hr-btn-primary {
   border: 0;
-  background: var(--hr-accent);
+  background: var(--hr-accent-fill);
   color: #fff;
 }
 

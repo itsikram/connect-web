@@ -190,6 +190,12 @@ const HeaderRight = ({
     closeMenu();
     setConfirmLogout(true);
   };
+  // "Log out" picked in the header search asks the same question.
+  useEffect(() => {
+    const ask = () => setConfirmLogout(true);
+    window.addEventListener("askLogout", ask);
+    return () => window.removeEventListener("askLogout", ask);
+  }, []);
   const confirmLogoutNow = useCallback(() => {
     setConfirmLogout(false);
     if (!logout()?.switchedTo) navigate("/login");

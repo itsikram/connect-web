@@ -225,7 +225,7 @@ const Tasks = () => {
 
     const addButtonStyle = {
         padding: 'clamp(10px, 2.5vw, 14px) clamp(20px, 5vw, 28px)',
-        background: 'linear-gradient(135deg, #10B981, #34D399)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         border: 'none',
         borderRadius: '12px',
         color: '#ffffff',
@@ -257,7 +257,7 @@ const Tasks = () => {
 
     const filterButtonActiveStyle = {
         ...filterButtonStyle,
-        background: 'linear-gradient(135deg, #10B981, #34D399)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         borderColor: 'transparent',
         color: '#ffffff'
     };
@@ -301,7 +301,7 @@ const Tasks = () => {
 
     const checkboxCheckedStyle = {
         ...checkboxStyle,
-        background: 'linear-gradient(135deg, #10B981, #34D399)',
+        background: 'linear-gradient(135deg, #0790B0, #075F78)',
         borderColor: 'transparent'
     };
 
@@ -350,6 +350,7 @@ const Tasks = () => {
     };
 
     const emptyIconStyle = {
+        color: '#12C8EA',
         fontSize: 'clamp(40px, 8vw, 64px)',
         marginBottom: '16px'
     };
@@ -441,7 +442,7 @@ const Tasks = () => {
             {filteredTasks.length === 0 ? (
                 <div style={emptyStateStyle}>
                     <div style={emptyIconStyle}>
-                        {filter === 'completed' ? '✅' : filter === 'active' ? '📋' : '✅'}
+                        <i className={filter === 'active' ? 'fas fa-tasks' : 'fas fa-clipboard-check'} aria-hidden="true"></i>
                     </div>
                     <h2 style={{ margin: '0 0 8px 0', fontSize: '24px' }}>
                         {filter === 'completed' ? 'No completed tasks' : filter === 'active' ? 'No active tasks' : 'No tasks yet'}

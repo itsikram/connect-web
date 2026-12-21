@@ -884,7 +884,7 @@ select {
 
         .button-icon {
           margin-right: 5px;
-          background: #f0506e;
+          background: var(--lg-accent-text, #12c8ea);
           -webkit-mask: var(--icon-video) center / contain no-repeat;
           mask: var(--icon-video) center / contain no-repeat;
           width: 24px;
@@ -894,7 +894,7 @@ select {
 
       li.photo-button {
         .button-icon {
-          background: #2fb872;
+          background: var(--lg-accent-text, #12c8ea);
           -webkit-mask-image: var(--icon-image);
           mask-image: var(--icon-image);
         }
@@ -959,12 +959,12 @@ html[data-theme="light"],
 
     .nf-story-arrow-left,
     .nf-story-arrow-right {
-      background-color: #ffffff;
+      background-color: #ffffff !important;
       color: #151c1f;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 
       &:hover {
-        background-color: #eff4f6;
+        background-color: #eff4f6 !important;
       }
     }
   }
@@ -1082,7 +1082,7 @@ html[data-theme="light"],
       }
 
       .like-comment-share .reacted {
-        color: $pc !important;
+        color: var(--lg-accent-text, #12c8ea) !important;
       }
 
       .comments .comment-container {
@@ -1441,7 +1441,7 @@ html[data-theme="light"],
         }
 
         .reacted {
-          color: $pc !important;
+          color: var(--lg-accent-text, #12c8ea) !important;
         }
       }
     }
@@ -1579,7 +1579,7 @@ html[data-theme="light"],
             }
 
             .reacted {
-              color: $pc;
+              color: var(--lg-accent-text, #12c8ea);
             }
           }
         }
@@ -1715,7 +1715,7 @@ html[data-theme="light"],
             }
 
             .reacted {
-              color: $pc;
+              color: var(--lg-accent-text, #12c8ea);
             }
           }
         }
@@ -2172,7 +2172,7 @@ html[data-theme="light"],
         }
 
         .reacted {
-          color: $pc !important;
+          color: var(--lg-accent-text, #12c8ea) !important;
         }
       }
     }
@@ -2309,7 +2309,7 @@ html[data-theme="light"],
             }
 
             .reacted {
-              color: $pc;
+              color: var(--lg-accent-text, #12c8ea);
             }
           }
         }
@@ -2445,7 +2445,7 @@ html[data-theme="light"],
             }
 
             .reacted {
-              color: $pc;
+              color: var(--lg-accent-text, #12c8ea);
             }
           }
         }
@@ -2712,7 +2712,7 @@ html[data-theme="light"],
               flex-direction: row;
               justify-content: center;
               align-items: center;
-              background-color: $pc;
+              background-color: #057a97;
               border-radius: 7px;
               cursor: pointer;
 
@@ -3060,7 +3060,7 @@ html[data-theme="light"],
             }
 
             .reacted {
-              color: $pc;
+              color: var(--lg-accent-text, #12c8ea);
             }
           }
         }
@@ -3196,7 +3196,7 @@ html[data-theme="light"],
             }
 
             .reacted {
-              color: $pc;
+              color: var(--lg-accent-text, #12c8ea);
             }
           }
         }
@@ -3593,7 +3593,7 @@ html[data-theme="light"],
           }
 
           .reacted {
-            color: $pc !important;
+            color: var(--lg-accent-text, #12c8ea) !important;
           }
         }
       }
@@ -6150,7 +6150,7 @@ html[data-theme="light"],
           .post-meta-buttons {
             .attachment-button-file {
               margin-right: 5px;
-              background: #2fb872;
+              background: var(--lg-accent-text, #12c8ea);
               -webkit-mask: var(--icon-image) center / contain no-repeat;
               mask: var(--icon-image) center / contain no-repeat;
               width: 24px;
