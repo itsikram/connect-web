@@ -1,0 +1,31 @@
+/* Over the messages, below the header and above the composer. Never takes a tap. */
+.mood-rainbow {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 3;
+    contain: strict;
+}
+
+/* The composer lies over the bottom of the full chat's body. */
+.modern-message-container #chatBox .chat-body > .mood-rainbow {
+    bottom: var(--chat-footer-height, 72px);
+}
+
+.mood-rainbow-emoji {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0; /* until its animation starts */
+    text-align: center;
+    white-space: nowrap;
+    user-select: none;
+    will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mood-rainbow {
+        display: none;
+    }
+}
