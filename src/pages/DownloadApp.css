@@ -1,6 +1,58 @@
-/* /download-app. Builds on the Apps menu card styles (Menu.css). */
+/* /download-app. Everything the page needs is here: it must not depend on
+   another page's styles. The page shows the app's themed background
+   (liquid-glass.css), so every colour has a dark and a light value. */
+.download-app-page {
+  --dl-text: var(--lg-text, #e5edf0);
+  --dl-muted: var(--lg-text-muted, #a8b9c0);
+  --dl-accent: var(--lg-accent-text, #12c8ea);
+  --dl-card: var(--lg-surface-lite, rgba(25, 34, 37, 0.72));
+  --dl-card-hover: var(--lg-surface-strong, rgba(25, 34, 37, 0.75));
+  --dl-border: var(--lg-border, rgba(255, 255, 255, 0.12));
+  --dl-android: #3ddc84;
+  --dl-ios: #e2ebee;
+  --dl-expo: #12c8ea;
+  --dl-warn-text: #fde68a;
+  --dl-warn-bg: rgba(251, 191, 36, 0.1);
+  --dl-warn-border: rgba(251, 191, 36, 0.35);
+  --app-accent: var(--dl-android);
+  padding: clamp(20px, 5vw, 48px) max(16px, env(safe-area-inset-right, 0px))
+    calc(32px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  color: var(--dl-text);
+}
+
+html[data-theme="light"] .download-app-page {
+  --dl-android: #15803d;
+  --dl-ios: #374151;
+  --dl-expo: #066b86;
+  --dl-warn-text: #78350f;
+  --dl-warn-bg: #fef3c7;
+  --dl-warn-border: #f3cf73;
+}
+
 .download-app-container {
+  width: 100%;
   max-width: 640px;
+  margin: 0 auto;
+}
+
+.download-app-header {
+  margin-bottom: clamp(16px, 4vw, 24px);
+}
+
+.download-app-header h1 {
+  margin: 0;
+  font-size: clamp(26px, 5vw, 34px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--dl-text);
+}
+
+.download-app-header h1 + p {
+  margin: 8px 0 0;
+  font-size: clamp(15px, 3vw, 16px);
+  line-height: 1.5;
+  color: var(--dl-muted);
 }
 
 .download-app-back {
@@ -8,14 +60,14 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 16px;
-  color: #94a3b8;
+  color: var(--dl-muted);
   font-size: 14px;
   text-decoration: none;
 }
 
 .download-app-back:hover,
 .download-app-back:focus-visible {
-  color: #f2f6f8;
+  color: var(--dl-text);
 }
 
 .download-app-alert {
@@ -24,12 +76,12 @@
   align-items: baseline;
   margin-bottom: 16px;
   padding: 12px 14px;
-  border: 1px solid rgba(251, 191, 36, 0.35);
+  border: 1px solid var(--dl-warn-border);
   border-radius: 12px;
-  background: rgba(251, 191, 36, 0.1);
+  background: var(--dl-warn-bg);
   font-size: 14px;
   line-height: 1.5;
-  color: #fde68a;
+  color: var(--dl-warn-text);
 }
 
 .download-app-alert p {
@@ -41,37 +93,126 @@
   gap: 12px;
 }
 
-/* Buttons and disabled divs share the link card look. */
+/* A link, a button or (when not available) a plain div: all look the same. */
 .download-app-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   width: 100%;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 1px solid var(--dl-border);
+  border-radius: 16px;
+  background: var(--dl-card);
   font: inherit;
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   cursor: pointer;
+  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.download-app-card.is-android {
+  --app-accent: var(--dl-android);
+}
+
+.download-app-card.is-ios {
+  --app-accent: var(--dl-ios);
+}
+
+.download-app-card.is-expo {
+  --app-accent: var(--dl-expo);
+}
+
+.download-app-card:not(.is-disabled):hover,
+.download-app-card:focus-visible {
+  color: inherit;
+  background: var(--dl-card-hover);
+  border-color: color-mix(in srgb, var(--app-accent) 45%, transparent);
+}
+
+.download-app-card:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+.download-app-card:not(.is-disabled):active {
+  transform: scale(0.99);
 }
 
 .download-app-card.is-disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.6;
 }
 
-.download-app-card.is-disabled:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: none;
+.download-app-card-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  font-size: 22px;
+  color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 25%, transparent);
 }
 
-.download-app-card .apps-menu-desc {
-  -webkit-line-clamp: 3;
+.download-app-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.download-app-card-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--dl-text);
+}
+
+.download-app-card-desc {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--dl-muted);
+}
+
+.download-app-card-go {
+  flex-shrink: 0;
+  font-size: 15px;
+  color: var(--dl-muted);
+  transition: color 160ms ease;
+}
+
+.download-app-card:not(.is-disabled):hover .download-app-card-go {
+  color: var(--app-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-app-card,
+  .download-app-card-go {
+    transition: none;
+  }
+
+  .download-app-card:not(.is-disabled):active {
+    transform: none;
+  }
 }
 
 .download-app-badge {
   display: inline-block;
-  margin-left: 8px;
+  white-space: nowrap;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  vertical-align: middle;
   color: var(--app-accent);
   background: color-mix(in srgb, var(--app-accent) 14%, transparent);
 }
@@ -80,11 +221,11 @@
   margin: 20px 0 0;
   font-size: 13px;
   line-height: 1.5;
-  color: #94a3b8;
+  color: var(--dl-muted);
 }
 
 .download-app-note a {
-  color: var(--lg-accent-text, #58d8f0);
+  color: var(--dl-accent);
 }
 
 .download-app-eyebrow {
@@ -93,28 +234,28 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--lg-accent-text, #58d8f0);
+  color: var(--dl-accent);
 }
 
 .download-app-section {
   margin-top: 32px;
   font-size: 14px;
   line-height: 1.6;
-  color: #cbd5e1;
+  color: var(--dl-muted);
 }
 
 .download-app-section h2 {
   margin: 0 0 12px;
   font-size: 20px;
   font-weight: 700;
-  color: #f2f6f8;
+  color: var(--dl-text);
 }
 
 .download-app-section h3 {
   margin: 16px 0 6px;
   font-size: 15px;
   font-weight: 700;
-  color: #e2e8f0;
+  color: var(--dl-text);
 }
 
 .download-app-section p,
@@ -136,12 +277,12 @@
 
 .download-app-warnings > div {
   padding: 10px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--dl-border);
 }
 
 .download-app-warnings dt {
   font-weight: 600;
-  color: #f2f6f8;
+  color: var(--dl-text);
 }
 
 .download-app-warnings dd {
@@ -149,11 +290,11 @@
 }
 
 .download-app-section a {
-  color: var(--lg-accent-text, #58d8f0);
+  color: var(--dl-accent);
 }
 
 .download-app-section strong {
-  color: #f2f6f8;
+  color: var(--dl-text);
 }
 
 .download-app-features {
@@ -174,22 +315,22 @@
   width: 18px;
   flex-shrink: 0;
   text-align: center;
-  color: var(--lg-accent-text, #58d8f0);
+  color: var(--dl-accent);
 }
 
 .download-app-faq {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--dl-border);
   padding: 12px 0;
 }
 
 .download-app-faq:last-child {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--dl-border);
 }
 
 .download-app-faq summary {
   cursor: pointer;
   font-weight: 600;
-  color: #f2f6f8;
+  color: var(--dl-text);
 }
 
 .download-app-faq p {
@@ -199,21 +340,6 @@
 @media (min-width: 640px) {
   .download-app-features {
     grid-template-columns: 1fr 1fr;
-  }
-}
-
-/* Menu.css stacks cards vertically on wide screens; keep this list in rows. */
-@media (min-width: 992px) {
-  .download-app-list .apps-menu-card {
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 16px;
-    min-height: 72px;
-  }
-
-  .download-app-list .apps-menu-chevron {
-    display: inline-block;
   }
 }
 
@@ -232,9 +358,9 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border: 1px solid var(--dl-border);
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--dl-card);
 }
 
 .download-app-version-info {
@@ -245,15 +371,16 @@
 
 .download-app-version-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
   font-weight: 700;
-  color: #f2f6f8;
+  color: var(--dl-text);
 }
 
 .download-app-version-meta {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--dl-muted);
 }
 
 .download-app-section a.download-app-version-btn {
