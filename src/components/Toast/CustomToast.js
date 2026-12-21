@@ -75,7 +75,7 @@ const CustomToast = ({
         }}
         aria-label="Close notification"
       >
-        ×
+        <i className="fas fa-times" aria-hidden="true" />
       </button>
       <div className="custom-toast__content">
         {link ? (

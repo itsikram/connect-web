@@ -32,7 +32,7 @@ export const PausedOverlay = ({
     >
       <div className="ludo-paused__card">
         <div className="ludo-paused__icon" aria-hidden="true">
-          ⏸
+          <i className="fas fa-pause" aria-hidden="true" />
         </div>
         <div id="ludo-paused-title" className="ludo-paused__title">
           Game paused

@@ -83,7 +83,7 @@ const IosAddToHomeScreen = () => {
           aria-label="Dismiss"
           onClick={dismiss}
         >
-          ×
+          <i className="fas fa-times" aria-hidden="true" />
         </button>
         <img
           className="ios-a2hs-icon"

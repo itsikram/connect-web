@@ -23,6 +23,20 @@ export const getReactIcon = (type) =>
 
 export const getReactLabel = (type) => REACT_META[type]?.label || "Like";
 
+// Chat reactions are saved as emoji. Those that are one of our six reactions
+// show its icon, any other emoji stays as it is.
+const EMOJI_REACTS = {
+  "👍": "like",
+  "❤": "love",
+  "😂": "haha",
+  "😆": "haha",
+  "😮": "wow",
+  "😢": "sad",
+  "😡": "angry",
+  "😠": "angry",
+};
+export const reactOfEmoji = (emoji) => EMOJI_REACTS[String(emoji).replace(/\uFE0F/g, "")] || null;
+
 export const isReactType = (type) => REACT_TYPES.includes(type);
 
 export const uniquePlacedReacts = (reacts = []) => {

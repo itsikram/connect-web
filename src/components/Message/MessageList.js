@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import UserPP from "../UserPP";
 import { useDispatch, useSelector } from "react-redux";
-import { MdMarkChatRead } from "react-icons/md";
+import ConnectIcon from "../icons/ConnectIcon";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import moment from "moment";
 import {
@@ -535,7 +535,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
         title="Mark all messages as read"
         aria-label={`Mark all ${unreadTotal} unread messages as read`}
       >
-        <MdMarkChatRead aria-hidden="true" focusable="false" />
+        <ConnectIcon name="check-double" />
         <span className="mark-all-read-label">
           {markingAllRead ? "Marking…" : "Mark all as read"}
         </span>
