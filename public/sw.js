@@ -607,6 +607,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // The iPhone profile opens like a page but is a file: on a slow connection
+  // Safari must keep waiting for it, not get the app instead.
+  if (url.pathname.endsWith(".mobileconfig")) {
+    return;
+  }
+
   if (request.mode === "navigate") {
     event.respondWith(respondWithPage(event, request));
     return;
