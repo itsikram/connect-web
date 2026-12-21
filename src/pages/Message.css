@@ -3708,12 +3708,6 @@
 .composer-attach-icon.file {
     background: linear-gradient(135deg, #8b7cff, #6a5acd);
 }
-.composer-attach-icon.live {
-    background: linear-gradient(135deg, #20c997, #0d9f6e);
-}
-.composer-attach-icon.live.active {
-    background: linear-gradient(135deg, #ff6b6b, #e03131);
-}
 .composer-attach-icon.react,
 .composer-attach-icon.react-edit {
     background: rgba(255, 255, 255, 0.08);

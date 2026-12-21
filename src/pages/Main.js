@@ -162,7 +162,6 @@ const VideoCall = lazy(() => import("../components/VideoCall/VideoCall.js"));
 const AudioCall = lazy(() => import("../components/AudioCall/AudioCall.js"));
 const ScreenShareRequests = lazy(() => import("../components/ScreenShare/ScreenShareRequests.js"));
 const WalkieTalkie = lazy(() => import("../walkie/WalkieTalkie.js"));
-const LiveVoice = lazy(() => import("../components/LiveVoice/LiveVoice.js"));
 const SinglePost = lazy(() => import("../components/post/SinglePost.js"));
 const SearchResults = lazy(() => import("./SearchResults"));
 const NotificationTest = lazy(() => import("../components/NotificationTest.js"));
@@ -2300,7 +2299,6 @@ const Main = () => {
     const timer = window.setTimeout(() => {
       import("../components/VideoCall/VideoCall.js");
       import("../components/AudioCall/AudioCall.js");
-      import("../components/LiveVoice/LiveVoice.js");
     }, 400);
     return () => window.clearTimeout(timer);
   }, [isAuthenticated, profileId]);
@@ -3079,7 +3077,6 @@ const Main = () => {
           <AudioCall myId={profileId}></AudioCall>
           <ScreenShareRequests myId={profileId} />
           <WalkieTalkie myId={profileId} />
-          <LiveVoice myId={profileId}></LiveVoice>
         </Suspense>
       ) : null}
       {isAuthenticated && profileId ? <StickyChatBoxContainer /> : null}

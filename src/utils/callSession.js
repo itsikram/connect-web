@@ -7,7 +7,7 @@ const activeCalls = { audio: null, video: null };
 
 // While a call rings or runs it owns the microphone (and the camera for
 // video). Everything else that records (voice typing, voice messages, the AI
-// assistant, live voice, Ludo voice, the emotion camera...) listens here,
+// assistant, the walkie-talkie, Ludo voice, the emotion camera...) listens here,
 // stops when a call starts and refuses to start until it ends, like the Expo
 // app's callSession / "communication-session-active". Otherwise a second
 // capture can silence the call's microphone (iPhone, many Android phones) or

@@ -27,6 +27,7 @@ import {
   onCallBusyChange,
   refuseIfCallBusy,
 } from "../../utils/callSession";
+import { refuseIfWalkieActive } from "../../walkie/walkieSession";
 import useAutoGrowTextarea from "../../hooks/useAutoGrowTextarea";
 import { reportMediaFailure } from "../../utils/mediaPermissions";
 import "./SecureMessage.css";
@@ -79,8 +80,6 @@ const ChatFooter = ({
   const [showMicMenu, setShowMicMenu] = useState(false);
   const [micMenuView, setMicMenuView] = useState("main");
   const [transcribeLang, setTranscribeLang] = useState("en-US");
-  const [isLiveVoiceConnecting, setIsLiveVoiceConnecting] = useState(false);
-  const [isLiveVoiceActive, setIsLiveVoiceActive] = useState(false);
   // Voice message recording
   const [isRecording, setIsRecording] = useState(false);
   const [isUploadingAudio, setIsUploadingAudio] = useState(false);
@@ -551,60 +550,6 @@ const ChatFooter = ({
     addComposerImages(files);
   };
 
-  const isLiveVoiceActiveRef = useRef(false);
-
-  useEffect(() => {
-    const onLiveVoiceStatus = (event) => {
-      const { active, connecting, peerId } = event.detail || {};
-      const isThisChat =
-        !peerId || !connectId || String(peerId) === String(connectId);
-      if (!isThisChat) {
-        if (isLiveVoiceActiveRef.current) {
-          isLiveVoiceActiveRef.current = false;
-          setIsLiveVoiceActive(false);
-          setIsLiveVoiceConnecting(false);
-        }
-        return;
-      }
-      isLiveVoiceActiveRef.current = !!active;
-      setIsLiveVoiceActive(!!active);
-      setIsLiveVoiceConnecting(!!connecting);
-    };
-
-    window.addEventListener("liveVoiceStatus", onLiveVoiceStatus);
-    return () => {
-      window.removeEventListener("liveVoiceStatus", onLiveVoiceStatus);
-    };
-  }, [connectId]);
-
-  const handleLiveVoiceButtonClick = () => {
-    if (isChatLoadingRef.current) return;
-    if (isLiveVoiceActiveRef.current) {
-      window.dispatchEvent(new CustomEvent("stopLiveVoice"));
-      return;
-    }
-
-    const channelName = room || [userId, connectId].sort().join("_");
-    if (!channelName || !connectId || !userId) return;
-
-    setIsLiveVoiceConnecting(true);
-
-    const connectName =
-      connectProfile?.fullName ||
-      connectProfile?.user?.firstName ||
-      "Connect";
-
-    window.dispatchEvent(
-      new CustomEvent("startLiveVoice", {
-        detail: {
-          to: String(connectId),
-          channelName,
-          connectName,
-        },
-      }),
-    );
-  };
-
   // ---------------- Voice Message (MediaRecorder) -----------------
   const pickSupportedMimeType = () => {
     const candidates = [
@@ -683,7 +628,7 @@ const ChatFooter = ({
 
   const startRecording = useCallback(async () => {
     if (isRecording || isUploadingAudio) return;
-    if (refuseIfCallBusy()) return;
+    if (refuseIfCallBusy() || refuseIfWalkieActive()) return;
     stopTranscription();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -749,7 +694,7 @@ const ChatFooter = ({
       setShowMicMenu(false);
       setMicMenuView("main");
       setShowAttachTray(false);
-      if (refuseIfCallBusy()) return;
+      if (refuseIfCallBusy() || refuseIfWalkieActive()) return;
       if (!isTranscribeSupported) {
         window.alert(
           "Live transcription is not available. Use Chrome or Edge for English, or check your connection for Deepgram.",
@@ -1551,55 +1496,6 @@ const ChatFooter = ({
                   ></i>
                 </span>
                 <span className="composer-attach-label">File</span>
-              </div>
-
-              <div
-                className={`composer-attach-item ${isLiveVoiceConnecting || isRecording || isUploadingAudio ? "disabled" : ""}`}
-                onClick={
-                  isLiveVoiceConnecting || isRecording || isUploadingAudio
-                    ? null
-                    : () => {
-                        setShowAttachTray(false);
-                        handleLiveVoiceButtonClick();
-                      }
-                }
-                onKeyDown={
-                  isLiveVoiceConnecting || isRecording || isUploadingAudio
-                    ? null
-                    : (e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setShowAttachTray(false);
-                          handleLiveVoiceButtonClick();
-                        }
-                      }
-                }
-                role="button"
-                tabIndex={
-                  isLiveVoiceConnecting || isRecording || isUploadingAudio
-                    ? -1
-                    : 0
-                }
-                aria-label={
-                  isLiveVoiceActive ? "Stop live voice" : "Live voice"
-                }
-              >
-                <span
-                  className={`composer-attach-icon live ${isLiveVoiceActive ? "active" : ""}`}
-                >
-                  <i
-                    className={
-                      isLiveVoiceConnecting
-                        ? "fas fa-spinner fa-spin"
-                        : isLiveVoiceActive
-                          ? "fas fa-phone-slash"
-                          : "fas fa-headset"
-                    }
-                  ></i>
-                </span>
-                <span className="composer-attach-label">
-                  {isLiveVoiceActive ? "Stop" : "Live"}
-                </span>
               </div>
 
               <div

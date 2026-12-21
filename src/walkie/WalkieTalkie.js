@@ -5,6 +5,7 @@ import config from "../config/config.json";
 import { createWalkieEngine, WALKIE_EVENTS } from "./walkieEngine";
 import { WALKIE_OPEN_EVENT, linkLabel } from "./walkieOpen";
 import { setWalkieActive } from "./walkieSession";
+import { isCallBusy, onCallBusyChange, refuseIfCallBusy } from "../utils/callSession";
 import "./WalkieTalkie.css";
 
 const avatarOf = (pic) => pic || config?.defaultProfile;
@@ -30,6 +31,10 @@ const WalkieTalkie = ({ myId }) => {
   const engineRef = useRef(null);
   const sessionRef = useRef(null);
   sessionRef.current = session;
+  const invitesRef = useRef(invites);
+  invitesRef.current = invites;
+  // A call owns the microphone and speaker: no walkie-talkie during one.
+  const [callBusy, setCallBusy] = useState(isCallBusy);
 
   const stop = useCallback(() => {
     const engine = engineRef.current;
@@ -43,6 +48,7 @@ const WalkieTalkie = ({ myId }) => {
   const start = useCallback(
     ({ peerId, peerName, peerPic }) => {
       if (!peerId || String(peerId) === String(myId)) return;
+      if (refuseIfCallBusy("Finish your call before using the walkie-talkie.")) return;
       if (sessionRef.current?.peerId === String(peerId)) {
         setMinimized(false);
         engineRef.current?.unlockAudio();
@@ -77,6 +83,11 @@ const WalkieTalkie = ({ myId }) => {
     const onInvite = (invite) => {
       if (!invite?.from) return;
       if (sessionRef.current?.peerId === String(invite.from)) return; // already talking with them
+      if (isCallBusy()) {
+        // In a call: the friend sees "can't talk right now" instead of waiting.
+        socket.emit("walkie:decline", { to: invite.from });
+        return;
+      }
       setInvites((prev) => [...prev.filter((i) => i.from !== invite.from), invite]);
     };
     const onInviteCancel = ({ from } = {}) => {
@@ -93,6 +104,21 @@ const WalkieTalkie = ({ myId }) => {
       socket.off("connect", onConnect);
     };
   }, []);
+
+  // A call started (ringing, placed or answered): the walkie-talkie closes
+  // at once, so the call has the microphone and speaker to itself, and the
+  // people waiting for an answer are told.
+  useEffect(
+    () =>
+      onCallBusyChange((busy) => {
+        setCallBusy(Boolean(busy));
+        if (!busy) return;
+        stop();
+        invitesRef.current.forEach((i) => socket.emit("walkie:decline", { to: i.from }));
+        setInvites([]);
+      }),
+    [stop],
+  );
 
   useEffect(() => {
     const onOpen = (event) => start(event.detail || {});
@@ -182,7 +208,7 @@ const WalkieTalkie = ({ myId }) => {
   else if (talking === "them") buttonText = `${name.split(" ")[0]} is talking`;
   else if (state?.requesting) buttonText = "…";
 
-  const invite = invites[0];
+  const invite = callBusy ? null : invites[0];
 
   return createPortal(
     <>
