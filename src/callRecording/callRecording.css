@@ -1,0 +1,192 @@
+/* Call recording on the call screen (CallRecording.js). */
+
+.crec {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  pointer-events: none;
+}
+
+.crec-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 18px;
+  background: rgba(8, 18, 27, 0.76);
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+.crec-toggle:hover:not(:disabled) {
+  border-color: #58d8f0;
+  background: #057a97;
+}
+
+.crec-toggle:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.crec-toggle.is-recording {
+  border-color: #ff6b81;
+  background: #c8102e;
+}
+
+.crec-toggle.is-asking {
+  border-color: #58d8f0;
+}
+
+/* Both people see this while the call is recorded. */
+.crec-badge {
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  /* Over the call screen (.cs-root is 10050). */
+  z-index: 10060;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: rgba(200, 16, 46, 0.92);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* The call is minimized: the badge stays on the page. */
+.crec-badge.is-floating {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  z-index: 100001;
+}
+
+.crec-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  animation: crec-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes crec-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crec-dot { animation: none; }
+}
+
+.crec-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(8, 18, 27, 0.86);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.crec-notice-link {
+  color: #58d8f0;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* "<name> wants to record this call" */
+.crec-ask-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100002;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.crec-ask {
+  width: 100%;
+  max-width: 340px;
+  padding: 22px 20px 18px;
+  border-radius: 18px;
+  background: #0f1d26;
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+
+.crec-ask-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(200, 16, 46, 0.18);
+  color: #ff6b81;
+  font-size: 24px;
+}
+
+.crec-ask h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.crec-ask p {
+  margin: 0 0 18px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.crec-ask-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.crec-btn {
+  flex: 1;
+  min-height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 21px;
+  background: transparent;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.crec-btn.is-primary {
+  border-color: #06acce;
+  background: #06acce;
+  color: #05232c;
+}
+
+.crec-btn:focus-visible,
+.crec-toggle:focus-visible {
+  outline: 2px solid #58d8f0;
+  outline-offset: 2px;
+}

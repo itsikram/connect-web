@@ -332,5 +332,8 @@ export default function useScreenShare({ kind, myUid, peerId, channelName }) {
     handleRemoteLeft,
     handleExistingUser,
     replayRemoteScreen,
+    // For call recording: the pictures of the moment (Agora tracks or null).
+    getLocalScreenTrack: () => (localState === "sharing" ? screenTrackRef.current : null),
+    getRemoteScreenTrack: () => remoteScreenUserRef.current?.videoTrack || null,
   };
 }

@@ -74,6 +74,7 @@ const FA = list({
   inbox: "inbox",
   phone: "phone phone-alt",
   "phone-ring": "phone-volume",
+  "call-record": "phone-record",
   "phone-end": "phone-slash",
   video: "video video-camera",
   "video-slash": "video-slash",

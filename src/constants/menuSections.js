@@ -36,6 +36,7 @@ export const MENU_SECTIONS = [
         sayBn: "কানেক্টস। আপনার বন্ধু আর পরিচিত মানুষ।",
       },
       app("walkie-talkie", { icon: "fas fa-walkie-talkie", colors: BRAND_TILES.dark }),
+      app("call-recordings", { icon: "fas fa-phone-record", colors: BRAND_TILES.mid }),
       {
         key: "find-friends",
         short: "Find friends",

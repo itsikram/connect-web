@@ -230,6 +230,8 @@ const ICONS = {
   },
   phone: { b: PHONE },
   "phone-ring": { b: PHONE, s: "M14.5 4A6.5 6.5 0 0 1 20 9.5M14.5 7.5a3 3 0 0 1 2 2" },
+  // A call being recorded: the handset and a recording dot.
+  "call-record": { b: PHONE, f: C(17.5, 6.5, 3) },
   "phone-end": { b: PHONE_DOWN },
   "phone-missed": {
     b: "M12 12c-3.6 0-6.8.9-9 2.5-.6.5-.7 1.2-.4 1.8l.7 1.6c.3.7 1.1 1 1.8.8l2.7-.7c.7-.2 1.2-.8 1.2-1.4v-1.3a13 13 0 0 1 6 0v1.3c0 .6.5 1.2 1.2 1.4l2.7.7c.7.2 1.5-.1 1.8-.8l.7-1.6c.3-.6.2-1.3-.4-1.8C18.8 12.900 15.6 12 12 12z",

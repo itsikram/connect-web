@@ -21,6 +21,8 @@ const TILE_EXTRAS = {
   messages: { hint: "Chat with people", words: "message chat chats inbox sms text conversation মেসেজ চ্যাট" },
   connects: { hint: "Your friends and people you know", words: "friend friends contacts people কানেক্ট বন্ধু" },
   "walkie-talkie": { words: "push to talk ptt radio auto join background voice" },
+  // "call" is mostly about calling: Voice and video calls comes first.
+  "call-recordings": { words: "record recording recorded calls audio video saved রেকর্ড কল", after: true },
   "find-friends": { hint: "Suggestions for new connects", words: "add people suggestions know বন্ধু খুঁজুন" },
   videos: { hint: "Watch videos", words: "video watch reels clips ভিডিও" },
   "video-player": { words: "music song songs audio playlist গান" },
@@ -60,6 +62,7 @@ const tileItems = () =>
         url: tile.href,
         flag: tile.flag,
         private: extra.private,
+        after: extra.after,
         words: [tile.short, tile.bn, extra.words].filter(Boolean).join(" "),
       };
     }),
@@ -207,6 +210,7 @@ const SETTING_ROWS = [
   ["privacy", "postVisibility", "Who can see your posts", "post visibility audience public private hide everyone only me stories videos"],
   ["privacy", "connectRequestVisibility", "Who can send you connect requests", "friend request visibility block strangers"],
   ["privacy", "isShareLocation", "Share my location", "location gps where hide map লোকেশন"],
+  ["privacy", "callRecordingRequests", "Call recording requests", "record recording call consent allow decline ask রেকর্ড কল", { after: true }],
 
   ["feed", "feedOrder", "Show posts", "feed order sort newest first best ranking recent"],
   ["feed", "feedTopics", "Topics you like", "interests interest personalise personalize"],
@@ -237,7 +241,7 @@ const SETTING_ROWS = [
 ];
 
 const settingItems = () =>
-  SETTING_ROWS.map(([section, row, label, words]) => {
+  SETTING_ROWS.map(([section, row, label, words, extra]) => {
     const nav = SETTINGS_NAV.find(({ to }) => sectionId(to) === section);
     return {
       id: `setting:${row}`,
@@ -249,6 +253,7 @@ const settingItems = () =>
       url: `${nav.to}#${row}`,
       section: `${nav.label} settings`,
       words,
+      after: extra?.after,
     };
   });
 

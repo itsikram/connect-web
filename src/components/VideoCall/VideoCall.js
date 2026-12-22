@@ -19,6 +19,7 @@ import config from "../../config/config.json";
 import audioPreloader from "../../utils/audioPreloader";
 import { CALL_RING_DURATION_MS } from "../../utils/callRingtone";
 import CallTranscript from "../CallTranscript/CallTranscript";
+import CallRecording from "../../callRecording/CallRecording";
 import {
   startRingback,
   stopRingback,
@@ -118,6 +119,7 @@ const readElementAspectRatio = (containerEl) => {
 
 const VideoCall = ({ myId }) => {
   const mySettings = useSelector((state) => state.setting);
+  const myName = useSelector((state) => state.profile?.fullName || "");
   const [isVideoCall, setIsVideoCall] = useState(false);
   const [callerName, setCallerName] = useState("");
   const [callerProfilePic, setCallerProfilePic] = useState("");
@@ -2432,6 +2434,22 @@ const VideoCall = ({ myId }) => {
             isScreenUser={(user) => screenRef.current.isScreenUser(user)}
           />
         )}
+        <CallRecording
+          active={callAccepted && !showEnded && !!currentChannel}
+          connected={mediaConnected}
+          minimized={isMinimized}
+          channelName={currentChannel}
+          peerId={caller}
+          peerName={callerName}
+          peerPic={callerProfilePic}
+          myId={myId}
+          myName={myName}
+          kind="video"
+          getClient={() => clientRef.current}
+          getLocalTracks={() => localTracks.current}
+          isScreenUser={(user) => screenRef.current.isScreenUser(user)}
+          getScreen={() => screenRef.current}
+        />
       </CallScreen>
       {/* Always render audio element to avoid autoplay issues when tab is not focused */}
       <audio

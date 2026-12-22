@@ -24,6 +24,18 @@ export const MENU_APPS = [
     href: "/walkie-talkie",
   },
   {
+    key: "call-recordings",
+    name: "Call recordings",
+    short: "Recordings",
+    bn: "কল রেকর্ড",
+    desc: "Calls you recorded, kept on this device",
+    say: "Call recordings. Listen to calls you recorded.",
+    sayBn: "কল রেকর্ড। আপনার রেকর্ড করা কল শুনুন।",
+    icon: "⏺️",
+    faIcon: "fa-phone-record",
+    href: "/call-recordings",
+  },
+  {
     key: "camera",
     name: "Camera",
     short: "Camera",

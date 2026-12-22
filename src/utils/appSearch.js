@@ -51,7 +51,9 @@ export const appMatchScore = (item, query) => {
   const startsAny = (list, part) => list.some((word) => word.startsWith(part));
 
   if (label === whole || label === typed.join(" ")) return 7;
-  if (label.startsWith(whole)) return 6;
+  // "after": a name that starts with a word that mostly means something else
+  // here ("Call recordings" for "call") comes after the other good matches.
+  if (label.startsWith(whole)) return item.after ? 4.5 : 6;
   if (every((part) => startsAny(labelWords, part))) return 5;
   // One letter says too little to look any further than the names.
   if (whole.length < 2) return 0;
