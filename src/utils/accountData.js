@@ -45,6 +45,7 @@ const ACCOUNT_KEYS = new Set([
   "cached_video_player_saved",
   "cached_video_player_saved_ts",
   "connect.mediaPlayer.lastPlayback",
+  "connectCallCaptions",
   // What this account has already been shown
   "feed:topicsPromptDismissed",
   "lastPostId",

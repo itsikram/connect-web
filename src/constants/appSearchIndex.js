@@ -20,7 +20,7 @@ import { SETTINGS_NAV } from "./settingsNav";
 const TILE_EXTRAS = {
   messages: { hint: "Chat with people", words: "message chat chats inbox sms text conversation মেসেজ চ্যাট" },
   connects: { hint: "Your friends and people you know", words: "friend friends contacts people কানেক্ট বন্ধু" },
-  "walkie-talkie": { words: "push to talk ptt radio" },
+  "walkie-talkie": { words: "push to talk ptt radio auto join background voice" },
   "find-friends": { hint: "Suggestions for new connects", words: "add people suggestions know বন্ধু খুঁজুন" },
   videos: { hint: "Watch videos", words: "video watch reels clips ভিডিও" },
   "video-player": { words: "music song songs audio playlist গান" },
@@ -150,6 +150,7 @@ const FEATURE_ITEMS = [
   feature("switch-account", "Switch account", "Or add another one", "fa-user-friends", MID, "switch-account", "accounts change login multiple second অ্যাকাউন্ট"),
   feature("logout", "Log out", "Leave this account on this device", "fa-sign-out-alt", ["#EF4444", "#B91C1C"], "logout", "logout sign out signout exit লগ আউট"),
   inChat("calls", "Voice and video calls", "Open a chat, then tap the phone or the camera", "fa-phone", "call calling ring audio phone কল"),
+  inChat("call-captions", "Live captions in calls", "In a call, tap Captions to read what they say", "fa-closed-captioning", "caption captions subtitle subtitles transcript text deaf hearing call ক্যাপশন"),
   inChat("secure-message", "Secure message", "In a chat: vanishes after it's read", "fa-lock", "secret disappearing vanish private hidden"),
   inChat("shared-media", "Shared media", "Open a chat, then User info", "fa-photo-video", "photos files links sent chat"),
   inChat("person-sounds", "Sounds for one person", "Open a chat, then User info, Sounds", "fa-music", "ringtone tone custom contact message sound"),
