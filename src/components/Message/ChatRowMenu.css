@@ -26,6 +26,14 @@
   outline: none;
 }
 
+/* The panel takes the focus when the menu was opened with a finger; the
+   site's focus ring does not belong around the whole sheet. */
+.chat-row-menu-layer .chat-row-menu:focus,
+.chat-row-menu-layer .chat-row-menu:focus-visible {
+  outline: 0 !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45) !important;
+}
+
 .is-popover .chat-row-menu {
   position: fixed;
   width: 236px;
