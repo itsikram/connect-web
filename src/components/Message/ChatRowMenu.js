@@ -9,7 +9,7 @@ export const ROW_ACTIONS = {
     icon: "fas fa-broom",
     title: (name) => `Clear conversation with ${name}?`,
     text: (name) =>
-      `Every message is removed for both of you and can't be brought back. ${name} stays in your list.`,
+      `Every message is deleted for both of you and can't be brought back. ${name} stays in your list.`,
     confirm: "Clear",
     busy: "Clearing…",
     danger: true,
@@ -18,8 +18,11 @@ export const ROW_ACTIONS = {
     label: "Delete chat",
     icon: "fas fa-trash",
     title: (name) => `Delete chat with ${name}?`,
-    text: (name) =>
-      `Every message is removed for both of you and can't be brought back. ${name} leaves your Messages list until one of you writes again.`,
+    // Without messages there is nothing to lose: only the row goes.
+    text: (name, hasMessages = true) =>
+      hasMessages
+        ? `Every message is deleted for both of you and can't be brought back. ${name} leaves your message list until one of you writes again.`
+        : `${name} leaves your message list until one of you writes again.`,
     confirm: "Delete",
     busy: "Deleting…",
     danger: true,
@@ -187,7 +190,7 @@ const ChatRowMenu = ({ menu, blocked, busy, onAction, onClose }) => {
         {confirming ? (
           <div className="chat-row-menu-confirm">
             <h3 className="chat-row-menu-title">{action.title(name)}</h3>
-            <p className="chat-row-menu-text">{action.text(name)}</p>
+            <p className="chat-row-menu-text">{action.text(name, Boolean(menu.hasMessages))}</p>
             <div className="chat-row-menu-buttons">
               <button
                 type="button"

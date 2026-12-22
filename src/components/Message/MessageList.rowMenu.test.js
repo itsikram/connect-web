@@ -67,7 +67,9 @@ test("a right click on a row opens its menu, with clear only when there are mess
 
   openMenu("Dara Test");
   expect(screen.queryByRole("menuitem", { name: "Clear conversation" })).not.toBeInTheDocument();
-  expect(screen.getByRole("menuitem", { name: "Delete chat" })).toBeInTheDocument();
+  // And a chat without messages is not told that messages are deleted.
+  fireEvent.click(screen.getByRole("menuitem", { name: "Delete chat" }));
+  expect(screen.getByText("Dara Test leaves your message list until one of you writes again.")).toBeInTheDocument();
 });
 
 test("the row's more button opens the same menu and does not open the chat", async () => {
