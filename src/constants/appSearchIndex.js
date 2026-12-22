@@ -210,6 +210,7 @@ const SETTING_ROWS = [
   ["privacy", "postVisibility", "Who can see your posts", "post visibility audience public private hide everyone only me stories videos"],
   ["privacy", "connectRequestVisibility", "Who can send you connect requests", "friend request visibility block strangers"],
   ["privacy", "isShareLocation", "Share my location", "location gps where hide map লোকেশন"],
+  ["privacy", "nearbyPeople", "People nearby", "nearby near around close discover meet new popup কাছাকাছি আশেপাশে", { after: true }],
   ["privacy", "callRecordingRequests", "Call recording requests", "record recording call consent allow decline ask রেকর্ড কল", { after: true }],
 
   ["feed", "feedOrder", "Show posts", "feed order sort newest first best ranking recent videos watch"],

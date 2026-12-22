@@ -35,6 +35,30 @@ describe('settings rows', () => {
         expect(store.getState().setting.postVisibility).toBe(postsBefore);
     });
 
+    it('People nearby is off until chosen, and turning it on asks the browser for the location', async () => {
+        const getCurrentPosition = jest.fn((ok) => ok({ coords: { latitude: 1, longitude: 2, accuracy: 9 } }));
+        Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } });
+        api.post.mockImplementation((url, body) =>
+            Promise.resolve({ status: 200, data: { nearbyPeople: body.nearbyPeople ? 'on' : 'off' } }));
+        const store = open(PrivacySetting);
+        const row = screen.getByRole('switch', { name: 'People nearby' });
+        expect(row).not.toBeChecked();
+
+        fireEvent.click(row);
+
+        expect(row).toBeChecked();
+        expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+        await screen.findByText('Saved');
+        expect(api.post).toHaveBeenCalledWith('/setting/update', { nearbyPeople: true });
+        // The server's own word for it replaces the switch's true.
+        expect(store.getState().setting.nearbyPeople).toBe('on');
+        expect(row).toBeChecked();
+
+        fireEvent.click(row);
+        await waitFor(() => expect(store.getState().setting.nearbyPeople).toBe('off'));
+        expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    });
+
     it('puts the old value back and says so when saving fails', async () => {
         jest.spyOn(console, 'error').mockImplementation(() => {});
         api.post.mockRejectedValue(new Error('offline'));

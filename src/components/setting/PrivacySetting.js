@@ -1,10 +1,26 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { ChoiceRow, SelectRow, SettingCard, SwitchRow, useSettingSaver } from './settingUi';
+import { askForLocation, modeOf } from '../../nearby/nearbyPeople';
+import { showInfoToast } from '../../utils/toastUtils';
 
 const PrivacySetting = () => {
     const settings = useSelector((state) => state.setting);
     const { save, statusOf } = useSettingSaver();
+
+    // People nearby needs the browser's location permission; asking right
+    // after the click is the moment the person expects that question.
+    const setNearbyPeople = (nearbyPeople) => {
+        save({ nearbyPeople });
+        if (!nearbyPeople) return;
+        askForLocation().then((position) => {
+            if (position?.error?.code !== 1) return;
+            showInfoToast(
+                'This browser is not allowed to use your location yet: allow it for Connect to use People nearby here.',
+                { toastId: 'nearby-location-blocked' },
+            );
+        });
+    };
 
     return (
         <SettingCard>
@@ -41,6 +57,14 @@ const PrivacySetting = () => {
                 checked={settings.isShareLocation !== false}
                 status={statusOf('isShareLocation')}
                 onChange={(isShareLocation) => save({ isShareLocation })}
+            />
+            <SwitchRow
+                id="nearbyPeople"
+                label="People nearby"
+                tip="Get a popup when someone new on Connect is close by, and let them find you the same way. It uses your location while Connect is open. Nobody sees where you are, only that you are nearby."
+                checked={modeOf(settings.nearbyPeople) === 'on'}
+                status={statusOf('nearbyPeople')}
+                onChange={setNearbyPeople}
             />
             <ChoiceRow
                 id="callRecordingRequests"

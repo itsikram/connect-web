@@ -164,6 +164,7 @@ const VideoCall = lazy(() => import("../components/VideoCall/VideoCall.js"));
 const AudioCall = lazy(() => import("../components/AudioCall/AudioCall.js"));
 const ScreenShareRequests = lazy(() => import("../components/ScreenShare/ScreenShareRequests.js"));
 const WalkieTalkie = lazy(() => import("../walkie/WalkieTalkie.js"));
+const NearbyPeople = lazy(() => import("../components/NearbyPeople/NearbyPeople.js"));
 const SinglePost = lazy(() => import("../components/post/SinglePost.js"));
 const SearchResults = lazy(() => import("./SearchResults"));
 const NotificationTest = lazy(() => import("../components/NotificationTest.js"));
@@ -3101,6 +3102,7 @@ const Main = () => {
           <AudioCall myId={profileId}></AudioCall>
           <ScreenShareRequests myId={profileId} />
           <WalkieTalkie myId={profileId} />
+          <NearbyPeople myId={profileId} />
         </Suspense>
       ) : null}
       {isAuthenticated && profileId ? <StickyChatBoxContainer /> : null}
