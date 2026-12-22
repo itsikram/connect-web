@@ -7241,28 +7241,28 @@ html[data-theme="light"],
   }
 }
 
-// Modern Button Styling
+// Modern Button Styling: Liquid Glass capsules (see liquid-glass.css)
 .btn {
   border-radius: var(--lg-radius-btn);
-  font-weight: 500;
-  transition: all 0.3s ease;
+  font-weight: 600;
+  transition:
+    transform 0.32s var(--lg-spring),
+    background-color 0.15s ease,
+    box-shadow 0.2s ease,
+    filter 0.15s ease;
   border: none;
   padding: 12px 24px;
   font-size: 14px;
   cursor: pointer;
 
   &.btn-primary {
-    background: linear-gradient(135deg, #057a97 0%, #075f78 100%);
-    color: white;
-    box-shadow: 0 4px 12px rgba($pc, 0.3);
+    background: var(--lg-prominent-sheen), var(--lg-prominent);
+    color: var(--lg-prominent-text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), var(--lg-prominent-shadow);
 
     &:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba($pc, 0.4);
-    }
-
-    &:active {
-      transform: translateY(0);
+      background: var(--lg-prominent-sheen), var(--lg-prominent-hover);
+      color: var(--lg-prominent-text);
     }
   }
 
@@ -7275,21 +7275,18 @@ html[data-theme="light"],
     &:hover {
       background: var(--lg-fill-hover);
       color: var(--lg-text);
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
     }
   }
 
   &.btn-outline {
-    background: transparent;
-    color: $pc;
-    border: 2px solid $pc;
+    background: var(--lg-fill);
+    color: var(--lg-accent-text);
+    border: 1px solid var(--lg-border);
+    box-shadow: var(--lg-highlight);
 
     &:hover {
-      background: $pc;
-      color: white;
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba($pc, 0.3);
+      background: var(--lg-fill-strong);
+      color: var(--lg-accent-text);
     }
   }
 }

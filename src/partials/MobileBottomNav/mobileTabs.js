@@ -60,6 +60,15 @@ export const isTabRoute = (pathname) => {
   );
 };
 
+// Which tab the sliding lens sits under: the same matching as the tabs'
+// NavLinks (`end` tabs match exactly, the others their sub-pages too).
+export const activeTabIndex = (pathname) => {
+  const path = normalize(pathname);
+  return MOBILE_TABS.findIndex((tab) =>
+    tab.end ? path === tab.to : path === tab.to || path.startsWith(`${tab.to}/`),
+  );
+};
+
 // Pages opened from the Menu go back to it when there is no history to
 // return to (a page opened from a link or straight after launch).
 const MENU_PAGE_ROOTS = [

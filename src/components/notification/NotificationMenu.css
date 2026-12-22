@@ -163,38 +163,42 @@
 }
 
 .notif-filter-tabs {
+    /* iOS segmented control: a capsule track with a glass "lens". */
     display: flex;
-    gap: 8px;
-    padding: 4px 16px 10px;
+    gap: 2px;
+    margin: 4px 16px 10px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--lg-field, rgba(255, 255, 255, 0.07));
 }
 
 .notif-filter-tab {
+    flex: 1 1 0;
+    min-height: 32px;
     border: 0;
     background: transparent;
     color: var(--lg-text-muted, #a8b9c0);
     font-weight: 600;
-    font-size: 14px;
-    padding: 8px 16px;
-    border-radius: 20px;
+    font-size: 13.5px;
+    padding: 6px 14px;
+    border-radius: 999px;
     cursor: pointer;
     white-space: nowrap;
     transition:
-        background 0.15s ease,
-        color 0.15s ease;
+        background 0.2s ease,
+        color 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .notif-filter-tab:hover {
-    background: var(--lg-fill-strong, #2f4047);
     color: var(--lg-text, #e1eaee);
 }
 
-.notif-filter-tab.active {
-    background: var(--lg-accent-fill-blue, #263951);
-    color: #0790b0;
-}
-
+.notif-filter-tab.active,
 .notif-filter-tab.active:hover {
-    background: var(--lg-accent-fill-blue-hover, #2c4260);
+    background: var(--lg-lens, rgba(255, 255, 255, 0.13));
+    box-shadow: var(--lg-lens-edge, none);
+    color: var(--lg-text, #e1eaee);
 }
 
 .notif-scroll {
