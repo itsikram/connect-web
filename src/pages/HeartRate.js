@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  createPulseCamera,
+  createPulseFaceTracker,
+  createPulseFrameLoop,
   createPulseSession,
+  pulseWithin,
   readFaceColour,
   readFingerColour,
   PULSE_FACE_GUIDE,
@@ -21,11 +25,15 @@ import "./HeartRate.css";
 const HISTORY_KEY = "heart_rate_history";
 const MODE_KEY = "heart_rate_mode";
 const HISTORY_SIZE = 10;
-const FINGER_SAMPLE_W = 40;
-const FINGER_SAMPLE_H = 30;
+const FINGER_SAMPLE_W = 80;
+const FINGER_SAMPLE_H = 60;
 const FACE_SAMPLE_W = 320;
 const FACE_MODEL_WAIT_MS = 20000; // then measure inside the oval guide instead
-const LANDMARKS_STALE_MS = 700;
+// Camera calls that some phones never answer get this long, then the scan goes on without them.
+const DEVICES_WAIT_MS = 1500;
+const PLAY_WAIT_MS = 3000;
+const TORCH_WAIT_MS = 3000;
+const NO_PICTURE_MS = 10000; // a camera that shows nothing for this long ends the scan
 const MIN_FACE_SIZE = 0.09; // outer eye corners apart, as a share of the frame width
 
 const loadHistory = () => {
@@ -68,6 +76,46 @@ const cameraProblem = (error) => {
   return `The camera could not start (${(error && (error.message || name)) || "unknown error"}).`;
 };
 
+// Why a scan ended without a reading (the session's `reason`), and what to do.
+const noReading = (how, reason) => {
+  if (reason === "no-picture")
+    return "The camera didn't give a picture. Close other apps or tabs that use the camera, then press Start again.";
+  if (how.mode === "face") {
+    if (reason === "no-contact")
+      return "No face was found. Press Start again and keep your face in the frame, in good light.";
+    if (reason === "dark")
+      return "There wasn't enough light on your face. Face a window or a bright lamp, then try again. Or use Fingertip mode.";
+    return "Couldn't get a steady reading. Face a window or a bright lamp so your face is evenly lit, keep your head still, don't talk, and avoid flickering light.";
+  }
+  if (reason === "no-contact")
+    return "No fingertip was found on the camera. Press Start again, then cover the back camera lens completely with your fingertip.";
+  if (reason === "dark")
+    return how.torch
+      ? "Not enough light came through your finger. Cover the flash as well as the camera with the same fingertip, press lightly, and try again."
+      : "It was too dark to measure. This browser can't turn on the flash, so hold your fingertip up to a bright lamp or window. Or try Face mode.";
+  if (reason === "bright")
+    return "The light washed out the picture. Lay your fingertip flat over the camera lens so it covers it completely, and try again.";
+  return how.torch
+    ? "Couldn't get a steady reading. Cover the camera and flash fully with your fingertip, rest your hand on something, press lightly, and keep still."
+    : "Couldn't get a steady reading. This browser can't turn on the flash, so the camera needs light through your finger: sit near a bright lamp or window, cover the camera fully and keep still. Or try Face mode.";
+};
+
+// What to fix while a scan is running (the session's `hint`).
+const hintText = (hint, torch, face) => {
+  if (face) {
+    if (hint === "dark") return "Your face is quite dark. Face a window or a bright lamp.";
+    if (hint === "still") return "The signal is unsteady. Keep your head still, don't talk, and keep the light steady.";
+    return "";
+  }
+  if (hint === "dark")
+    return torch
+      ? "Very little light is getting through. Cover the flash too, with the same fingertip."
+      : "It's too dark. Hold your fingertip up to a bright lamp or window.";
+  if (hint === "bright") return "The light is washing out the picture. Lay your fingertip flat over the camera lens.";
+  if (hint === "still") return "The signal is unsteady. Rest your hand on something, press lightly and keep still.";
+  return "";
+};
+
 const torchCapable = (track) => {
   try {
     return Boolean(track && track.getCapabilities && track.getCapabilities().torch);
@@ -88,7 +136,7 @@ async function preferTorchCamera(stream, constraints) {
   if (!supported.torch || torchCapable(track)) return stream;
   let devices = [];
   try {
-    devices = await navigator.mediaDevices.enumerateDevices();
+    devices = await pulseWithin(navigator.mediaDevices.enumerateDevices(), DEVICES_WAIT_MS, []);
   } catch {
     return stream;
   }
@@ -225,8 +273,8 @@ export default function HeartRate() {
   const waveRef = useRef(null);
   const overlayRef = useRef(null);
   const streamRef = useRef(null);
-  const loopRef = useRef({ raf: 0, vfc: 0, timer: 0, video: null });
-  const faceRef = useRef({ landmarks: null, at: 0, detection: null, gen: 0 });
+  const loopRef = useRef(null); // the running frame loop
+  const faceRef = useRef({ tracker: null, detection: null, gen: 0 });
   const sampleCanvasRef = useRef(null);
 
   const [mode, setMode] = useState(initialMode);
@@ -234,9 +282,11 @@ export default function HeartRate() {
   const [problem, setProblem] = useState("");
   const [contact, setContact] = useState(false);
   const [extended, setExtended] = useState(false);
+  const [away, setAway] = useState(false); // the fingertip slipped off a moment ago
+  const [hint, setHint] = useState(null); // dark | bright | still | null
   const [torch, setTorch] = useState(null); // null unknown, true on, false not available
   const [tracking, setTracking] = useState(null); // face: loading | landmarks | guide
-  const [faceTip, setFaceTip] = useState(null); // face: find | closer | null
+  const [faceTip, setFaceTip] = useState(null); // face: find | closer | bright | dark | null
   const [progress, setProgress] = useState(0);
   const [liveBpm, setLiveBpm] = useState(null);
   const [result, setResult] = useState(null);
@@ -254,18 +304,12 @@ export default function HeartRate() {
       }
     }
     face.detection = null;
-    face.landmarks = null;
-    face.at = 0;
+    face.tracker = null;
   }, []);
 
   const stopCamera = useCallback(() => {
-    const loop = loopRef.current;
-    cancelAnimationFrame(loop.raf);
-    clearTimeout(loop.timer);
-    if (loop.vfc && loop.video && loop.video.cancelVideoFrameCallback) {
-      loop.video.cancelVideoFrameCallback(loop.vfc);
-    }
-    loopRef.current = { raf: 0, vfc: 0, timer: 0, video: null };
+    if (loopRef.current) loopRef.current.stop();
+    loopRef.current = null;
     stopFaceTracking();
     const stream = streamRef.current;
     streamRef.current = null;
@@ -305,19 +349,15 @@ export default function HeartRate() {
   };
 
   const finish = useCallback(
-    (summary, how) => {
+    (summary, how, reason) => {
       stopCamera();
       setExtended(false);
       setContact(false);
+      setAway(false);
+      setHint(null);
       if (!summary) {
         setPhase("error");
-        setProblem(
-          how.mode === "face"
-            ? "Couldn't get a steady reading. Face a window or a bright lamp so your face is evenly lit, keep your head still, don't talk, and avoid flickering light."
-            : how.torch
-              ? "Couldn't get a steady reading. Cover the camera and flash fully with your fingertip, rest your hand on something, press lightly, and keep still."
-              : "Couldn't get a steady reading. This browser can't turn on the flash, so the camera needs light through your finger: sit near a bright lamp or window, cover the camera fully and keep still. Or try Face mode."
-        );
+        setProblem(noReading(how, reason));
         return;
       }
       const entry = { bpm: summary.bpm, quality: summary.quality, mode: how.mode, at: Date.now() };
@@ -343,18 +383,22 @@ export default function HeartRate() {
     (video, onLost) => {
       const face = faceRef.current;
       const gen = ++face.gen;
-      const onFrame = ({ landmarks, at }) => {
-        if (face.gen !== gen || !landmarks) return;
-        face.landmarks = landmarks;
-        face.at = at;
+      // Keeps the measured areas steady and paces the detector, so most of
+      // the time goes to sampling the camera.
+      const tracker = createPulseFaceTracker();
+      face.tracker = tracker;
+      const onFrame = ({ landmarks, at, ms, width, height }) => {
+        if (face.gen !== gen) return;
+        tracker.update(landmarks, at, ms, width ? height / width : undefined);
       };
       const loading = import("../utils/onDeviceExpressions").then((m) =>
         m.startOnDeviceExpressionDetection(video, {
           onFrame,
+          pace: () => tracker.nextDelay(),
           onError: () => {
             if (face.gen !== gen) return;
             face.detection = null;
-            face.landmarks = null;
+            tracker.reset();
             onLost();
           },
         })
@@ -384,6 +428,8 @@ export default function HeartRate() {
     setProgress(0);
     setContact(false);
     setExtended(false);
+    setAway(false);
+    setHint(null);
     setTorch(null);
     setTracking(null);
     setFaceTip(null);
@@ -416,7 +462,7 @@ export default function HeartRate() {
     const video = videoRef.current;
     video.srcObject = stream;
     try {
-      await video.play();
+      await pulseWithin(video.play(), PLAY_WAIT_MS);
     } catch {
       /* autoplay of a muted inline video is allowed; ignore */
     }
@@ -425,7 +471,7 @@ export default function HeartRate() {
 
     let faceMode = null; // face: "loading" until the landmarks decision
     if (mode === "finger") {
-      how.torch = await turnOnTorch(track);
+      how.torch = await pulseWithin(turnOnTorch(track), TORCH_WAIT_MS, false);
       if (streamRef.current !== stream) return;
       setTorch(how.torch);
     } else {
@@ -458,6 +504,8 @@ export default function HeartRate() {
       return { w, h };
     };
     const session = createPulseSession({ mode });
+    // Fingertip: keeps the flash on and the picture measurable.
+    const camera = mode === "finger" ? createPulseCamera(track, { torch: how.torch }) : null;
     let lastUi = 0;
     let lastOverlay = 0;
     let wasContact = false;
@@ -466,20 +514,37 @@ export default function HeartRate() {
       (waveRef.current && getComputedStyle(waveRef.current).getPropertyValue("--hr-accent").trim()) || "#ef4444";
 
     // One camera frame → one sample.
+    let noPictureSince = null;
     const sample = (now) => {
-      if (video.readyState < 2 || !video.videoWidth) return;
+      if (video.readyState < 2 || !video.videoWidth) {
+        if (noPictureSince === null) noPictureSince = now;
+        else if (now - noPictureSince > NO_PICTURE_MS) finish(null, how, "no-picture");
+        return;
+      }
+      noPictureSince = null;
       const { w, h } = sizeSample();
+      ctx.imageSmoothingQuality = "high"; // average the whole frame into the small sample (less noise)
       ctx.drawImage(video, 0, 0, w, h);
       let state;
       if (mode === "finger") {
         const c = readFingerColour(ctx, w, h);
+        camera.update(now, c.r, c.g, c.b);
         state = session.push(now, c.r, c.g, c.b, c.covered);
       } else {
         const face = faceRef.current;
-        const fresh = faceMode === "landmarks" && performance.now() - face.at < LANDMARKS_STALE_MS;
-        const c = faceMode === "loading" || (faceMode === "landmarks" && !fresh) ? null : readFaceColour(ctx, w, h, fresh ? face.landmarks : null);
+        const marks = faceMode === "landmarks" && face.tracker ? face.tracker.current(performance.now()) : null;
+        const c = faceMode === "loading" || (faceMode === "landmarks" && !marks) ? null : readFaceColour(ctx, w, h, marks);
         const close = !c || faceMode !== "landmarks" || c.size >= MIN_FACE_SIZE;
-        tip = faceMode === "loading" ? null : !c || !c.covered ? "find" : !close ? "closer" : null;
+        tip =
+          faceMode === "loading"
+            ? null
+            : c && !c.covered && (c.look === "bright" || c.look === "dark")
+              ? c.look
+              : !c || !c.covered
+                ? "find"
+                : !close
+                  ? "closer"
+                  : null;
         state = c ? session.push(now, c.r, c.g, c.b, c.covered && close) : session.push(now, 0, 0, 0, false);
         if (now - lastOverlay > 90) {
           lastOverlay = now;
@@ -496,55 +561,28 @@ export default function HeartRate() {
         lastUi = now;
         setContact(state.contact);
         setExtended(state.extended);
+        setAway(state.away);
+        setHint(state.hint);
         setProgress(state.progress);
         setLiveBpm(state.live);
         setFaceTip(tip);
       }
-      if (state.done) finish(state.result, how);
+      if (state.done) finish(state.result, how, state.reason);
     };
 
-    // Prefer requestVideoFrameCallback: it fires once per real camera frame
-    // with its capture time. requestAnimationFrame runs at the display rate
-    // (often twice the camera's), repeating frames with the wrong timestamps.
-    const startRafLoop = () => {
-      const tick = () => {
-        if (streamRef.current !== stream) return;
-        loopRef.current.raf = requestAnimationFrame(tick);
-        sample(performance.now());
-      };
-      loopRef.current.raf = requestAnimationFrame(tick);
-    };
-    if (typeof video.requestVideoFrameCallback === "function") {
-      let gotFrame = false;
-      let useCaptureTime = null; // decided on the first frame, so one clock is used throughout
-      const onFrame = (now, meta) => {
-        if (streamRef.current !== stream) return;
-        loopRef.current.vfc = video.requestVideoFrameCallback(onFrame);
-        if (useCaptureTime === null) {
-          useCaptureTime = Boolean(meta && typeof meta.captureTime === "number" && meta.captureTime > 0);
-        }
-        gotFrame = true;
-        sample(useCaptureTime ? meta.captureTime : now);
-      };
-      loopRef.current.video = video;
-      loopRef.current.vfc = video.requestVideoFrameCallback(onFrame);
-      // Some browsers never fire it for a camera stream; fall back.
-      loopRef.current.timer = setTimeout(() => {
-        if (!gotFrame && streamRef.current === stream) {
-          if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(loopRef.current.vfc);
-          loopRef.current.vfc = 0;
-          startRafLoop();
-        }
-      }, 1500);
-    } else {
-      startRafLoop();
-    }
+    // One sample per camera frame; a timer takes over if the browser stops
+    // reporting frames, so a scan can't hang.
+    loopRef.current = createPulseFrameLoop(video, (now) => {
+      if (streamRef.current === stream) sample(now);
+    });
   }, [finish, mode, startFaceTracking, stopCamera]);
 
   const cancel = useCallback(() => {
     stopCamera();
     setPhase("idle");
     setExtended(false);
+    setAway(false);
+    setHint(null);
     setProgress(0);
     setLiveBpm(null);
     setContact(false);
@@ -577,18 +615,26 @@ export default function HeartRate() {
           : !contact
             ? faceTip === "closer"
               ? "Move a little closer to the camera"
-              : tracking === "guide"
-                ? "Fit your face inside the oval"
-                : "Look at the camera, face in view"
-            : extended
+              : faceTip === "bright"
+                ? "Too much light on your face. Turn away from the lamp or the sun a little."
+                : faceTip === "dark"
+                  ? "Your face is too dark. Face a window or a bright lamp."
+                  : tracking === "guide"
+                    ? "Fit your face inside the oval"
+                    : "Look at the camera, face in view"
+            : away
+              ? "Keep your face in view"
+              : extended
               ? "Almost there… keep still"
               : `Hold still and breathe normally… ${Math.max(0, Math.ceil(seconds * (1 - progress)))} s`;
     } else {
       status = !contact
         ? "Place your fingertip over the camera" + (torch ? " and flash" : "")
-        : extended
-          ? "Almost there… keep still"
-          : `Hold still… ${Math.max(0, Math.ceil(seconds * (1 - progress)))} s`;
+        : away
+          ? "Keep your fingertip on the camera"
+          : extended
+            ? "Almost there… keep still"
+            : `Hold still… ${Math.max(0, Math.ceil(seconds * (1 - progress)))} s`;
     }
   } else if (phase === "done") status = "Done. Measure again any time.";
 
@@ -685,6 +731,11 @@ export default function HeartRate() {
             <div className="hr-progress-fill" style={{ width: `${progress * 100}%` }} />
           </div>
           <p className="hr-status">{status}</p>
+          {phase === "measuring" && contact && !away && hint && hintText(hint, torch, face) ? (
+            <p className="hr-note hr-hint" role="status">
+              {hintText(hint, torch, face)}
+            </p>
+          ) : null}
           {measuring && !face && torch === false ? (
             <p className="hr-note">
               This browser can't turn on the flash. Sit near a bright lamp or window so light shines through your
@@ -694,7 +745,11 @@ export default function HeartRate() {
           {measuring && face && tracking === "guide" ? (
             <p className="hr-note">Face tracking isn't available right now, so keep your face inside the oval.</p>
           ) : null}
-          {problem ? <p className="hr-problem">{problem}</p> : null}
+          {problem ? (
+            <p className="hr-problem" role="alert">
+              {problem}
+            </p>
+          ) : null}
 
           <div className="hr-actions">
             {measuring ? (

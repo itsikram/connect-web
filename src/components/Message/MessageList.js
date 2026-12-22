@@ -348,6 +348,8 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
         return next;
       });
       if (missingContact) {
+        // Someone new: the saved copy of the list (30 s) does not have them.
+        invalidateCachedResource(`chatList:${myId}`);
         fetchContacts(false);
       }
     };

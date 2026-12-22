@@ -259,6 +259,12 @@ html[data-theme="light"] .hr-page {
   color: #ef4444;
 }
 
+/* What to fix while a scan is running. */
+.hr-hint {
+  color: var(--hr-text);
+  font-weight: 600;
+}
+
 .hr-actions {
   margin-top: 14px;
   display: flex;

@@ -156,3 +156,84 @@ describe('feed controls on a post', () => {
         await waitFor(() => expect(screen.getByRole('button', { name: 'Undo' }).disabled).toBe(false));
     });
 });
+
+// The same hook on a card of the video feed (components/watch/Watch.js).
+const video = (changes = {}) => ({
+    _id: 'watch1',
+    author: { _id: 'author1', fullName: 'Rahim Uddin' },
+    feedContext: {
+        reason: { kind: 'topic', label: 'Because you like videos about sports' },
+        why: [{ kind: 'topic', text: 'You like videos about sports.' }],
+    },
+    ...changes,
+});
+
+const VideoCard = ({ data = video(), isAuth = false, onForget }) => {
+    const feed = usePostFeed(data, { isAuth, video: true, onForget });
+    return (
+        <MemoryRouter>
+            {feed.hiddenCard || (
+                <div>
+                    <p>the video</p>
+                    {feed.reasonLine}
+                    <ul>{feed.menuItems}</ul>
+                    <button type="button" onClick={feed.hide}>x</button>
+                </div>
+            )}
+            {feed.whyModal}
+        </MemoryRouter>
+    );
+};
+
+describe('feed controls on a video', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        api.post.mockResolvedValue({ status: 200, data: { ok: true } });
+    });
+
+    it('hides a video by its own id, and Undo brings it back', async () => {
+        const onForget = jest.fn();
+        render(<VideoCard onForget={onForget} />);
+        expect(screen.getByText('Because you like videos about sports')).toBeTruthy();
+
+        fireEvent.click(screen.getByText('Show fewer like this'));
+        expect(await screen.findByText('Video hidden.')).toBeTruthy();
+        expect(screen.getByText(/fewer videos like this/)).toBeTruthy();
+        expect(screen.queryByText('the video')).toBeNull();
+        expect(api.post).toHaveBeenCalledWith('/feed/feedback', { watchId: 'watch1', action: 'hide' });
+        await waitFor(() => expect(onForget).toHaveBeenCalledWith('watch1'));
+        // The remembered home feed is not touched for a video.
+        expect(CacheManager.removeCachedPost).not.toHaveBeenCalled();
+
+        await press('Undo');
+        expect(await screen.findByText('the video')).toBeTruthy();
+        expect(api.post).toHaveBeenLastCalledWith('/feed/feedback', { watchId: 'watch1', action: 'undo' });
+    });
+
+    it('asks for more videos like this one', async () => {
+        render(<VideoCard />);
+        fireEvent.click(screen.getByText('Show more like this'));
+        await waitFor(() => expect(showSuccessToast).toHaveBeenCalledWith("Got it. You'll see more videos like this."));
+        expect(api.post).toHaveBeenCalledWith('/feed/feedback', { watchId: 'watch1', action: 'more' });
+    });
+
+    it('snoozes the author from a video, and says videos', async () => {
+        render(<VideoCard />);
+        fireEvent.click(screen.getByText('Snooze Rahim for 30 days'));
+        expect(await screen.findByText(/won't see videos from Rahim/)).toBeTruthy();
+        expect(api.post).toHaveBeenCalledWith('/feed/feedback', { watchId: 'watch1', action: 'snooze' });
+        await press('Undo');
+        expect(api.post).toHaveBeenLastCalledWith('/feed/feedback', { action: 'unsnooze', authorId: 'author1' });
+    });
+
+    it('explains why a video is shown; the author of a video gets no controls', () => {
+        const { unmount } = render(<VideoCard />);
+        fireEvent.click(screen.getByText('Why am I seeing this?'));
+        expect(screen.getAllByText("Why you're seeing this video").length).toBeGreaterThan(0);
+        expect(screen.getByText('You like videos about sports.')).toBeTruthy();
+        unmount();
+
+        render(<VideoCard isAuth />);
+        expect(screen.queryByText('Show fewer like this')).toBeNull();
+    });
+});
