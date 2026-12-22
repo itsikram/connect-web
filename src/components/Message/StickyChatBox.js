@@ -17,6 +17,7 @@ import socket from "../../common/socket";
 import { sendBumpToConnect } from "../../utils/sendBump";
 import { newMessage, seenMessage } from "../../services/actions/messageActions";
 import SingleMessage from "./SingleMessage";
+import { groupInfo } from "../../utils/chatGrouping";
 import { SECURE_MESSAGE_TYPE, SECURE_PLACEHOLDER } from "./SecureMessage";
 import ChatHeader from "./ChatHeader";
 import {
@@ -1508,11 +1509,13 @@ const StickyChatBox = ({
           ) : messages.length > 0 ? (
             sortMessages(
               messages.filter((m) => isConversationMessage(m, userId, connectId)),
-            ).map((msg, index) => (
+            ).map((msg, index, list) => (
               <SingleMessage
                 key={messageKey(msg) || `msg-${index}`}
                 msg={msg}
                 connectProfile={connectProfile}
+                groupFirst={groupInfo(list, index).first}
+                groupLast={groupInfo(list, index).last}
                 messages={messages}
                 setMessages={setMessages}
                 isActive={isActive}

@@ -1,0 +1,636 @@
+/*
+ * Chat glass: minimal grouped bubbles, a floating frosted header and
+ * composer, small pop-in for new messages, swipe-to-reply and the long-press
+ * message menu. Matches the app's chat screen.
+ *
+ * Part 1 (plain selectors): pieces every chat window needs (also the small
+ * chat boxes on computers).
+ * Part 2 (#chatBox#chatBox.chat-glass): the full chat page. The doubled id
+ * outranks the older chat rules in pages/Message.css without editing them.
+ */
+
+/* ---------- Part 1: shared pieces ---------- */
+
+.cg-row {
+    /* Vertical moves still scroll the list; sideways ones are a swipe. */
+    touch-action: pan-y;
+    -webkit-touch-callout: none;
+}
+
+.cg-row > .chat-message {
+    transform: translateX(var(--cg-swipe, 0px));
+    transition: transform 0.32s cubic-bezier(0.2, 1.2, 0.3, 1);
+}
+
+.cg-row.cg-dragging > .chat-message {
+    transition: none;
+    user-select: none;
+}
+
+.cg-swipe-icon {
+    position: absolute;
+    left: -38px;
+    top: 50%;
+    width: 30px;
+    height: 30px;
+    margin-top: -15px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: var(--chat-accent, #12c8ea);
+    background: color-mix(in srgb, var(--chat-accent, #12c8ea) 16%, rgba(10, 14, 22, 0.55));
+    border: 1px solid color-mix(in srgb, var(--chat-accent, #12c8ea) 40%, transparent);
+    opacity: var(--cg-swipe-p, 0);
+    transform: scale(calc(0.55 + 0.45 * var(--cg-swipe-p, 0)));
+    pointer-events: none;
+    z-index: 2;
+}
+
+.cg-row:not(.cg-dragging) .cg-swipe-icon {
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Long press on a phone pins the toolbar open. */
+.chat-message-container .chat-message-options.is-open:not(.options-hidden) {
+    display: flex;
+}
+
+.cg-row.cg-menu-open {
+    z-index: 6;
+}
+
+.cg-row.cg-menu-open > .chat-message {
+    transform: scale(1.02);
+}
+
+.chat-message-option.save:hover {
+    color: var(--msg-primary, #12c8ea);
+}
+
+/* Received messages in a group keep their column without repeating the face. */
+.chat-message-profilePic.cg-avatar-gap {
+    visibility: hidden;
+}
+
+/* Calls: a small note in the middle of the chat */
+.chat-message-container.cg-call-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    justify-content: center !important;
+    padding: 4px 0 !important;
+}
+
+.cg-call-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 88%;
+    padding: 5px 12px 5px 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 0.8125rem;
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+}
+
+.cg-call-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--chat-accent, #12c8ea);
+    background: color-mix(in srgb, var(--chat-accent, #12c8ea) 18%, transparent);
+}
+
+.cg-call-pill.is-missed .cg-call-icon {
+    color: #ff6b81;
+    background: rgba(255, 107, 129, 0.16);
+}
+
+.cg-call-label {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cg-call-time {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+/* Files kept on Drive */
+.cg-file {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    min-width: 160px;
+    padding: 4px 6px !important;
+}
+
+.cg-file-icon {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.cg-file-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+}
+
+.message-attachment-frame.is-loading {
+    width: 220px;
+    height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* New messages pop in */
+@keyframes cgAppearLeft {
+    0% { opacity: 0; transform: translate(-10px, 18px) scale(0.92); }
+    60% { opacity: 1; transform: translate(0, -2px) scale(1.01); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes cgAppearRight {
+    0% { opacity: 0; transform: translate(10px, 18px) scale(0.92); }
+    60% { opacity: 1; transform: translate(0, -2px) scale(1.01); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes cgFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ---------- Part 2: the chat page ---------- */
+
+#chatBox#chatBox.chat-glass .chat-message-container {
+    /* Only messages that just arrived move; loading history does not. */
+    animation: none !important;
+    opacity: 1 !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-container.cg-appear.message-receive,
+#chatBox#chatBox.chat-glass .chat-message-container.cg-appear.cg-call-row {
+    animation: cgAppearLeft 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-container.cg-appear.message-sent {
+    animation: cgAppearRight 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both !important;
+    transform-origin: bottom right;
+}
+
+/* Header: floats over the messages as frosted glass */
+#chatBox#chatBox.chat-glass > .chat-header {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: color-mix(in srgb, var(--chat-accent, #12c8ea) 8%, rgba(8, 11, 18, 0.58)) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22) !important;
+}
+
+#chatBox#chatBox.chat-glass > .chat-header::before {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, transparent 100%);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+
+#chatBox#chatBox.chat-glass .chat-header .action-button {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    border-radius: 999px !important;
+}
+
+/* The wallpaper runs under the header and the composer */
+#chatBox#chatBox.chat-glass > .chat-body {
+    padding-bottom: 0 !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-list {
+    padding: calc(var(--chat-header-height, 64px) + 10px) 12px
+        calc(var(--chat-footer-height, 72px) + 12px) !important;
+    gap: 0 !important;
+    scroll-padding-top: calc(var(--chat-header-height, 64px) + 10px);
+}
+
+/* Rows: tight inside a group, a little air between groups */
+#chatBox#chatBox.chat-glass .chat-message-container.cg-row {
+    margin: 2px 0 0 !important;
+    gap: 8px !important;
+    padding: 0 2px !important;
+    max-width: 82% !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-container.cg-row.cg-first {
+    margin-top: 10px !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-container.cg-row.cg-has-reacts {
+    margin-bottom: 14px !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-container.message-sent {
+    margin-left: auto !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-container.cg-call-row {
+    margin: 12px 0 6px !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-profilePic {
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    height: 28px !important;
+    align-self: flex-end;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-profilePic img,
+#chatBox#chatBox.chat-glass .chat-message-profilePic .user-pp,
+#chatBox#chatBox.chat-glass .chat-message-profilePic > * {
+    width: 28px !important;
+    height: 28px !important;
+    max-width: 28px !important;
+}
+
+/* Bubbles: light glass, no tails, joined corners inside a group */
+#chatBox#chatBox.chat-glass .chat-message {
+    max-width: calc(100% - 36px) !important;
+    padding: 8px 13px !important;
+    border-radius: 20px !important;
+    border-width: 1px !important;
+    border-style: solid !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+}
+
+#chatBox#chatBox.chat-glass .message-sent .chat-message {
+    max-width: 100% !important;
+    background: color-mix(in srgb, var(--chat-accent, #12c8ea) 26%, rgba(8, 14, 22, 0.42)) !important;
+    border-color: color-mix(in srgb, var(--chat-accent, #12c8ea) 34%, rgba(255, 255, 255, 0.12)) !important;
+    color: var(--chat-sent-text, #fff) !important;
+}
+
+#chatBox#chatBox.chat-glass .message-receive .chat-message {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: var(--chat-recv-text, #fff) !important;
+}
+
+#chatBox#chatBox.chat-glass .message-sent .chat-message:hover {
+    background: color-mix(in srgb, var(--chat-accent, #12c8ea) 34%, rgba(8, 14, 22, 0.42)) !important;
+}
+
+#chatBox#chatBox.chat-glass .message-receive .chat-message:hover {
+    background: rgba(255, 255, 255, 0.14) !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message::before {
+    display: none !important;
+}
+
+#chatBox#chatBox.chat-glass .message-sent:not(.cg-first) .chat-message {
+    border-top-right-radius: 6px !important;
+}
+
+#chatBox#chatBox.chat-glass .message-sent:not(.cg-last) .chat-message {
+    border-bottom-right-radius: 6px !important;
+}
+
+#chatBox#chatBox.chat-glass .message-receive:not(.cg-first) .chat-message {
+    border-top-left-radius: 6px !important;
+}
+
+#chatBox#chatBox.chat-glass .message-receive:not(.cg-last) .chat-message {
+    border-bottom-left-radius: 6px !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message .message-container {
+    padding: 0 !important;
+    text-indent: 0 !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message .message-container > .message-text {
+    font-size: 0.9375rem;
+    line-height: 1.38 !important;
+    padding: 0 !important;
+}
+
+/* Time + ticks: small, once per group */
+#chatBox#chatBox.chat-glass .cg-row:not(.cg-show-meta) .message-meta {
+    display: none !important;
+}
+
+#chatBox#chatBox.chat-glass .cg-row .message-meta {
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 2px;
+    opacity: 1;
+    font-size: 0.6875rem;
+    line-height: 1.2;
+}
+
+#chatBox#chatBox.chat-glass .cg-row .message-time {
+    font-size: 0.6875rem !important;
+    color: var(--chat-meta, rgba(255, 255, 255, 0.6)) !important;
+}
+
+#chatBox#chatBox.chat-glass .cg-row .message-seen-check {
+    margin-left: 2px;
+}
+
+/* Reactions sit on the bubble's edge */
+#chatBox#chatBox.chat-glass .cg-row .message-react:not(:empty) {
+    position: absolute;
+    bottom: -14px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(12, 16, 24, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 3;
+}
+
+#chatBox#chatBox.chat-glass .message-sent .message-react:not(:empty) {
+    right: 10px;
+}
+
+#chatBox#chatBox.chat-glass .message-receive .message-react:not(:empty) {
+    left: 10px;
+}
+
+#chatBox#chatBox.chat-glass .cg-row .message-react .message-react-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Photos: the card is the picture, exactly as wide as it */
+#chatBox#chatBox.chat-glass .chat-message.has-photo {
+    padding: 4px !important;
+    width: min-content !important;
+    min-width: 0 !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message.media-only {
+    padding: 0 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+#chatBox#chatBox.chat-glass .chat-message.has-photo .message-attachment-frame {
+    margin: 0 !important;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.06);
+    width: max-content;
+    max-width: 260px;
+}
+
+#chatBox#chatBox.chat-glass .chat-message.media-only .message-attachment-frame {
+    border-radius: 18px;
+}
+
+#chatBox#chatBox.chat-glass .chat-message.has-photo .message-attachment {
+    width: auto !important;
+    max-width: 260px !important;
+    max-height: 300px !important;
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+#chatBox#chatBox.chat-glass .chat-message.has-photo .message-container {
+    padding: 6px 8px 0 !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message.has-photo .message-meta {
+    position: relative;
+    margin-top: 4px !important;
+    padding: 0 8px 4px;
+}
+
+#chatBox#chatBox.chat-glass .chat-message.media-only .message-meta {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    margin: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+#chatBox#chatBox.chat-glass .chat-message.media-only .message-time,
+#chatBox#chatBox.chat-glass .chat-message.media-only .message-seen-check {
+    color: #fff !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+/* Day chips */
+#chatBox#chatBox.chat-glass .chat-date-separator {
+    display: flex;
+    justify-content: center;
+    margin: 16px 0 6px;
+    border: 0;
+    animation: cgFadeIn 0.3s ease both;
+}
+
+#chatBox#chatBox.chat-glass .chat-date-separator::before,
+#chatBox#chatBox.chat-glass .chat-date-separator::after {
+    display: none;
+}
+
+#chatBox#chatBox.chat-glass .chat-date-separator span {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: rgba(255, 255, 255, 0.86);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+}
+
+/* Typing bubble */
+#chatBox#chatBox.chat-glass .message-typing {
+    margin-top: 10px !important;
+}
+
+#chatBox#chatBox.chat-glass .message-typing .chat-message {
+    padding: 10px 14px !important;
+}
+
+/* Message toolbar: a glass pill */
+#chatBox#chatBox.chat-glass .chat-message-options {
+    border-radius: 999px;
+    padding: 3px;
+    background: rgba(14, 18, 28, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+}
+
+#chatBox#chatBox.chat-glass .chat-message-option {
+    border-radius: 999px;
+    border-color: transparent;
+}
+
+/* The toolbar (hover on computers, long press on phones): a row above the
+   bubble, lined up with its outer edge so it never runs off the chat. The
+   older global rules place it beside the bubble with !important, so these
+   need it too. */
+#chatBox#chatBox.chat-glass .chat-message-options {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 2px;
+    top: auto !important;
+    bottom: calc(100% + 8px) !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 4px !important;
+    height: auto !important;
+    z-index: 30 !important;
+}
+
+/* Lets the pointer travel from the bubble up to the toolbar without losing it */
+#chatBox#chatBox.chat-glass .chat-message-options::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 10px;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-options .chat-message-option {
+    margin: 0 !important;
+    width: 34px;
+    height: 34px;
+    font-size: 0.8125rem;
+}
+
+#chatBox#chatBox.chat-glass .message-sent .chat-message-options {
+    left: auto !important;
+    right: 0 !important;
+}
+
+#chatBox#chatBox.chat-glass .message-receive .chat-message-options {
+    right: auto !important;
+    left: 0 !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-options.is-open {
+    background: rgba(14, 18, 28, 0.96) !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    animation: cgFadeIn 0.18s ease both;
+}
+
+#chatBox#chatBox.chat-glass .chat-message-options.is-open .chat-message-option {
+    width: 38px;
+    height: 38px;
+    font-size: 0.875rem;
+}
+
+/* The photo's time sits bottom right, so the "open" hint goes top right */
+#chatBox#chatBox.chat-glass .chat-message.has-photo .message-attachment-zoom {
+    top: 8px;
+    bottom: auto;
+}
+
+/* Composer: frosted, floating over the wallpaper */
+#chatBox#chatBox.chat-glass .chat-footer,
+#chatBox#chatBox.chat-glass .chat-footer.modern-composer {
+    background: color-mix(in srgb, var(--chat-accent, #12c8ea) 6%, rgba(8, 11, 18, 0.6)) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2) !important;
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+
+#chatBox#chatBox.chat-glass .chat-footer::before {
+    display: none;
+}
+
+#chatBox#chatBox.chat-glass .composer-field {
+    border-radius: 22px !important;
+    background: rgba(255, 255, 255, 0.09) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+#chatBox#chatBox.chat-glass .composer-field:focus-within {
+    border-color: color-mix(in srgb, var(--chat-accent, #12c8ea) 55%, transparent) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--chat-accent, #12c8ea) 16%, transparent) !important;
+}
+
+#chatBox#chatBox.chat-glass .composer-icon-btn:not(.send) {
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+#chatBox#chatBox.chat-glass .composer-icon-btn.send {
+    border-radius: 999px !important;
+}
+
+/* Reply preview above the composer: accent bar, no box */
+#chatBox#chatBox.chat-glass .new-message-preview-container {
+    border-left: 3px solid var(--chat-accent, #12c8ea) !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, 0.07) !important;
+}
+
+#chatBox#chatBox.chat-glass .chat-jump-latest {
+    bottom: calc(var(--chat-footer-height, 72px) + 12px);
+    border-radius: 999px;
+    background: rgba(14, 18, 28, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #chatBox#chatBox.chat-glass .chat-message-container.cg-appear,
+    #chatBox#chatBox.chat-glass .chat-date-separator,
+    #chatBox#chatBox.chat-glass .chat-message-options.is-open {
+        animation: none !important;
+    }
+
+    .cg-row > .chat-message,
+    .cg-row .cg-swipe-icon {
+        transition: none !important;
+    }
+}
