@@ -2424,10 +2424,12 @@ const VideoCall = ({ myId }) => {
       >
         {callAccepted && !showEnded && (
           <CallTranscript
-            enabled
+            enabled={!isMinimized}
             channelName={currentChannel}
-            peerId={caller}
             myId={myId}
+            peerName={callerName}
+            getClient={() => clientRef.current}
+            isScreenUser={(user) => screenRef.current.isScreenUser(user)}
           />
         )}
       </CallScreen>

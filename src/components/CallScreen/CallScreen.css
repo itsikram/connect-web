@@ -203,10 +203,19 @@
   100% { box-shadow: 0 0 0 28px rgba(255, 255, 255, 0); }
 }
 
+/* Extra content (live captions) sits right above the call buttons, also when
+   their video or screen fills the stage and the avatar is not shown. */
 .cs-extra {
+  box-sizing: border-box;
   width: 100%;
   max-width: 560px;
   padding: 0 16px;
+  margin-top: auto;
+  pointer-events: none;
+}
+
+.cs-extra + .cs-bottom {
+  margin-top: 0;
 }
 
 .cs-bottom {

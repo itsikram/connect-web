@@ -223,6 +223,9 @@ const toDeepgramLang = (langCode) =>
       ? "bn"
       : "en";
 
+// Call captions (components/CallTranscript) talk to the same speech server.
+export { downsampleTo16k, floatTo16BitPcm, openSpeechSocket, speechSocketUrls };
+
 // After "stop", the server sends the checked text of the last sentence,
 // normally within a second. Keep the socket open this long for it.
 const REFINED_FINAL_WAIT_MS = 4500;
