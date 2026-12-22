@@ -3,7 +3,6 @@ import React, { Fragment, useState, useEffect } from 'react';
 import { showErrorToast } from '../../utils/toastUtils';
 import { Link } from "react-router-dom";
 import api from '../../api/api';
-import $ from 'jquery'
 import { useDispatch, useSelector } from 'react-redux';
 import checkImgLoading from '../../utils/checkImgLoading';
 import ConnectCacheManager from '../../utils/connectCacheManager';
@@ -12,17 +11,24 @@ import config from "../../config/config.json";
 import VerifiedName from "../feed/VerifiedName";
 import { getProfileSuccess } from '../../services/actions/profileActions';
 import { getProfilePath } from "../../utils/profilePath";
+import "./PeopleCard.css";
 
+/**
+ * One person in the connects lists: a compact row with the photo, the name,
+ * one line that says where things stand, and the actions on the right.
+ *
+ *   type "req"  someone asked to connect: Confirm / Delete
+ *   type "sug"  a suggestion: Add / dismiss (×); once asked: Request sent / Cancel
+ *
+ * The same design is in the app (src/components/connects/PersonRow.tsx).
+ */
 let CGI = (props) => {
-
     let [isPpLoaded, setIsPpLoaded] = useState(false)
     let [profilePic, setProfilePic] = useState(props?.profilePic || config?.defaultProfile)
-    let [isAccepting, setIsAccepting] = useState(false)
-    let [isDeleting, setIsDeleting] = useState(false)
-    let [isAdding, setIsAdding] = useState(false)
-    let [isRemoving, setIsRemoving] = useState(false)
+    let [busy, setBusy] = useState(null)
     let [relationshipMode, setRelationshipMode] = useState(null)
-    let [isCompleted, setIsCompleted] = useState(false)
+    let [isGone, setIsGone] = useState(false)
+    let [sent, setSent] = useState(null)
     let myProfile = useSelector(state => state.profile)
     let dispatch = useDispatch()
     let type = props.type;
@@ -30,253 +36,167 @@ let CGI = (props) => {
     let profile = props.id ? props.id : ''
 
     let profileReqs = props.profileReqs ? props.profileReqs : false
-    let isReq = Array.isArray(profileReqs) && profileReqs.some((id) =>
+    let wasRequested = Array.isArray(profileReqs) && profileReqs.some((id) =>
         String(id?._id || id) === String(myProfile._id)
     )
+    // A request sent from this card counts at once; cancelling it undoes that.
+    let isReq = sent === null ? wasRequested : sent
 
-
+    // No picture: show the default one rather than a grey placeholder forever.
     useEffect(() => {
-        if (props.profilePic) {
-            checkImgLoading(sizedImage(profilePic, 320), setIsPpLoaded)
-        }
-    }, [props])
+        const next = props.profilePic || config?.defaultProfile
+        setProfilePic(next)
+        checkImgLoading(sizedImage(next, 160), setIsPpLoaded)
+    }, [props.profilePic])
 
-    useEffect(() => {
-        if (isPpLoaded) {
-            setProfilePic(props.profilePic)
-        }
-    }, [isPpLoaded])
-
-    // handle connect request button clicks
-    let handleAcceptReq = async (relationTypes) => {
-        setIsAccepting(true)
+    let run = async (action, work) => {
+        if (busy) return
+        setBusy(action)
         try {
-            let res = await api.post('/connects/reqAccept', { profile, relationTypes })
-
-            if (res.status === 200) {
-                setIsCompleted(true)
-                if (res.data?.myProfile) {
-                    dispatch(getProfileSuccess({ ...myProfile, ...res.data.myProfile }))
-                }
-                ConnectCacheManager.removeProfile(myProfile._id, 'requests', profile)
-                ConnectCacheManager.removeProfile(myProfile._id, 'suggestions', profile)
+            await work()
+        } catch (error) {
+            console.log(error)
+            if (action === 'add') {
+                showErrorToast(error?.response?.data?.message || 'Could not send the connect request')
             }
-        } catch (error) {
-            console.log(error)
         } finally {
-            setIsAccepting(false)
+            setBusy(null)
         }
     }
 
-    let handleDeleteReq = async (e) => {
-        setIsDeleting(true)
-        try {
-            let target = e.currentTarget
-            let res = await api.post('/connects/reqDelete', { profile })
-
-            $(target).parents('.connect-grid-item ').hide()
+    let handleAcceptReq = (relationTypes) => run('accept', async () => {
+        let res = await api.post('/connects/reqAccept', { profile, relationTypes })
+        if (res.status === 200) {
+            setIsGone(true)
+            if (res.data?.myProfile) {
+                dispatch(getProfileSuccess({ ...myProfile, ...res.data.myProfile }))
+            }
             ConnectCacheManager.removeProfile(myProfile._id, 'requests', profile)
-
-        } catch (error) {
-            console.log(error)
-        } finally {
-            setIsDeleting(false)
-        }
-    }
-
-
-    // handle connect suggetions button clicks 
-
-    let handleAddConnect = async (relationTypes) => {
-        setIsAdding(true)
-        try {
-            let res = await api.post('/connects/sendRequest', { profile, relationTypes })
-            if (res.status === 200) setIsCompleted(true)
             ConnectCacheManager.removeProfile(myProfile._id, 'suggestions', profile)
-            window.dispatchEvent(new Event('connect-request-updated'))
-
-        } catch (error) {
-            console.log(error)
-            showErrorToast(error?.response?.data?.message || 'Could not send the connect request')
-        } finally {
-            setIsAdding(false)
         }
-    }
+    })
 
-    let handleRemoveRequest = async (e) => {
-        setIsRemoving(true)
-        let target = e.currentTarget
+    let handleDeleteReq = () => run('delete', async () => {
+        await api.post('/connects/reqDelete', { profile })
+        setIsGone(true)
+        ConnectCacheManager.removeProfile(myProfile._id, 'requests', profile)
+    })
 
-        try {
-            let res = await api.post('/connects/removeRequest', { profile })
+    let handleAddConnect = (relationTypes) => run('add', async () => {
+        let res = await api.post('/connects/sendRequest', { profile, relationTypes })
+        if (res.status === 200) setIsGone(true)
+        ConnectCacheManager.removeProfile(myProfile._id, 'suggestions', profile)
+        window.dispatchEvent(new Event('connect-request-updated'))
+    })
 
-            $(target).siblings('.add-connect').text('Add Connect')
-            !isReq && $(target).parents('.connect-grid-item').fadeOut()
-            ConnectCacheManager.removeProfile(myProfile._id, 'suggestions', profile)
-            window.dispatchEvent(new Event('connect-request-updated'))
+    let handleRemoveRequest = () => run('remove', async () => {
+        await api.post('/connects/removeRequest', { profile })
+        if (isReq) setSent(false)
+        else setIsGone(true)
+        ConnectCacheManager.removeProfile(myProfile._id, 'suggestions', profile)
+        window.dispatchEvent(new Event('connect-request-updated'))
+    })
 
-        } catch (error) {
-            console.log(error)
-        } finally {
-            setIsRemoving(false)
-        }
-    }
+    if (isGone) return null
 
-
-
-    if (isCompleted) return null
-
-    if (type === "req") {
-
-        return (
-            <Fragment>
-                {
-                    (isPpLoaded == true) ? (
-                        <>
-                            <div className="connect-grid-item request">
-                                <Link to={getProfilePath(profile, "", props.username)}>
-                                    <div className="profile-picture" alt="profile pic" style={{ backgroundImage: `url(${sizedImage(profilePic, 320)})` }}></div>
-                                </Link>
-
-                                <div className="grid-body">
-                                    <Link to={getProfilePath(profile, "", props.username)}>
-                                        <h5 className="profile-name"><VerifiedName profile={props}>{fullName}</VerifiedName></h5>
-                                    </Link>
-
-                                    <div 
-                                        onClick={isAccepting || isDeleting ? null : () => setRelationshipMode('accept')} 
-                                        className={`primary-button button ${isAccepting || isDeleting ? 'disabled' : ''}`}
-                                        style={{ opacity: isAccepting || isDeleting ? 0.6 : 1, cursor: isAccepting || isDeleting ? 'not-allowed' : 'pointer' }}
-                                    >
-                                        {isAccepting ? 'Accepting...' : 'Confirm'}
-                                    </div>
-                                    <div 
-                                        onClick={isAccepting || isDeleting ? null : handleDeleteReq} 
-                                        className={`button ${isAccepting || isDeleting ? 'disabled' : ''}`}
-                                        style={{ opacity: isAccepting || isDeleting ? 0.6 : 1, cursor: isAccepting || isDeleting ? 'not-allowed' : 'pointer' }}
-                                    >
-                                        {isDeleting ? 'Deleting...' : 'Delete'}
-                                    </div>
-
-                                </div>
-                            </div>
-                        </>
-                    ) : (<>
-                        <div className="connect-grid-item request">
-                            <Link to={getProfilePath(profile, "", props.username)}>
-                                <div className="profile-picture sk sk-square fgi-skeleton-photo" aria-hidden="true"></div>
-                            </Link>
-
-                            <div className="grid-body">
-                                <Link to={getProfilePath(profile, "", props.username)}>
-                                    <h5 className="profile-name"><VerifiedName profile={props}>{fullName}</VerifiedName></h5>
-                                </Link>
-
-                                <div 
-                                    onClick={isAccepting || isDeleting ? null : () => setRelationshipMode('accept')} 
-                                    className={`primary-button button ${isAccepting || isDeleting ? 'disabled' : ''}`}
-                                    style={{ opacity: isAccepting || isDeleting ? 0.6 : 1, cursor: isAccepting || isDeleting ? 'not-allowed' : 'pointer' }}
-                                >
-                                    {isAccepting ? 'Accepting...' : 'Confirm'}
-                                </div>
-                                <div 
-                                    onClick={isAccepting || isDeleting ? null : handleDeleteReq} 
-                                    className={`button ${isAccepting || isDeleting ? 'disabled' : ''}`}
-                                    style={{ opacity: isAccepting || isDeleting ? 0.6 : 1, cursor: isAccepting || isDeleting ? 'not-allowed' : 'pointer' }}
-                                >
-                                    {isDeleting ? 'Deleting...' : 'Delete'}
-                                </div>
-
-                            </div>
-                        </div>
-                    </>)
-                }
-
-                <RelationshipPickerModal open={Boolean(relationshipMode)}
-                    onClose={() => setRelationshipMode(null)}
-                    onSubmit={(types) => {
-                        setRelationshipMode(null);
-                        handleAcceptReq(types);
-                    }}
-                    loading={isAccepting || isDeleting} />
-            </Fragment>
-        )
-
-    }
-
+    const profilePath = getProfilePath(profile, "", props.username)
+    const isRequest = type === "req"
+    const status = isRequest
+        ? 'Wants to connect'
+        : isReq
+            ? 'Request sent'
+            : props.username
+                ? `@${props.username}`
+                : 'Suggested for you'
 
     return (
         <Fragment>
+            <div className={`person-card ${isRequest ? 'person-card--request' : ''}`}>
+                <Link to={profilePath} className="person-card__avatar" aria-label={`${fullName}'s profile`}>
+                    {isPpLoaded ? (
+                        <span
+                            className="person-card__photo"
+                            style={{ backgroundImage: `url(${sizedImage(profilePic, 160)})` }}
+                        />
+                    ) : (
+                        <span className="person-card__photo sk" aria-hidden="true" />
+                    )}
+                </Link>
 
-            {
-                isPpLoaded ? (
-                    <>
-                        <div className="connect-grid-item suggest">
-                            <Link to={getProfilePath(profile, "", props.username)}>
-                                <div className="profile-picture" alt="profile pic" style={{ backgroundImage: `url(${sizedImage(profilePic, 320)})` }}></div>
-                            </Link>
+                <div className="person-card__info">
+                    <Link to={profilePath} className="person-card__name">
+                        <VerifiedName profile={props} className="person-card__name-row">
+                            <span className="person-card__name-text">{fullName}</span>
+                        </VerifiedName>
+                    </Link>
+                    <span className="person-card__status">
+                        {isReq && !isRequest ? <i className="fas fa-clock" aria-hidden="true" /> : null}
+                        {status}
+                    </span>
+                </div>
 
-                            <div className="grid-body">
-                                <Link to={getProfilePath(profile, "", props.username)}>
-                                    <h5 className="profile-name"><VerifiedName profile={props}>{fullName}</VerifiedName></h5>
-                                </Link>
-
-                                <div 
-                                    onClick={isAdding || isRemoving ? null : () => setRelationshipMode('send')}
-                                    className={`primary-button add-connect button ${isAdding || isRemoving ? 'disabled' : ''}`}
-                                    style={{ opacity: isAdding || isRemoving ? 0.6 : 1, cursor: isAdding || isRemoving ? 'not-allowed' : 'pointer' }}
-                                >
-                                    {
-                                        isAdding ? 'Adding...' : isReq ? 'Request Sent' : 'Add Connect'
-                                    }
-                                </div>
-                                <div 
-                                    onClick={isAdding || isRemoving ? null : handleRemoveRequest} 
-                                    className={`button remove-request ${isAdding || isRemoving ? 'disabled' : ''}`}
-                                    style={{ opacity: isAdding || isRemoving ? 0.6 : 1, cursor: isAdding || isRemoving ? 'not-allowed' : 'pointer' }}
-                                >
-                                    {isRemoving ? (isReq ? 'Canceling...' : 'Removing...') : (isReq ? 'Cancel Request' : 'Remove')}
-                                </div>
-
-                            </div>
-                        </div>
-                    </>
-                ) :
-                    (
+                <div className="person-card__actions">
+                    {isRequest ? (
                         <>
-                            <div className="connect-grid-item suggest">
-                                <Link to={getProfilePath(profile, "", props.username)}>
-                                    <div className="profile-picture sk sk-square fgi-skeleton-photo" aria-hidden="true"></div>
-                                </Link>
-
-                                <div className="grid-body">
-                                    <Link to={getProfilePath(profile, "", props.username)}>
-                                        <h5 className="profile-name"><VerifiedName profile={props}>{fullName}</VerifiedName></h5>
-                                    </Link>
-
-                                    <div 
-                                        onClick={isAdding || isRemoving ? null : () => setRelationshipMode('send')} 
-                                        className={`primary-button add-connect button ${isAdding || isRemoving ? 'disabled' : ''}`}
-                                        style={{ opacity: isAdding || isRemoving ? 0.6 : 1, cursor: isAdding || isRemoving ? 'not-allowed' : 'pointer' }}
-                                    >
-                                        {
-                                            isAdding ? 'Adding...' : isReq ? 'Request Sent' : 'Add Connect'
-                                        }
-                                    </div>
-                                    <div 
-                                        onClick={isAdding || isRemoving ? null : handleRemoveRequest} 
-                                        className={`button remove-request ${isAdding || isRemoving ? 'disabled' : ''}`}
-                                        style={{ opacity: isAdding || isRemoving ? 0.6 : 1, cursor: isAdding || isRemoving ? 'not-allowed' : 'pointer' }}
-                                    >
-                                        {isRemoving ? (isReq ? 'Canceling...' : 'Removing...') : (isReq ? 'Cancel Request' : 'Remove')}
-                                    </div>
-
-                                </div>
-                            </div>
+                            <button
+                                type="button"
+                                className="pc-btn pc-btn--primary"
+                                onClick={() => setRelationshipMode('accept')}
+                                disabled={Boolean(busy)}
+                            >
+                                {busy === 'accept' ? <span className="pc-spinner" aria-label="Confirming" /> : 'Confirm'}
+                            </button>
+                            <button
+                                type="button"
+                                className="pc-btn pc-btn--icon"
+                                onClick={handleDeleteReq}
+                                disabled={Boolean(busy)}
+                                aria-label={`Delete ${fullName}'s connect request`}
+                                title="Delete request"
+                            >
+                                {busy === 'delete' ? <span className="pc-spinner" /> : <i className="fas fa-times" aria-hidden="true" />}
+                            </button>
                         </>
-                    )
-
-            }
+                    ) : isReq ? (
+                        <button
+                            type="button"
+                            className="pc-btn pc-btn--ghost"
+                            onClick={handleRemoveRequest}
+                            disabled={Boolean(busy)}
+                        >
+                            {busy === 'remove' ? <span className="pc-spinner" aria-label="Cancelling" /> : 'Cancel'}
+                        </button>
+                    ) : (
+                        <>
+                            <button
+                                type="button"
+                                className="pc-btn pc-btn--primary"
+                                onClick={() => setRelationshipMode('send')}
+                                disabled={Boolean(busy)}
+                            >
+                                {busy === 'add' ? (
+                                    <span className="pc-spinner" aria-label="Adding" />
+                                ) : (
+                                    <>
+                                        <i className="fas fa-user-plus" aria-hidden="true" />
+                                        <span>Add</span>
+                                    </>
+                                )}
+                            </button>
+                            <button
+                                type="button"
+                                className="pc-btn pc-btn--icon"
+                                onClick={handleRemoveRequest}
+                                disabled={Boolean(busy)}
+                                aria-label={`Remove ${fullName} from suggestions`}
+                                title="Remove"
+                            >
+                                {busy === 'remove' ? <span className="pc-spinner" /> : <i className="fas fa-times" aria-hidden="true" />}
+                            </button>
+                        </>
+                    )}
+                </div>
+            </div>
 
             <RelationshipPickerModal open={Boolean(relationshipMode)}
                 onClose={() => setRelationshipMode(null)}
@@ -286,9 +206,9 @@ let CGI = (props) => {
                     if (mode === 'send') handleAddConnect(types);
                     if (mode === 'accept') handleAcceptReq(types);
                 }}
-                loading={isAdding || isAccepting} />
+                loading={busy === 'add' || busy === 'accept'} />
         </Fragment>
     )
 }
 
-export default CGI; 
+export default CGI;

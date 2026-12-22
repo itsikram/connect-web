@@ -93,7 +93,7 @@ let ConnectRequests = ({ onCountChange }) => {
                     )}
                 </div>
 
-                <div className="connect-grid-container">
+                <div className="connect-grid-container people-list">
                     {showSkeleton ? (
                         <CgiSkleton count={8} />
                     ) : reqData.length > 0 ? (

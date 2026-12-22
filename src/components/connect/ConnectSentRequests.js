@@ -52,7 +52,7 @@ const ConnectSentRequests = () => {
             <div className="heading">
                 <h4 className="heading-title">Sent Requests</h4>
             </div>
-            <div className="connect-grid-container">
+            <div className="connect-grid-container people-list">
                 {loading ? <CgiSkleton count={4} /> : requests.length ? requests.map((request) => (
                     <CGI
                         key={request._id}

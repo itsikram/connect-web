@@ -85,7 +85,7 @@ let ConnectsSuggest = ({ className = "mb-5" }) => {
                     <h4 className="heading-title">People You May Know</h4>
                 </div>
 
-                <div className="connect-grid-container">
+                <div className="connect-grid-container people-list">
                     {showSkeleton ? (
                         <CgiSkleton count={8} />
                     ) : connects.length > 0 ? (
