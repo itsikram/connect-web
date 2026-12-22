@@ -21,6 +21,7 @@ import { getProfileSuccess } from "../services/actions/profileActions";
 import moment from "moment";
 import { getPresence, usePresence } from "../utils/presence";
 import SingleMessage from "../components/Message/SingleMessage";
+import { groupInfo } from "../utils/chatGrouping";
 import $ from "jquery";
 import { newMessage, seenMessage } from "../services/actions/messageActions";
 import ChatHeader from "../components/Message/ChatHeader";
@@ -149,6 +150,9 @@ const Chat = () => {
   const [messages, setMessages] = useState([]);
   const [isTyping, setIsTyping] = useState(false);
   const [isMsgLoading, setIsMsgLoading] = useState(false);
+  // The conversation whose first page has come back (or failed). Until then
+  // the chat shows its skeleton, never the "no messages yet" screen.
+  const [loadedConversationId, setLoadedConversationId] = useState(null);
   const [isLoadingOlderMessages, setIsLoadingOlderMessages] = useState(false);
   const [typeMessage, setTypeMessage] = useState("");
   const [hasMoreMessages, setHasMoreMessages] = useState(true);
@@ -1295,7 +1299,10 @@ const Chat = () => {
           if (cancelled) return;
           console.error("Error fetching initial messages:", error);
         } finally {
-          if (!cancelled) setIsMsgLoading(false);
+          if (!cancelled) {
+            setIsMsgLoading(false);
+            setLoadedConversationId(connectId);
+          }
         }
       };
 
@@ -1437,6 +1444,25 @@ const Chat = () => {
   };
   const footerSlotRef = useRef(null);
 
+  // The glass header floats over the messages: pad the list by its height.
+  useLayoutEffect(() => {
+    const header = chatHeader.current;
+    const box = header?.closest("#chatBox");
+    if (!header || !box) return undefined;
+    const sync = () => {
+      const height = Math.ceil(header.getBoundingClientRect().height) || 64;
+      box.style.setProperty("--chat-header-height", `${height}px`);
+    };
+    sync();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : null;
+    if (ro) ro.observe(header);
+    window.addEventListener("resize", sync);
+    return () => {
+      window.removeEventListener("resize", sync);
+      if (ro) ro.disconnect();
+    };
+  }, [connectId]);
+
   // Keep message list padded so the last bubble never sits under the pinned composer.
   useLayoutEffect(() => {
     const slot = footerSlotRef.current;
@@ -1468,6 +1494,25 @@ const Chat = () => {
       if (ro) ro.disconnect();
     };
   }, [isBlockedMe, isBlocked, connectId]);
+
+  // Photos finish loading after the list has scrolled to the newest message and
+  // push it out of view: stay at the newest message while the reader is there.
+  useEffect(() => {
+    const list = msgListRef.current;
+    if (!list) return undefined;
+    const onMediaLoad = (e) => {
+      if (e.target?.tagName !== "IMG" || !isNearBottomRef.current) return;
+      // A photo shows only after its load event has been handled: wait for
+      // that render, then go to the bottom again.
+      const stick = () => {
+        if (isNearBottomRef.current) list.scrollTop = list.scrollHeight;
+      };
+      requestAnimationFrame(() => requestAnimationFrame(stick));
+      setTimeout(stick, 150);
+    };
+    list.addEventListener("load", onMediaLoad, true);
+    return () => list.removeEventListener("load", onMediaLoad, true);
+  }, [connectId]);
 
   // Keep the thread anchored at the bottom when the iOS keyboard resizes the chat pane.
   useEffect(() => {
@@ -1529,7 +1574,7 @@ const Chat = () => {
     <div className="message-chat-root">
       <div
         id="chatBox"
-        className="message-chat-box"
+        className="message-chat-box chat-glass"
         data-chat-theme={theme?.id || "classic"}
       >
         <div ref={chatHeader} className="chat-header">
@@ -1580,6 +1625,7 @@ const Chat = () => {
             {visibleMessages.length > 0 ? (
               visibleMessages.map((msg, index) => {
                 const dayLabel = dayLabelFor(msg, visibleMessages[index - 1]);
+                const group = groupInfo(visibleMessages, index);
                 return (
                   <React.Fragment key={messageKey(msg) || `msg-${index}`}>
                     {dayLabel ? (
@@ -1590,6 +1636,8 @@ const Chat = () => {
                     <SingleMessage
                       msg={msg}
                       connectProfile={connectProfile}
+                      groupFirst={group.first || Boolean(dayLabel)}
+                      groupLast={group.last}
                       messages={visibleMessages}
                       setMessages={setMessages}
                       isActive={isActive}
@@ -1604,7 +1652,7 @@ const Chat = () => {
                   </React.Fragment>
                 );
               })
-            ) : isMsgLoading ? (
+            ) : isMsgLoading || loadedConversationId !== connectId ? (
               <SingleMsgSkleton count={14} />
             ) : (
               <div className="chat-empty-conversation">

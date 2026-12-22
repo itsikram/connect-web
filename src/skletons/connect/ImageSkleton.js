@@ -1,12 +1,11 @@
 import React from 'react';
+import '../skeleton.css';
 
+// The 100px picture of a connect row (profile › connects) while it loads.
 const ImageSkleton = ({ count = 1 }) => {
-    return  Array(count).fill(0).map((_, index) => (
-      <div key={index} className="skeleton-card no-border">
-        {/* Main Content */}
-        <div className="skeleton-main" style={{minHeight: '140px', height: '140px', marginBottom: '0px'}}> </div>
+  return Array(count).fill(0).map((_, index) => (
+    <span key={index} className="sk sk-square" style={{ width: 100, height: 100 }} aria-hidden="true" />
+  ));
+};
 
-      </div>
-    ));
-  };
 export default ImageSkleton;

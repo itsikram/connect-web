@@ -135,7 +135,7 @@ const FeedSetting = () => {
                 <ChoiceRow
                     id="feedOrder"
                     label="Show posts"
-                    tip="Best for you puts first the people you are close to, the topics you like and what is new. Newest first is plain time order."
+                    tip="Best for you puts first the people you are close to, the topics you like and what is new. Newest first is plain time order. Videos follow the same choice."
                     value={prefs.order}
                     status={status.order || ''}
                     options={ORDER_OPTIONS}
@@ -147,7 +147,7 @@ const FeedSetting = () => {
                 <SettingRow
                     inputId="feedTopics"
                     label="Pick any you like"
-                    tip="Posts about the topics you pick come up more often. You still see posts from your connects about anything."
+                    tip="Posts and videos about the topics you pick come up more often. You still see posts from your connects about anything."
                     status={status.topics || ''}
                     plain
                     stacked
@@ -208,7 +208,7 @@ const FeedSetting = () => {
                 <SettingRow
                     inputId="feedHidden"
                     label={hiddenCount ? `${hiddenCount} hidden ${hiddenCount === 1 ? 'post' : 'posts'}` : 'No hidden posts'}
-                    tip="Posts you hid with Show fewer like this. Showing them again also stops them counting against their topics."
+                    tip="Posts and videos you hid with Show fewer like this. Showing them again also stops them counting against their topics."
                     status={status.hidden || ''}
                     plain
                 >

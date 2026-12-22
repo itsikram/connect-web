@@ -187,7 +187,13 @@ let Profile = (props) => {
     <Fragment>
       <div id="profile">
         {profileLoading || !isRequestedProfileLoaded ? (
-          <ProfileSkeleton />
+          <ProfileSkeleton
+            own={Boolean(
+              profileIdentifier &&
+                (profileIdentifier === myProfileId ||
+                  profileIdentifier === myProfileData.username)
+            )}
+          />
         ) : !profileData ? (
           <div className="profile-loading-placeholder">
             <p className="text-center">Profile not found.</p>

@@ -10,7 +10,11 @@ import "./PostFeedControls.css";
 // them back: the short reason on a suggested post, "Show more / fewer like
 // this", "Snooze", and "Why am I seeing this post?".
 //
-// The server sends `post.feedContext` with every home feed post:
+// The same controls sit on a video in the video feed (`video: true`): the
+// server keeps those choices apart from the ones for posts, and snoozing a
+// person hides both their posts and their videos.
+//
+// The server sends `post.feedContext` with every home feed post and video:
 //   reason  { kind, label } | null   the line under the author's name
 //   why     [{ kind, text }]         the list behind "Why am I seeing this?"
 
@@ -49,18 +53,18 @@ export const FeedReason = ({ reason }) => {
   );
 };
 
-const WhyModal = ({ post, onClose, onHide, onSnooze }) => {
+const WhyModal = ({ post, noun, onClose, onHide, onSnooze }) => {
   const lines = Array.isArray(post?.feedContext?.why) ? post.feedContext.why : [];
   return (
     <ModalContainer
-      title="Why you're seeing this post"
+      title={`Why you're seeing this ${noun}`}
       size="sm"
       isOpen
       onRequestClose={onClose}
       id="feed-why-modal"
     >
       <div className="modal-header">
-        <h3 className="modal-title">Why you're seeing this post</h3>
+        <h3 className="modal-title">Why you're seeing this {noun}</h3>
         <button type="button" onClick={onClose} className="modal-close-btn" aria-label="Close">
           <i className="far fa-times"></i>
         </button>
@@ -78,7 +82,7 @@ const WhyModal = ({ post, onClose, onHide, onSnooze }) => {
             ))}
           </ul>
         ) : (
-          <p className="feed-why-plain">This post is from your feed.</p>
+          <p className="feed-why-plain">This {noun} is from your feed.</p>
         )}
         <p className="feed-why-note">
           Your feed puts first the people you are close to, the topics you like and what is new.
@@ -101,17 +105,17 @@ const WhyModal = ({ post, onClose, onHide, onSnooze }) => {
 };
 
 // What takes the card's place once a post is hidden or its author snoozed.
-const HiddenCard = ({ state, author, busy, onUndo, onSnooze }) => (
+const HiddenCard = ({ state, author, noun, busy, onUndo, onSnooze }) => (
   <div className="nf-post feed-hidden-card" role="status">
     <div className="feed-hidden-text">
       <i className={`fas ${state === "snoozed" ? "fa-bell-slash" : "fa-eye-slash"}`} aria-hidden="true"></i>
       {state === "snoozed" ? (
         <span>
-          <b>Snoozed for 30 days.</b> You won't see posts from {firstName(author)} in your feed until then.
+          <b>Snoozed for 30 days.</b> You won't see {noun}s from {firstName(author)} in your feed until then.
         </span>
       ) : (
         <span>
-          <b>Post hidden.</b> You'll see fewer posts like this.
+          <b>{noun === "video" ? "Video hidden." : "Post hidden."}</b> You'll see fewer {noun}s like this.
         </span>
       )}
     </div>
@@ -137,8 +141,13 @@ const HiddenCard = ({ state, author, busy, onUndo, onSnooze }) => (
  *   feed.hiddenCard   shown in place of the card after "hide" or "snooze"
  *   feed.whyModal     the "Why am I seeing this?" dialog, when open
  *   feed.hide()       for the card's X button
+ *
+ * `video: true` when the card is a video of the video feed. `onForget(id)`
+ * then runs once it is hidden or its author snoozed, for the caller to take
+ * it out of what it remembers (posts leave the remembered home feed by
+ * themselves).
  */
-export const usePostFeed = (post, { isAuth = false, onAction } = {}) => {
+export const usePostFeed = (post, { isAuth = false, onAction, video = false, onForget } = {}) => {
   // null | "hidden" | "snoozed"
   const [state, setState] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -149,6 +158,13 @@ export const usePostFeed = (post, { isAuth = false, onAction } = {}) => {
   const author = post?.author;
   const authorId = author?._id;
   const context = post?.feedContext;
+  const noun = video ? "video" : "post";
+  // What the server is told this is: { postId } or { watchId }.
+  const target = useMemo(() => (video ? { watchId: postId } : { postId }), [postId, video]);
+  const forget = useCallback(() => {
+    if (onForget) onForget(postId);
+    else if (!video) CacheManager.removeCachedPost(postId);
+  }, [onForget, postId, video]);
 
   const run = useCallback(async (body, { next, back }) => {
     setState(next);
@@ -171,10 +187,10 @@ export const usePostFeed = (post, { isAuth = false, onAction } = {}) => {
     onAction?.();
     setWhyOpen(false);
     hiddenFirstRef.current = true;
-    const done = await run({ postId, action: "hide" }, { next: "hidden", back: null });
+    const done = await run({ ...target, action: "hide" }, { next: "hidden", back: null });
     // So the post is not painted from the remembered feed on the next visit.
-    if (done) CacheManager.removeCachedPost(postId);
-  }, [onAction, postId, run]);
+    if (done) forget();
+  }, [forget, onAction, postId, run, target]);
 
   const snooze = useCallback(async () => {
     if (!postId) return;
@@ -182,9 +198,9 @@ export const usePostFeed = (post, { isAuth = false, onAction } = {}) => {
     setWhyOpen(false);
     const back = state;
     if (!back) hiddenFirstRef.current = false;
-    const done = await run({ postId, action: "snooze" }, { next: "snoozed", back });
-    if (done) CacheManager.removeCachedPost(postId);
-  }, [onAction, postId, run, state]);
+    const done = await run({ ...target, action: "snooze" }, { next: "snoozed", back });
+    if (done) forget();
+  }, [forget, onAction, postId, run, state, target]);
 
   const undo = useCallback(async () => {
     if (state === "snoozed") {
@@ -195,19 +211,19 @@ export const usePostFeed = (post, { isAuth = false, onAction } = {}) => {
       return;
     }
     hiddenFirstRef.current = false;
-    await run({ postId, action: "undo" }, { next: null, back: "hidden" });
-  }, [authorId, postId, run, state]);
+    await run({ ...target, action: "undo" }, { next: null, back: "hidden" });
+  }, [authorId, run, state, target]);
 
   const showMore = useCallback(async () => {
     if (!postId) return;
     onAction?.();
     try {
-      await sendFeedback({ postId, action: "more" });
-      showSuccessToast("Got it. You'll see more posts like this.");
+      await sendFeedback({ ...target, action: "more" });
+      showSuccessToast(`Got it. You'll see more ${noun}s like this.`);
     } catch (error) {
       showErrorToast(error?.response?.data?.message || "That didn't work. Check your connection and try again.");
     }
-  }, [onAction, postId]);
+  }, [noun, onAction, postId, target]);
 
   const openWhy = useCallback(() => {
     onAction?.();
@@ -240,9 +256,11 @@ export const usePostFeed = (post, { isAuth = false, onAction } = {}) => {
     reasonLine,
     menuItems,
     hiddenCard: state ? (
-      <HiddenCard state={state} author={author} busy={busy} onUndo={undo} onSnooze={snooze} />
+      <HiddenCard state={state} author={author} noun={noun} busy={busy} onUndo={undo} onSnooze={snooze} />
     ) : null,
-    whyModal: whyOpen ? <WhyModal post={post} onClose={closeWhy} onHide={hide} onSnooze={snooze} /> : null,
+    whyModal: whyOpen ? (
+      <WhyModal post={post} noun={noun} onClose={closeWhy} onHide={hide} onSnooze={snooze} />
+    ) : null,
   };
 };
 

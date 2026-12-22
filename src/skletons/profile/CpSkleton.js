@@ -1,12 +1,11 @@
 import React from 'react';
+import '../skeleton.css';
 
+// The cover photo while it loads.
 const CpSkleton = ({ count = 1 }) => {
-    return Array(count).fill(0).map((_, index) => (
-      <div key={index} className="skeleton-card no-border w-100">
-        {/* Main Content */}
-        <div className="skeleton-main w-100 "  />
+  return Array(count).fill(0).map((_, index) => (
+    <span key={index} className="sk sk-square sk-image sk-image-cover" aria-hidden="true" />
+  ));
+};
 
-      </div>
-    ));
-  };
 export default CpSkleton;

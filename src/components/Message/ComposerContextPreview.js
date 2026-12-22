@@ -1,5 +1,6 @@
 import { driveChatFile } from "../../utils/privateChatFiles";
 import React from "react";
+import ImageSkleton from "../../skletons/message/ImageSkleton";
 import {
   getMessageSnippet,
   getProfileDisplayName,
@@ -175,9 +176,7 @@ const ComposerContextPreview = ({
         >
           {uploading ? (
             <div className="composer-attach-preview" aria-hidden="true">
-              <div className="msg-media-skeleton is-compact">
-                <span className="msg-media-skeleton-shimmer" />
-              </div>
+              <ImageSkleton compact />
             </div>
           ) : driveChatFile(attachmentUrl) ? (
             <i className="fa fa-paperclip" aria-hidden="true" />

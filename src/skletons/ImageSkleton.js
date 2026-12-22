@@ -1,13 +1,12 @@
 import React from 'react';
+import './skeleton.css';
 
-const ImageSkleton = ({ count = 1 }) => {
+// A picture that is still loading: one bone that fills the picture's box.
+// Pass className to give it the box's shape (default: a square tile).
+const ImageSkleton = ({ count = 1, className = 'sk-image-square', style }) => {
   return Array(count).fill(0).map((_, index) => (
-    <div key={index} className="skeleton-card no-border">
-      {/* Main Content */}
-      <div className="skeleton-main" />
-
-    </div>
+    <span key={index} className={`sk sk-square sk-image ${className}`} style={style} aria-hidden="true" />
   ));
-
 };
+
 export default ImageSkleton;

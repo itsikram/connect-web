@@ -14,6 +14,7 @@ import { getPipPlaylistIndex } from "../../utils/watchPipHelpers";
 import { setPlayerMode, usePlayerMode } from "../../utils/playerMode";
 import { setRepeatPlaylist, useRepeatPlaylist } from "../../utils/playerRepeat";
 import { usePlayableSrc, useTrackPreload } from "../../utils/playerPreload";
+import { isLocalSrc, isOffline, readyStateToStart } from "../../utils/localMedia";
 import PlayerArtwork from "./PlayerArtwork";
 import "./WatchPipPlayer.css";
 
@@ -178,7 +179,15 @@ const WatchPipPlayer = () => {
       } catch (_) {}
     };
 
+    // A file stored here: iPhone reads it only after play(), so its metadata
+    // is the signal (localMedia.js).
+    const startStored = () => {
+      if (!isLocalSrc(video.getAttribute("src"))) return;
+      video.removeEventListener("canplay", playWhenReady);
+      playWhenReady();
+    };
     video.addEventListener("canplay", playWhenReady, { once: true });
+    video.addEventListener("loadedmetadata", startStored, { once: true });
 
     // Audio/video switched, or a copy that would not play: the same track
     // carries on from the same spot.
@@ -202,13 +211,16 @@ const WatchPipPlayer = () => {
       } catch (_) {}
       video.src = url;
       video.load();
-    } else if (video.readyState >= 3) {
+    } else if (video.readyState >= readyStateToStart(url)) {
+      video.removeEventListener("canplay", playWhenReady);
+      video.removeEventListener("loadedmetadata", startStored);
       playWhenReady();
     }
 
     return () => {
       cancelled = true;
       video.removeEventListener("canplay", playWhenReady);
+      video.removeEventListener("loadedmetadata", startStored);
     };
   }, [pipTrackKey, playSrc]);
 
@@ -221,7 +233,11 @@ const WatchPipPlayer = () => {
     const video = videoRef.current;
     if (!video || pip?.playing === undefined) return;
 
-    if (pip.playing && video.paused && video.readyState >= 2) {
+    if (
+      pip.playing &&
+      video.paused &&
+      video.readyState >= Math.min(2, readyStateToStart(video.getAttribute("src")))
+    ) {
       if (document.hidden) {
         const api = bgApiRef.current;
         if (!api.wantPlayingRef.current) return;
@@ -390,15 +406,18 @@ const WatchPipPlayer = () => {
     (offset) => {
       if (playlist.length <= 1) return;
       const idx = Math.max(0, getPipPlaylistIndex(playlist, pip));
+      // Offline only the tracks stored on this device can play.
+      const offline = isOffline();
       let next = null;
       for (let step = 1; step <= playlist.length; step += 1) {
         const candidate =
           playlist[(idx + offset * step + playlist.length * step) % playlist.length];
-        if (candidate?.url && candidate.url !== pip?.videoUrl) {
+        if (!candidate?.url || (offline && !isLocalSrc(candidate.url))) continue;
+        if (candidate.url !== pip?.videoUrl) {
           next = candidate;
           break;
         }
-        if (candidate?.url) next = candidate;
+        next = candidate;
       }
       if (!next?.url) return;
       const nextWatchId = next.watchId || (pip?.source === "watch" ? next.id : null);

@@ -7,7 +7,6 @@ import { useParams } from "react-router-dom"
 import ImageSkleton from "../../skletons/post/ImageSkleton";
 import checkImgLoading from "../../utils/checkImgLoading";
 import isValidUrl from "../../utils/isValiUrl";
-import PpSkleton from "../../skletons/profile/PpSkleton";
 import config from "../../config/config.json";
 import { getProfileSuccess } from "../../services/actions/profileActions";
 import { fetchProfileHasStoryCached } from "../../utils/requestCache";

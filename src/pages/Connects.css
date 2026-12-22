@@ -317,69 +317,20 @@
     background: rgba(255, 255, 255, 0.03);
 }
 
-.connects-page .fgi-skeleton-photo,
-.connects-page .fgi-skeleton-line,
-.connects-page .fgi-skeleton-btn {
-    background: linear-gradient(
-        100deg,
-        rgba(255, 255, 255, 0.04) 0%,
-        rgba(255, 255, 255, 0.09) 42%,
-        rgba(18, 200, 234, 0.1) 50%,
-        rgba(255, 255, 255, 0.09) 58%,
-        rgba(255, 255, 255, 0.04) 100%
-    );
-    background-size: 220% 100%;
-    animation: fgiSkeletonShine 1.55s ease-in-out infinite;
-}
-
 .connects-page .fgi-skeleton-photo {
     width: 100%;
     aspect-ratio: 1 / 1;
     min-height: 0;
-    border-radius: 0;
 }
 
-.connects-page .fgi-skeleton-line {
-    display: block;
-    height: 13px;
-    max-width: 100%;
-    margin: 2px auto 6px;
-    border-radius: 999px;
-}
-
-.connects-page #connects-container .connect-grid-item.fgi-skeleton .grid-body .profile-name {
-    min-height: 2.5em;
-    margin-bottom: 2px;
-}
-
-.connects-page #connects-container .connect-grid-item.fgi-skeleton .grid-body .fgi-skeleton-btn {
-    min-height: 36px;
-    padding: 0;
+/* ":is(#sk-a#sk-b, *)" matches every card; it only makes this rule win over
+   the button colours, which are set with !important. */
+.connect-grid-item.fgi-skeleton:is(#sk-a#sk-b, *) .grid-body .fgi-skeleton-btn {
     color: transparent;
     border: 0;
     cursor: default;
-}
-
-.connects-page #connects-container .connect-grid-item.fgi-skeleton .grid-body .primary-button.fgi-skeleton-btn {
-    background: linear-gradient(
-        100deg,
-        rgba(18, 200, 234, 0.18) 0%,
-        rgba(7, 144, 176, 0.28) 42%,
-        rgba(18, 200, 234, 0.38) 50%,
-        rgba(7, 144, 176, 0.28) 58%,
-        rgba(18, 200, 234, 0.18) 100%
-    ) !important;
-    background-size: 220% 100%;
-    animation: fgiSkeletonShine 1.55s ease-in-out infinite;
-}
-
-@keyframes fgiSkeletonShine {
-    0% {
-        background-position: 100% 0;
-    }
-    100% {
-        background-position: -100% 0;
-    }
+    background: var(--sk-bone) !important;
+    box-shadow: none !important;
 }
 
 /* Places Near You */

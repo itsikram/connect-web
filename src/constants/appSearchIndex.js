@@ -212,10 +212,10 @@ const SETTING_ROWS = [
   ["privacy", "isShareLocation", "Share my location", "location gps where hide map লোকেশন"],
   ["privacy", "callRecordingRequests", "Call recording requests", "record recording call consent allow decline ask রেকর্ড কল", { after: true }],
 
-  ["feed", "feedOrder", "Show posts", "feed order sort newest first best ranking recent"],
+  ["feed", "feedOrder", "Show posts", "feed order sort newest first best ranking recent videos watch"],
   ["feed", "feedTopics", "Topics you like", "interests interest personalise personalize"],
   ["feed", "snoozedCard", "Snoozed people", "snooze mute hide unfollow"],
-  ["feed", "feedHidden", "Hidden posts", "hide unhide restore fewer"],
+  ["feed", "feedHidden", "Hidden posts", "hide unhide restore fewer videos not interested"],
 
   ["notification", "newMessageReceived", "New message alerts", "notification push message mute"],
   ["notification", "connectRequestReceived", "Connect request alerts", "notification push friend"],

@@ -25,6 +25,15 @@ import { applyMessageEdit, canEditMessage } from "../../utils/optimisticMessage"
 import { showErrorToast, showSuccessToast } from "../../utils/toastUtils";
 import { copyText, messageCopyText, messageLinks } from "../../utils/messageCopy";
 import MessageStatusIcon from "./MessageStatusIcon";
+import "./ChatGlass.css";
+import useMessageGestures from "./useMessageGestures";
+import {
+  isFileNameCaption,
+  messageTime,
+  shortTime,
+  shouldAnimateMessage,
+} from "../../utils/chatGrouping";
+import { chatSaveKind, chatSaveLabel, saveChatAttachment } from "../../utils/chatAttachmentSave";
 import { getMessageStatus } from "../../utils/messageStatus";
 
 // Keep in step with the server limit in utils/messageEdit.js.
@@ -213,6 +222,10 @@ const SingleMessage = ({
   setIsPreview,
   isMsgLoading,
   onRetry,
+  // Place in a run of messages from one person (the chat page passes these;
+  // alone, a message is a group of one).
+  groupFirst = true,
+  groupLast = true,
 }) => {
   const myProfile = useSelector((state) => state.profile);
   const myId = myProfile._id;
@@ -232,6 +245,11 @@ const SingleMessage = ({
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+  // Long press on a phone pins the message toolbar open.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [appear] = useState(() =>
+    shouldAnimateMessage([msg._id, msg.clientId, msg.tempId], messageTime(msg)),
+  );
   const audioRef = useRef(null);
   const parentPollRef = useRef(null);
   const editInputRef = useRef(null);
@@ -267,7 +285,31 @@ const SingleMessage = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const close = (e) => {
+      if (e.target.closest?.(`.message-id-${msg._id} .chat-message-options`)) return;
+      setMenuOpen(false);
+      setShowReactionPicker(false);
+      setShowLinkPicker(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    // Next tick: the touch that opened the menu must not close it.
+    const id = setTimeout(() => {
+      document.addEventListener("pointerdown", close, true);
+      document.addEventListener("keydown", onKey);
+    }, 0);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener("pointerdown", close, true);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen, msg._id]);
+
   const hideOptions = () => {
+    setMenuOpen(false);
     setShowOptions(false);
     setTimeout(() => {
       setShowOptions(true);
@@ -443,7 +485,7 @@ const SingleMessage = ({
   };
 
   const handleReplyMessage = async (e) => {
-    const messageId = $(e.currentTarget).data("id");
+    const messageId = e?.currentTarget ? $(e.currentTarget).data("id") || msg._id : msg._id;
     hideOptions();
     setIsReplying(true);
     setIsPreview(true);
@@ -582,7 +624,44 @@ const SingleMessage = ({
   const privateFile = driveChatFile(msg.attachment);
   const voice = useDriveChatMedia(isAudioMessage() && privateFile ? msg.attachment : null);
   const hasMedia = !isSecure && (hasImageAttachment(msg) || Boolean(privateFile));
-  const hasCaption = !isSecure && Boolean(String(msg.message || "").trim());
+  // Text that is only the attachment's file name is not shown.
+  const captionText =
+    !isSecure && !isFileNameCaption(msg.message, msg.attachment) ? String(msg.message || "") : "";
+  const hasCaption = Boolean(captionText.trim());
+  const saveKind = isSecure || isCallMessage ? null : chatSaveKind(msg);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSaveAttachment = async (e) => {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+    hideOptions();
+    if (!saveKind || isSaving) return;
+    setIsSaving(true);
+    try {
+      const how = await saveChatAttachment(msg);
+      showSuccessToast(
+        how === "opened"
+          ? "Opened in a new tab. Save it from there."
+          : saveKind === "file"
+            ? "Download started"
+            : `${chatSaveLabel(saveKind).replace("Save ", "")} saved`.replace(/^./, (c) => c.toUpperCase()),
+        { autoClose: 1800 },
+      );
+    } catch (error) {
+      showErrorToast("Could not save this attachment.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const { rowRef, handlers: gestureHandlers } = useMessageGestures({
+    disabled: showEditor || isCallMessage || Boolean(msg.isOptimistic && !msg._id),
+    onReply: () => handleReplyMessage(),
+    onLongPress: () => {
+      setShowOptions(true);
+      setMenuOpen(true);
+    },
+  });
 
   // Only the state (sealed / opened / expired) is stored; the content of a
   // secure message never enters the message list.
@@ -598,7 +677,10 @@ const SingleMessage = ({
       ),
     );
   };
-  const isMediaOnly = hasMedia && !hasCaption && !isCallMessage && !isAudioMessage();
+  // A photo alone: the card is the picture itself, exactly as wide as it.
+  const isPhoto = !isSecure && (hasImageAttachment(msg) || privateFile?.[2] === "image");
+  const isMediaOnly =
+    isPhoto && !hasCaption && !isCallMessage && !isAudioMessage() && !msg.parent?._id;
 
   const formatTime = (secs) => {
     if (!isFinite(secs) || secs < 0) return "0:00";
@@ -779,7 +861,7 @@ const SingleMessage = ({
     <>
       {!isCallMessage && !showEditor && (
         <div
-          className={`chat-message-options ${!showOptions ? "options-hidden" : ""}`}
+          className={`chat-message-options ${!showOptions ? "options-hidden" : ""} ${menuOpen ? "is-open" : ""}`}
         >
           <button
             type="button"
@@ -884,6 +966,19 @@ const SingleMessage = ({
               </button>
             </div>
           )}
+          {saveKind && (
+            <button
+              type="button"
+              data-id={msg._id}
+              className="chat-message-option save"
+              onClick={handleSaveAttachment}
+              disabled={isSaving}
+              aria-label={chatSaveLabel(saveKind)}
+              title={chatSaveLabel(saveKind)}
+            >
+              <i className="fa fa-download"></i>
+            </button>
+          )}
           {isSent && (
             <>
               {isEditable && (
@@ -935,7 +1030,7 @@ const SingleMessage = ({
         renderEditor()
       ) : hasCaption ? (
         <div className="message-container mb-0">
-          <MessageText>{msg.message}</MessageText>
+          <MessageText>{captionText}</MessageText>
         </div>
       ) : null}
 
@@ -943,9 +1038,12 @@ const SingleMessage = ({
         privateFile ? <DriveChatAttachment key={msg.attachment} reference={msg.attachment} /> : <MessageAttachment src={msg.attachment} />
       )}
 
+      <span className="cg-swipe-icon" aria-hidden="true">
+        <i className="fa fa-reply"></i>
+      </span>
       <div className="message-meta">
-        <span className="message-time">
-          {getMessageTime(msg.timestamp)}
+        <span className="message-time" title={getMessageTime(msg.timestamp)}>
+          {shortTime(msg.timestamp) || getMessageTime(msg.timestamp)}
           {msg.isEdited ? (
             <span
               className="message-edited-label"
@@ -994,55 +1092,87 @@ const SingleMessage = ({
   );
 
   const isMine = String(msg.senderId) === String(myId);
+  const hasReacts = normalizeReactions(msg.reacts).length > 0;
   const bubbleClass = [
     "chat-message",
     showEditor ? "is-editing" : "",
     isSecure ? "is-secure" : "",
     hasMedia ? "has-attachment" : "",
+    isPhoto ? "has-photo" : "",
     isMediaOnly ? "media-only" : "",
     isAudioMessage() ? "is-voice" : "",
   ]
     .filter(Boolean)
     .join(" ");
+  const rowClass = [
+    "chat-message-container",
+    isMine ? "message-sent" : "message-receive",
+    `message-id-${msg._id}`,
+    isReactedByMe === true || isReactedByConnect == true ? "message-reacted" : "",
+    msg.isOptimistic ? "message-optimistic" : "",
+    "cg-row",
+    groupFirst ? "cg-first" : "",
+    groupLast ? "cg-last" : "",
+    hasReacts ? "cg-has-reacts" : "",
+    // Time and ticks show once per group, and always when there is news.
+    groupLast || isMediaOnly || msg.isEdited || msg.sendFailed ? "cg-show-meta" : "",
+    appear ? "cg-appear" : "",
+    menuOpen ? "cg-menu-open" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  // Calls are a small note in the middle of the chat, not a bubble.
+  if (isCallMessage) {
+    const isVideo = msg.callType === "video";
+    const missed = (msg.callEvent || "ended") === "missed";
+    const label =
+      msg.message ||
+      (missed
+        ? isVideo
+          ? "Missed video call"
+          : "Missed audio call"
+        : isVideo
+          ? "Video call"
+          : "Audio call");
+    return (
+      <div
+        className={`chat-message-container cg-call-row message-id-${msg._id}${appear ? " cg-appear" : ""}`}
+        title={getMessageTime(msg.timestamp)}
+      >
+        <div className={`cg-call-pill${missed ? " is-missed" : ""}`}>
+          <span className="cg-call-icon" aria-hidden="true">
+            <i className={`fa ${isVideo ? "fa-video-camera" : "fa-phone"}`}></i>
+          </span>
+          <span className="cg-call-label">{label}</span>
+          <span className="cg-call-time">{shortTime(msg.timestamp)}</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <>
+    <div
+      key={index}
+      ref={rowRef}
+      className={rowClass}
+      title={getMessageTime(msg.timestamp)}
+      style={isMine ? { position: "relative" } : undefined}
+      {...gestureHandlers}
+    >
       {!isMine ? (
-        <div
-          key={index}
-          className={`chat-message-container message-receive message-id-${msg._id} ${isReactedByMe === true || isReactedByConnect == true ? "message-reacted" : ""} ${msg.isOptimistic ? "message-optimistic" : ""}`}
-          data-toggle="tooltip"
-          title={getMessageTime(msg.timestamp)}
-        >
-          <div className="chat-message-profilePic">
+        <div className={`chat-message-profilePic${groupLast ? "" : " cg-avatar-gap"}`}>
+          {groupLast ? (
             <UserPP
               profilePic={`${connectProfile.profilePic}`}
               profile={connectProfile._id} username={connectProfile?.username}
               active={connectProfile.isActive}
             ></UserPP>
-          </div>
-          <div className={bubbleClass}>{renderBubbleBody(false)}</div>
-          <div className="chat-message-seen-status d-none">Seen</div>
+          ) : null}
         </div>
-      ) : (
-        <div
-          key={index}
-          className={`chat-message-container message-sent message-id-${msg._id} ${isReactedByMe === true || isReactedByConnect == true ? "message-reacted" : ""} ${msg.isOptimistic ? "message-optimistic" : ""}`}
-          data-toggle="tooltip"
-          title={getMessageTime(msg.timestamp)}
-          style={{ position: "relative" }}
-        >
-          <div className={bubbleClass}>{renderBubbleBody(true)}</div>
-          <div className="chat-message-profilePic">
-            <UserPP
-              profilePic={`${myProfile.profilePic || ""}`}
-              profile={myId}
-              active={false}
-            />
-          </div>
-        </div>
-      )}
-    </>
+      ) : null}
+      <div className={bubbleClass}>{renderBubbleBody(isMine)}</div>
+    </div>
   );
 };
 

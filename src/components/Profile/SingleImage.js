@@ -44,9 +44,11 @@ const SingleImage = ({ imageData, setImageIndex, setIsLightbox, imageIndex }) =>
 
                     :
 
-                    <>
-                        <ImageSkleton />
-                    </>
+                    <div className='image-item is-skeleton' aria-hidden='true'>
+                        <div className='profile-image-container'>
+                            <ImageSkleton />
+                        </div>
+                    </div>
             }
 
         </>

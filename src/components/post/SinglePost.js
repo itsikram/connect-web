@@ -10,6 +10,7 @@ import { Container } from "react-bootstrap";
 import PostImage from "./PostImage";
 import PostGallery from "./PostGallery";
 import SinglePostSkeleton from "../../skletons/post/SinglePostSkeleton";
+import ViewerSkeleton from "../../skletons/post/ViewerSkeleton";
 import ModalContainer from "../modal/ModalContainer";
 import useIsMobile from "../../utils/useIsMobile";
 import isValidUrl from "../../utils/isValiUrl";
@@ -1203,17 +1204,7 @@ const SinglePost = () => {
                   </div>
                 </div>
                 {isViewersLoading ? (
-                  <div className="sp-viewer-skeleton-wrap" aria-hidden="true">
-                    {Array.from({ length: 6 }).map((_, idx) => (
-                      <div
-                        className="sp-viewer-skeleton"
-                        key={`viewer-skeleton-${idx}`}
-                      >
-                        <span className="sp-viewer-skeleton-avatar" />
-                        <span className="sp-viewer-skeleton-line" />
-                      </div>
-                    ))}
-                  </div>
+                  <ViewerSkeleton count={5} />
                 ) : viewers.length > 0 ? (
                   filteredViewers.length > 0 ? (
                     <>
@@ -1232,20 +1223,7 @@ const SinglePost = () => {
                       </ul>
 
                       {isLoadingMoreViewers && (
-                        <div
-                          className="sp-viewer-skeleton-wrap"
-                          aria-hidden="true"
-                        >
-                          {Array.from({ length: 3 }).map((_, idx) => (
-                            <div
-                              className="sp-viewer-skeleton"
-                              key={`viewer-skeleton-more-${idx}`}
-                            >
-                              <span className="sp-viewer-skeleton-avatar" />
-                              <span className="sp-viewer-skeleton-line" />
-                            </div>
-                          ))}
-                        </div>
+                        <ViewerSkeleton count={3} />
                       )}
 
                       {canLoadMoreViewers && !isLoadingMoreViewers && (

@@ -704,6 +704,14 @@ select {
       transition: all 0.3s ease;
     }
 
+    li.rs-nav-empty {
+      padding: 8px 16px;
+      font-size: 13px;
+      color: var(--lg-text, $tc);
+      opacity: 0.6;
+      cursor: default;
+    }
+
     .rs-nav-menu-item {
       padding: 5px 16px;
       border-radius: 12px;

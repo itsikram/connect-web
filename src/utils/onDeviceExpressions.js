@@ -219,6 +219,9 @@ export function isOnDeviceExpressionDetectionRunning() {
  * width, height })` runs after every analysed frame (emotion detector and
  * heart rate pages only).
  * `retryNow`: they pressed Start, so try even right after a failed load.
+ * `pace(spentMs)`: returns the wait before the next frame in ms, in place of
+ * the usual ~15 a second (heart rate page: detection must leave most of the
+ * time to sampling the camera).
  * What the person taught about their own face (utils/faceProfile.js) is used.
  * Resolves to { stop, setFaceProfile } once the model is ready; rejects if it
  * cannot load.
@@ -226,7 +229,7 @@ export function isOnDeviceExpressionDetectionRunning() {
  */
 export async function startOnDeviceExpressionDetection(
   video,
-  { onChange, onError, onFrame, retryNow } = {},
+  { onChange, onError, onFrame, retryNow, pace } = {},
 ) {
   users += 1;
   if (idleTimer) {
@@ -368,7 +371,7 @@ export async function startOnDeviceExpressionDetection(
     averageMs += (spent - averageMs) * 0.1;
     const interval = averageMs <= FAST_DEVICE_MS ? FAST_FRAME_INTERVAL_MS : FRAME_INTERVAL_MS;
     // Slow devices get a breather instead of a busy loop.
-    timer = setTimeout(tick, Math.max(interval - spent, spent * 0.5, 10));
+    timer = setTimeout(tick, pace ? Math.max(10, Number(pace(spent)) || 0) : Math.max(interval - spent, spent * 0.5, 10));
   }
 
   // One detection per tab (several chat windows, a remount racing the old one).

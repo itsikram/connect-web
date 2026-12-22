@@ -616,135 +616,21 @@
     border-color: rgba(255, 255, 255, 0.2);
 }
 
-.sp-viewer-skeleton-wrap,
-.sp-comment-skeleton-wrap {
-    padding: 8px 10px;
-}
-
-.sp-viewer-skeleton,
-.sp-comment-skeleton {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 8px 6px;
-}
-
-.sp-viewer-skeleton-avatar,
-.sp-comment-skeleton-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.06) 25%,
-        rgba(255, 255, 255, 0.14) 50%,
-        rgba(255, 255, 255, 0.06) 75%
-    );
-    background-size: 200% 100%;
-    animation: spShimmer 1.2s linear infinite;
-    flex-shrink: 0;
-}
-
-.sp-viewer-skeleton-line,
-.sp-comment-skeleton-line {
-    height: 12px;
-    width: 72%;
-    border-radius: 999px;
-    background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.06) 25%,
-        rgba(255, 255, 255, 0.14) 50%,
-        rgba(255, 255, 255, 0.06) 75%
-    );
-    background-size: 200% 100%;
-    animation: spShimmer 1.2s linear infinite;
-}
-
-.sp-comment-skeleton-body {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    flex: 1;
-    min-width: 0;
-    padding: 8px 12px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.03);
-}
-
-.sp-comment-skeleton-line.name {
-    width: 38%;
-    height: 10px;
-}
-
-.sp-comment-skeleton-line.short {
-    width: 48%;
-}
-
 .sp-page-skeleton {
     pointer-events: none;
     user-select: none;
 }
 
-.sp-page-skeleton .post-skeleton {
-    margin: 0 !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    background: transparent !important;
-    border-radius: 0 !important;
+/* Count pill in a panel head, as a bone. */
+.sp-page-skeleton .sp-panel-count.sp-skel-count {
+    background: var(--sk-bone);
 }
 
-.sp-page-skeleton .post-skeleton:hover {
-    transform: none !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-}
-
-.sp-page-skeleton .post-skeleton .new-comment {
-    display: none;
-}
-
-.sp-skel-bone {
-    display: block;
-    border-radius: 999px;
-    background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.06) 25%,
-        rgba(255, 255, 255, 0.14) 50%,
-        rgba(255, 255, 255, 0.06) 75%
-    );
-    background-size: 200% 100%;
-    animation: spShimmer 1.2s linear infinite;
-}
-
-.sp-skel-title {
-    width: 110px;
-    height: 14px;
-}
-
-.sp-skel-count {
-    width: 28px;
-    height: 22px;
-}
-
-.sp-skel-filter-btn {
-    width: 72px;
-    height: 28px;
-}
-
-.sp-skel-composer {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px 12px;
-    border-top: 1px solid var(--sp-border);
-    background: rgba(0, 0, 0, 0.18);
-}
-
-.sp-skel-input {
-    flex: 1;
-    height: 40px;
-    border-radius: 22px;
-    border: 1px solid var(--sp-border);
+/* While more viewers load, the placeholder rows continue the list above. */
+.sp-views-panel .sp-reacts + .sp-reacts--skeleton {
+    min-height: 0;
+    padding-top: 0;
+    overflow: hidden;
 }
 
 .sp-loading {

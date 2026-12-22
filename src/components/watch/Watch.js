@@ -33,6 +33,8 @@ import useIsMobile from "../../utils/useIsMobile";
 import WatchVideoPlayer from "./WatchVideoPlayer";
 import WatchCacheManager from "../../utils/watchCacheManager";
 import OptionsDropdown from "../post/OptionsDropdown";
+import { usePostFeed } from "../feed/PostFeedControls";
+import { useWatchTime } from "../../utils/watchSeen";
 import { addPost } from "../../services/actions/postActions";
 import "../post/SharePostModal.css";
 import { getProfilePath } from "../../utils/profilePath";
@@ -109,6 +111,23 @@ const Watch = ({ watch, onDelete = null, onUpdate = null, pipPlaylist = [] }) =>
     e?.stopPropagation?.();
     setIsWatchOption((prev) => !prev);
   }, []);
+
+  // "Show more / fewer like this", "Snooze" and the reason line, as on posts.
+  const forgetHidden = useCallback(
+    (watchId) => WatchCacheManager.forgetWatch(myProfileId, watchId),
+    [myProfileId],
+  );
+  const feed = usePostFeed(watch, {
+    isAuth,
+    video: true,
+    onAction: closeWatchOption,
+    onForget: forgetHidden,
+  });
+  // How much of it was played: the video feed learns from that.
+  useWatchTime(displayedWatch, watch._id, {
+    enabled: !isAuth && !feed.isHidden,
+    again: watchUrl,
+  });
 
   let startEditCaption = useCallback(() => {
     setCaptionDraft(caption);
@@ -266,8 +285,9 @@ const Watch = ({ watch, onDelete = null, onUpdate = null, pipPlaylist = [] }) =>
           },
         ],
       });
-    } else if (target) {
-      $(target).parents(".nf-watch").hide();
+    } else {
+      // Someone else's video: out of this feed, and fewer like it.
+      feed.hide();
     }
   };
 
@@ -452,6 +472,10 @@ const Watch = ({ watch, onDelete = null, onUpdate = null, pipPlaylist = [] }) =>
 
   return (
     <>
+      {/* Hidden from the feed, or its author snoozed: a short card with Undo. */}
+      {feed.hiddenCard}
+      {feed.whyModal}
+      {!feed.isHidden && (
       <div ref={nfwatch} className={`nf-watch ${type}`}>
         <div className="header">
           {type === "profilePic" && (
@@ -483,6 +507,7 @@ const Watch = ({ watch, onDelete = null, onUpdate = null, pipPlaylist = [] }) =>
                 <span className="watch-time">
                   <Momemt fromNow>{watch.createdAt}</Momemt>
                 </span>
+                {feed.reasonLine}
               </div>
             </div>
             <div className="right">
@@ -509,6 +534,7 @@ const Watch = ({ watch, onDelete = null, onUpdate = null, pipPlaylist = [] }) =>
                       <li onClick={deleteFromMenu}>Delete Video</li>
                     </>
                   )}
+                  {feed.menuItems}
                   {!isAuth && (
                     <li onClick={closeWatchOption}>Report This Video</li>
                   )}
@@ -576,7 +602,7 @@ const Watch = ({ watch, onDelete = null, onUpdate = null, pipPlaylist = [] }) =>
               onMinimizePip={minimizeToPip}
             />
           ) : (
-            <ImageSkleton />
+            <ImageSkleton className="sk-image-wide" />
           )}
         </div>
         <div className="footer">
@@ -731,6 +757,7 @@ const Watch = ({ watch, onDelete = null, onUpdate = null, pipPlaylist = [] }) =>
           ></WatchComment>
         </div>
       </div>
+      )}
 
       {isEditAudienceModal && (
       <ModalContainer

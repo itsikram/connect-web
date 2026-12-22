@@ -20,6 +20,10 @@ const Video = () => {
     Array.isArray(cachedFeed) ? cachedFeed : [],
   );
   const [isLoading, setIsLoading] = useState(!Array.isArray(cachedFeed));
+  // The server ranks the videos for this person; more of the same list can
+  // be asked for once the first ones are on the page.
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [activeView, setActiveView] = useState("feed");
 
   const handleTabKeyDown = useCallback(
@@ -62,6 +66,7 @@ const Video = () => {
     try {
       const list = await WatchCacheManager.refreshFeed(myId);
       setWatches(Array.isArray(list) ? list : []);
+      setHasMore(WatchCacheManager.feedHasMore(myId));
     } catch (error) {
       console.error("Error loading watch feed:", error);
       if (!Array.isArray(cached)) setWatches([]);
@@ -86,6 +91,24 @@ const Video = () => {
     window.addEventListener(WATCH_CACHE_EVENT, onCacheUpdate);
     return () => window.removeEventListener(WATCH_CACHE_EVENT, onCacheUpdate);
   }, [myId]);
+
+  const loadMore = useCallback(async () => {
+    if (!myId || isLoadingMore) return;
+    setIsLoadingMore(true);
+    try {
+      const more = await WatchCacheManager.loadMoreFeed(myId, watches);
+      if (Array.isArray(more) && more.length) {
+        commitWatches((prev) => {
+          const known = new Set(prev.map((item) => item?._id));
+          return [...prev, ...more.filter((item) => !known.has(item._id))];
+        });
+      }
+      // A failed request keeps the button, so it can be pressed again.
+      if (more !== null) setHasMore(WatchCacheManager.feedHasMore(myId));
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [commitWatches, isLoadingMore, myId, watches]);
 
   const handleWatchUpdate = useCallback(
     (watchId, updates) => {
@@ -283,152 +306,6 @@ const Video = () => {
             text-overflow: ellipsis;
         }
 
-        /* Feed skeletons to mirror watch feed cards */
-        .watch-feed-skeleton {
-            pointer-events: none;
-            animation: watchFeedSkeletonPulse 1.6s ease-in-out infinite;
-            --watch-skel: rgba(148, 163, 184, 0.38);
-            --watch-skel-mid: rgba(148, 163, 184, 0.28);
-            --watch-skel-media: linear-gradient(120deg, rgba(30,41,59,0.65), rgba(51,65,85,0.75), rgba(30,41,59,0.65));
-        }
-        html[data-theme="light"] .watch-feed-skeleton,
-        [data-theme="light"] .watch-feed-skeleton {
-            --watch-skel: rgba(0, 0, 0, 0.08);
-            --watch-skel-mid: rgba(0, 0, 0, 0.05);
-            --watch-skel-media: linear-gradient(120deg, #eff4f6, #e5edf0, #eff4f6);
-        }
-        .watch-feed-skeleton .watch-feed-skeleton-avatar {
-            width: 48px;
-            height: 48px;
-            border-radius: 50%;
-            background: var(--watch-skel);
-        }
-        .watch-feed-skeleton .watch-feed-skeleton-line {
-            display: block;
-            height: 11px;
-            border-radius: 999px;
-            background: var(--watch-skel);
-            margin-bottom: 8px;
-        }
-        .watch-feed-skeleton .watch-feed-skeleton-line.name { width: 160px; }
-        .watch-feed-skeleton .watch-feed-skeleton-line.time { width: 90px; margin-bottom: 0; }
-        .watch-feed-skeleton .watch-feed-skeleton-dot {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            background: var(--watch-skel-mid);
-            margin-left: 8px;
-        }
-        .watch-feed-skeleton .watch-feed-skeleton-line.caption { width: 88%; margin-left: 10px !important }
-        .watch-feed-skeleton .watch-feed-skeleton-line.caption.short { width: 56%; margin-left: 10px !important }
-        .watch-feed-skeleton .watch-feed-skeleton-media {
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            border-radius: 12px;
-            background: var(--watch-skel-media);
-            background-size: 200% 100%;
-        }
-        .watch-feed-skeleton .watch-feed-skeleton-meta {
-            display: flex;
-            gap: 8px;
-            margin: 12px 0;
-        }
-        .watch-feed-skeleton .watch-feed-skeleton-pill {
-            width: 74px;
-            height: 10px;
-            border-radius: 999px;
-            background: var(--watch-skel);
-            display: inline-block;
-        }
-        .watch-feed-skeleton .watch-feed-skeleton-actions {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            margin-top: 10px;
-        }
-        .watch-feed-skeleton .watch-feed-skeleton-btn {
-            height: 34px;
-            border-radius: 10px;
-            background: var(--watch-skel-mid);
-            display: block;
-        }
-        @keyframes watchFeedSkeletonPulse {
-            0% { opacity: 0.68; }
-            50% { opacity: 1; }
-            100% { opacity: 0.68; }
-        }
-
-        /* Album skeletons to mirror real grid cards */
-        .watch-album-card-skeleton {
-            pointer-events: none;
-            animation: watchAlbumSkeletonPulse 1.6s ease-in-out infinite;
-            --watch-skel: rgba(148, 163, 184, 0.42);
-            --watch-skel-thumb: linear-gradient(120deg, rgba(30,41,59,0.65), rgba(51,65,85,0.75), rgba(30,41,59,0.65));
-            --watch-skel-play: rgba(15, 23, 42, 0.72);
-        }
-        html[data-theme="light"] .watch-album-card-skeleton,
-        [data-theme="light"] .watch-album-card-skeleton {
-            --watch-skel: rgba(0, 0, 0, 0.08);
-            --watch-skel-thumb: linear-gradient(120deg, #eff4f6, #e5edf0, #eff4f6);
-            --watch-skel-play: rgba(255, 255, 255, 0.92);
-        }
-        .watch-album-card-skeleton .watch-album-thumb {
-            background: var(--watch-skel-thumb);
-            background-size: 200% 100%;
-        }
-        .watch-album-card-skeleton .watch-album-thumb::after {
-            background: linear-gradient(180deg, rgba(0,0,0,0.02) 35%, rgba(0,0,0,0.18) 100%);
-        }
-        html[data-theme="light"] .watch-album-card-skeleton .watch-album-thumb::after,
-        [data-theme="light"] .watch-album-card-skeleton .watch-album-thumb::after {
-            background: linear-gradient(180deg, rgba(255,255,255,0.04) 35%, rgba(0,0,0,0.06) 100%);
-        }
-        .watch-album-card-skeleton .watch-album-play {
-            width: 54px;
-            height: 54px;
-            background: var(--watch-skel-play);
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            box-shadow: none;
-        }
-        .watch-album-overlay-skeleton {
-            background: rgba(15,23,42,0.45);
-            border: 1px solid rgba(148,163,184,0.16);
-        }
-        html[data-theme="light"] .watch-album-overlay-skeleton,
-        [data-theme="light"] .watch-album-overlay-skeleton {
-            background: rgba(255,255,255,0.78);
-            border: 1px solid rgba(0,0,0,0.08);
-        }
-        .watch-album-pill {
-            width: 42px;
-            height: 10px;
-            border-radius: 999px;
-            background: var(--watch-skel);
-            display: inline-block;
-        }
-        .watch-album-line {
-            height: 11px;
-            border-radius: 999px;
-            background: var(--watch-skel);
-            display: block;
-            margin-bottom: 8px;
-        }
-        .watch-album-line.short {
-            width: 68%;
-        }
-        .watch-album-line.author {
-            width: 88px;
-            margin-bottom: 0;
-        }
-        .watch-album-line.icon {
-            width: 20px;
-            margin-bottom: 0;
-        }
-        @keyframes watchAlbumSkeletonPulse {
-            0% { opacity: 0.68; }
-            50% { opacity: 1; }
-            100% { opacity: 0.68; }
-        }
 
         @media (max-width: 992px) {
             .watch-album-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
@@ -594,6 +471,19 @@ const Video = () => {
                   No videos to watch right now
                 </p>
               )}
+
+              {hasMore && watches.length > 0 ? (
+                <div className="text-center mt-3">
+                  <button
+                    type="button"
+                    className="watch-view-button active"
+                    onClick={loadMore}
+                    disabled={isLoadingMore}
+                  >
+                    {isLoadingMore ? "Loading..." : "More videos"}
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
           <div className="col-xl-3 d-none d-xl-block">{!isMobile && <Rs />}</div>
