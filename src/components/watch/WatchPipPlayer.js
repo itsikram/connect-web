@@ -14,7 +14,7 @@ import { getPipPlaylistIndex } from "../../utils/watchPipHelpers";
 import { setPlayerMode, usePlayerMode } from "../../utils/playerMode";
 import { setRepeatPlaylist, useRepeatPlaylist } from "../../utils/playerRepeat";
 import { usePlayableSrc, useTrackPreload } from "../../utils/playerPreload";
-import { isLocalSrc, readyStateToStart } from "../../utils/localMedia";
+import { isLocalSrc, isOffline, readyStateToStart } from "../../utils/localMedia";
 import PlayerArtwork from "./PlayerArtwork";
 import "./WatchPipPlayer.css";
 
@@ -406,15 +406,18 @@ const WatchPipPlayer = () => {
     (offset) => {
       if (playlist.length <= 1) return;
       const idx = Math.max(0, getPipPlaylistIndex(playlist, pip));
+      // Offline only the tracks stored on this device can play.
+      const offline = isOffline();
       let next = null;
       for (let step = 1; step <= playlist.length; step += 1) {
         const candidate =
           playlist[(idx + offset * step + playlist.length * step) % playlist.length];
-        if (candidate?.url && candidate.url !== pip?.videoUrl) {
+        if (!candidate?.url || (offline && !isLocalSrc(candidate.url))) continue;
+        if (candidate.url !== pip?.videoUrl) {
           next = candidate;
           break;
         }
-        if (candidate?.url) next = candidate;
+        next = candidate;
       }
       if (!next?.url) return;
       const nextWatchId = next.watchId || (pip?.source === "watch" ? next.id : null);
