@@ -121,7 +121,8 @@ const YtDownload = () => {
     () =>
       onYoutubeDownloadDone((job, download) => {
         if (!job.openWhenDone) return;
-        setCompletedDownload(download);
+        // Opened by itself: no file save, or the browser shows its own download notice.
+        setCompletedDownload({ ...download, saveNow: false });
         setShowDownloadModal(true);
       }),
     [],
@@ -387,6 +388,7 @@ const YtDownload = () => {
           isOpen
           onClose={() => setShowDownloadModal(false)}
           downloadInfo={completedDownload}
+          autoStart={!!completedDownload?.saveNow}
         />
       )}
 
@@ -713,6 +715,7 @@ const YtDownload = () => {
                                 "",
                               ),
                               watchPosted: false,
+                              saveNow: true, // asked for by a tap
                             });
                             setShowDownloadModal(true);
                           }}
