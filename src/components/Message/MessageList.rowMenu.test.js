@@ -76,6 +76,47 @@ test("the row's more button opens the same menu and does not open the chat", asy
   expect(screen.getByRole("menu", { name: "Options for Cleo Test" })).toBeInTheDocument();
 });
 
+test("holding a row opens the menu, and lifting the finger does not close it or press a choice", async () => {
+  await open();
+  jest.useFakeTimers();
+  try {
+    const touch = (type, target, touches) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "touches", { value: touches });
+      act(() => {
+        target.dispatchEvent(event);
+      });
+    };
+    const row = rowOf("Dara Test");
+    mockProfile = { _id: "ben", blockedUsers: ["dara"] };
+    touch("touchstart", row, [{ clientX: 40, clientY: 60 }]);
+    act(() => jest.advanceTimersByTime(600));
+    const menu = screen.getByRole("menu", { name: "Options for Dara Test" });
+
+    // Still holding, then lifting: the browser presses what is under the finger.
+    // eslint-disable-next-line testing-library/no-node-access
+    const layer = menu.closest(".chat-row-menu-layer");
+    fireEvent.mouseDown(layer);
+    touch("touchend", row, []);
+    fireEvent.mouseDown(layer);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete chat" }));
+    expect(screen.getByRole("menu", { name: "Options for Dara Test" })).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    // The row itself was not opened either.
+    fireEvent.click(row);
+
+    // A moment later the menu works as usual.
+    act(() => jest.advanceTimersByTime(500));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete chat" }));
+    expect(screen.getByRole("alertdialog", { name: "Delete chat with Dara Test?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.mouseDown(layer);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 test("nothing is deleted before the question is answered, and Cancel goes back", async () => {
   await open();
   openMenu("Cleo Test");

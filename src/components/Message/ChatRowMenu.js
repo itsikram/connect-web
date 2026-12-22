@@ -57,6 +57,9 @@ const isSheet = (menu) =>
  * `menu`: { id, name, x, y, touch, hasMessages }. `onAction(kind)` returns a
  * promise; the menu shows it as busy and the parent closes it when done.
  */
+// How long after the finger lifts the browser's own mouse press can still come.
+const LIFT_GRACE_MS = 400;
+
 const ChatRowMenu = ({ menu, blocked, busy, onAction, onClose }) => {
   const [confirming, setConfirming] = useState(null);
   const [position, setPosition] = useState(null);
@@ -100,6 +103,40 @@ const ChatRowMenu = ({ menu, blocked, busy, onAction, onClose }) => {
     if (first && typeof first.focus === "function") first.focus({ preventScroll: true });
   }, [menu, confirming]);
 
+  // A menu opened by holding a row appears under the finger. When the finger
+  // lifts, the browser may send a mouse press to whatever is there now: the
+  // backdrop (which would close the menu at once) or one of the choices.
+  // Nothing in the menu reacts until the finger is up and that press is over.
+  const fingersRef = useRef(0);
+  const guardRef = useRef({ untilLift: false, until: 0 });
+  useEffect(() => {
+    const count = (event) => {
+      fingersRef.current = event.touches ? event.touches.length : 0;
+      if (fingersRef.current === 0 && guardRef.current.untilLift) {
+        guardRef.current = { untilLift: false, until: Date.now() + LIFT_GRACE_MS };
+      }
+    };
+    const options = { capture: true, passive: true };
+    const types = ["touchstart", "touchend", "touchcancel"];
+    types.forEach((type) => window.addEventListener(type, count, options));
+    return () => types.forEach((type) => window.removeEventListener(type, count, options));
+  }, []);
+  useLayoutEffect(() => {
+    if (!menu) return;
+    guardRef.current =
+      fingersRef.current > 0
+        ? { untilLift: true, until: 0 }
+        : { untilLift: false, until: menu.touch ? Date.now() + LIFT_GRACE_MS : 0 };
+    // Only when another menu opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menu?.id, menu?.x, menu?.y]);
+  const swallowWhileLifting = (event) => {
+    const guard = guardRef.current;
+    if (!guard.untilLift && Date.now() >= guard.until) return;
+    event.stopPropagation();
+    event.preventDefault();
+  };
+
   const choose = useCallback(
     (kind) => {
       if (busy) return;
@@ -121,6 +158,8 @@ const ChatRowMenu = ({ menu, blocked, busy, onAction, onClose }) => {
   return createPortal(
     <div
       className={`chat-row-menu-layer ${sheet ? "is-sheet" : "is-popover"}`}
+      onMouseDownCapture={swallowWhileLifting}
+      onClickCapture={swallowWhileLifting}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
