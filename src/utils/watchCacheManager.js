@@ -19,7 +19,12 @@ const CACHE_VERSION = "1.1";
 const WATCH_CACHE_DURATION = 15 * 60 * 1000;
 const TOMBSTONE_TTL = 60 * 1000;
 
+/** Videos asked for at a time on the Videos page. */
+const FEED_PAGE_SIZE = 24;
+
 const memoryCache = new Map();
+// profile id -> { visit, hasMore, page } of the feed last loaded.
+const feedVisits = new Map();
 const inflight = new Map();
 const tombstones = new Map();
 
@@ -262,6 +267,26 @@ class WatchCacheManager {
     );
   }
 
+  // A video the person hid from their feed: gone from what is remembered,
+  // so it is not painted again on the next visit. Says nothing to the page
+  // that is open: the card there shows "Video hidden" with an Undo.
+  static forgetWatch(profileId, watchId) {
+    if (!watchId) return false;
+    try {
+      localStorage.removeItem(this.itemKey(watchId));
+      localStorage.removeItem(this.itemTsKey(watchId));
+      memoryCache.delete(`item:${watchId}`);
+    } catch (_) {}
+    if (!profileId) return true;
+    const feed = this.getCachedFeed(profileId);
+    if (!Array.isArray(feed)) return true;
+    return this.setCachedFeed(
+      profileId,
+      feed.filter((item) => item?._id !== watchId),
+      { emit: false },
+    );
+  }
+
   static updateWatch(profileId, watchId, updates) {
     if (!watchId || !updates) return false;
     const current = this.findWatch(profileId, watchId);
@@ -313,13 +338,57 @@ class WatchCacheManager {
         this.setCachedFeed(profileId, Array.isArray(items) ? items : []),
       fetcher: async () => {
         const response = await api.get("feed/watches", {
-          params: { page: 1, limit: 24 },
+          params: { page: 1, limit: FEED_PAGE_SIZE },
+        });
+        // The server ranks the videos for this person and keeps that order
+        // under a visit id: later pages ask for the same visit.
+        feedVisits.set(profileId, {
+          visit: response.data?.visit || null,
+          hasMore: response.data?.hasMore === true,
+          page: 1,
         });
         return Array.isArray(response.data?.watches) ? response.data.watches : [];
       },
     });
 
     return this.getCachedFeed(profileId) || (Array.isArray(list) ? list : []);
+  }
+
+  /** Whether the server has more videos after the ones loaded so far. */
+  static feedHasMore(profileId) {
+    return feedVisits.get(profileId)?.hasMore === true;
+  }
+
+  /**
+   * The next page of the same visit. Returns the new videos (not yet in
+   * `have`), or null when the request failed.
+   */
+  static async loadMoreFeed(profileId, have = []) {
+    const state = feedVisits.get(profileId);
+    if (!profileId || !state?.hasMore) return [];
+    const key = `more:${profileId}`;
+    if (inflight.has(key)) return inflight.get(key);
+    const request = (async () => {
+      try {
+        const page = state.page + 1;
+        const response = await api.get("feed/watches", {
+          params: { page, limit: FEED_PAGE_SIZE, ...(state.visit ? { visit: state.visit } : {}) },
+        });
+        const items = Array.isArray(response.data?.watches) ? response.data.watches : [];
+        feedVisits.set(profileId, { ...state, page, hasMore: response.data?.hasMore === true });
+        const known = new Set(have.map((item) => item?._id));
+        return items.filter((item) => item?._id && !known.has(item._id));
+      } catch (error) {
+        console.error("Error loading more videos:", error);
+        return null;
+      }
+    })();
+    inflight.set(key, request);
+    try {
+      return await request;
+    } finally {
+      inflight.delete(key);
+    }
   }
 
   static clearCache(profileId = null) {

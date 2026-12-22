@@ -20,6 +20,10 @@ const Video = () => {
     Array.isArray(cachedFeed) ? cachedFeed : [],
   );
   const [isLoading, setIsLoading] = useState(!Array.isArray(cachedFeed));
+  // The server ranks the videos for this person; more of the same list can
+  // be asked for once the first ones are on the page.
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [activeView, setActiveView] = useState("feed");
 
   const handleTabKeyDown = useCallback(
@@ -62,6 +66,7 @@ const Video = () => {
     try {
       const list = await WatchCacheManager.refreshFeed(myId);
       setWatches(Array.isArray(list) ? list : []);
+      setHasMore(WatchCacheManager.feedHasMore(myId));
     } catch (error) {
       console.error("Error loading watch feed:", error);
       if (!Array.isArray(cached)) setWatches([]);
@@ -86,6 +91,24 @@ const Video = () => {
     window.addEventListener(WATCH_CACHE_EVENT, onCacheUpdate);
     return () => window.removeEventListener(WATCH_CACHE_EVENT, onCacheUpdate);
   }, [myId]);
+
+  const loadMore = useCallback(async () => {
+    if (!myId || isLoadingMore) return;
+    setIsLoadingMore(true);
+    try {
+      const more = await WatchCacheManager.loadMoreFeed(myId, watches);
+      if (Array.isArray(more) && more.length) {
+        commitWatches((prev) => {
+          const known = new Set(prev.map((item) => item?._id));
+          return [...prev, ...more.filter((item) => !known.has(item._id))];
+        });
+      }
+      // A failed request keeps the button, so it can be pressed again.
+      if (more !== null) setHasMore(WatchCacheManager.feedHasMore(myId));
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [commitWatches, isLoadingMore, myId, watches]);
 
   const handleWatchUpdate = useCallback(
     (watchId, updates) => {
@@ -594,6 +617,19 @@ const Video = () => {
                   No videos to watch right now
                 </p>
               )}
+
+              {hasMore && watches.length > 0 ? (
+                <div className="text-center mt-3">
+                  <button
+                    type="button"
+                    className="watch-view-button active"
+                    onClick={loadMore}
+                    disabled={isLoadingMore}
+                  >
+                    {isLoadingMore ? "Loading..." : "More videos"}
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
           <div className="col-xl-3 d-none d-xl-block">{!isMobile && <Rs />}</div>
