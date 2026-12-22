@@ -739,13 +739,13 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
       setRowMenuBusy(true);
       try {
         if (kind === "clear" || kind === "delete") {
-          await deleteConversation({
+          const result = await deleteConversation({
             profileId: myId,
             connectId: target.id,
             hide: kind === "delete",
           });
           // The open chat belongs to someone who just left the list.
-          if (kind === "delete" && idOf(params.profile) === target.id) {
+          if (result?.hidden && idOf(params.profile) === target.id) {
             navigate("/message", { replace: true });
           }
           showSuccessToast(

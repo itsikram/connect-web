@@ -106,13 +106,28 @@ test("delete chat asks the server to hide the person and takes the row away", as
   await open();
   openMenu("Cleo Test");
   fireEvent.click(screen.getByRole("menuitem", { name: "Delete chat" }));
-  onServer = [dara];
+  api.post.mockResolvedValue({ status: 200, data: { deletedCount: 1, hidden: true } });
+  // Asked again only after the row is gone.
+  let answer;
+  api.get.mockImplementation((url) => (url.includes("chatList") ? new Promise((done) => (answer = done)) : Promise.resolve({ data: {} })));
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
   await waitFor(() => expect(posts("deleteConversation")).toHaveLength(1));
   expect(posts("deleteConversation")[0][1]).toEqual({ profileId: "ben", connectId: "cleo", hide: true });
   await waitFor(() => expect(screen.queryByText("Cleo Test")).not.toBeInTheDocument());
   expect(screen.getByText("Dara Test")).toBeInTheDocument();
+  if (answer) await act(async () => answer({ data: [dara] }));
+});
+
+test("an older server that cannot hide: the row stays, emptied", async () => {
+  await open();
+  openMenu("Cleo Test");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Delete chat" }));
+  api.post.mockResolvedValue({ status: 200, data: { deletedCount: 1 } });
+  onServer = [{ ...cleo, messages: [] }, dara];
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(screen.queryByText("hello there")).not.toBeInTheDocument());
+  expect(screen.getByText("Cleo Test")).toBeInTheDocument();
 });
 
 test("a failed delete leaves the row and the question open", async () => {

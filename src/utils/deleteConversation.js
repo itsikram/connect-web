@@ -29,16 +29,19 @@ export const deleteConversation = async ({ profileId, connectId, hide = false })
     ...(hide ? { hide: true } : {}),
   });
   clearConversationCaches(profileId, connectId);
+  // Only the server knows whether the person really left the list (an older
+  // server deletes the messages and ignores `hide`).
+  const hidden = Boolean(hide) && res?.data?.hidden === true;
   window.dispatchEvent(
     new CustomEvent(CONVERSATION_DELETED_EVENT, {
       detail: {
         profileId: String(profileId),
         connectId: String(connectId),
-        hidden: Boolean(hide),
+        hidden,
       },
     }),
   );
-  return res?.data;
+  return { ...(res?.data || {}), hidden };
 };
 
 // The message list after a conversation was deleted. `hidden`: the person was
