@@ -3,7 +3,9 @@
 .chat-row-menu-layer {
   position: fixed;
   inset: 0;
-  z-index: 10050;
+  /* Above the "Stay updated" banner (10060), which sits where the sheet opens;
+     with the other dialogs (10090). */
+  z-index: 10090;
 }
 
 .chat-row-menu-layer.is-sheet {
@@ -21,6 +23,7 @@
   border: 1px solid var(--msg-glass-border, rgba(255, 255, 255, 0.15));
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
   font-family: var(--msg-font-family, inherit);
+  outline: none;
 }
 
 .is-popover .chat-row-menu {
@@ -170,25 +173,33 @@
 }
 
 /* The "more" button of a row: shown where a pointer can hover; on touch
-   screens the row is held instead. */
+   screens the row is held instead. It sits at the end of the preview line,
+   under the name bar (which is above everything else in the row and holds
+   the time and the unread count). */
 .modern-chat-list .modern-chat-item .chat-row-more {
   position: absolute;
-  top: 50%;
-  right: 10px;
-  transform: translateY(-50%);
+  right: 12px;
+  bottom: 7px;
   display: none;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   padding: 0;
+  font-size: 12px;
+  line-height: 1;
   border: 1px solid var(--msg-glass-border, rgba(255, 255, 255, 0.15));
   border-radius: 50%;
   background: var(--msg-bg-tertiary, #182023);
   color: var(--msg-text-primary, #ffffff);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   cursor: pointer;
-  z-index: 2;
+  z-index: 12;
+}
+
+.modern-chat-list .modern-chat-item .chat-row-more:hover {
+  border-color: var(--msg-primary, #12c8ea);
+  color: var(--msg-primary, #12c8ea);
 }
 
 .modern-chat-list .modern-chat-item .chat-row-more:focus-visible {

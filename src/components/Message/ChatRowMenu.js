@@ -12,7 +12,6 @@ export const ROW_ACTIONS = {
       `Every message is deleted for both of you and can't be brought back. ${name} stays in your list.`,
     confirm: "Clear",
     busy: "Clearing…",
-    danger: true,
   },
   delete: {
     label: "Delete chat",
@@ -100,9 +99,13 @@ const ChatRowMenu = ({ menu, blocked, busy, onAction, onClose }) => {
   }, [menu, busy, confirming, onClose]);
 
   // Keyboard users land on the first choice (or on Cancel when confirming).
+  // A menu opened with a finger takes the focus itself: no keyboard is in
+  // use, and a focus ring around one choice would look like a selection.
   useEffect(() => {
     if (!menu) return;
-    const first = panelRef.current?.querySelector("[data-autofocus]");
+    const first = menu.touch
+      ? panelRef.current
+      : panelRef.current?.querySelector("[data-autofocus]");
     if (first && typeof first.focus === "function") first.focus({ preventScroll: true });
   }, [menu, confirming]);
 
@@ -173,6 +176,7 @@ const ChatRowMenu = ({ menu, blocked, busy, onAction, onClose }) => {
     >
       <div
         ref={panelRef}
+        tabIndex={-1}
         className={`chat-row-menu ${confirming ? "is-confirming" : ""}`}
         role={confirming ? "alertdialog" : "menu"}
         aria-label={confirming ? action.title(name) : `Options for ${name}`}
