@@ -2,13 +2,16 @@
    Colours follow the per-conversation chat theme variables (Message.css). */
 
 .secure-bubble {
+  /* No fixed minimum: on a phone and in the small chat window the bubble can be
+     narrower than one, and the card then hung out of it. */
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   width: 100%;
-  min-width: 210px;
+  min-width: 0;
   max-width: 320px;
-  padding: 2px 0;
+  padding: 2px 0 4px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -47,7 +50,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  flex: 1 1 auto;
+  /* Below this much room for the text, View moves to its own line. */
+  flex: 1 1 100px;
 }
 
 .secure-bubble-title {
@@ -64,6 +68,7 @@
 
 .secure-bubble-cta {
   flex: 0 0 auto;
+  margin-left: auto;
   padding: 5px 12px;
   border-radius: 999px;
   background: var(--chat-accent, #12c8ea);

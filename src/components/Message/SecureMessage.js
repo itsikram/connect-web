@@ -360,7 +360,7 @@ export const SecureMessageBubble = ({ msg, isMine, senderName, senderPic, onStat
   } else if (isMine) {
     detail = `Not opened yet · ${timeLeftLabel(msg.secure?.expiresAt) || "vanishes after it's read"}`;
   } else {
-    detail = `Tap to view · vanishes after reading${
+    detail = `Vanishes after reading${
       msg.secure?.expiresAt ? ` · ${timeLeftLabel(msg.secure.expiresAt)}` : ""
     }`;
   }
