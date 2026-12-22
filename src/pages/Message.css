@@ -2018,9 +2018,9 @@
 }
 
 /* The skeleton bubble is the real .chat-message box turned into one bone. */
-/* ":is(#sk-a#sk-b, *)" matches every row; it is only there so these rules
+/* ":is(#sk-a#sk-b#sk-c, *)" matches every row; it is only there so these rules
    win over the chat theme rules, which colour sent bubbles with !important. */
-.msg-skeleton-row:is(#sk-a#sk-b, *) .chat-message.msg-skeleton-bubble {
+.msg-skeleton-row:is(#sk-a#sk-b#sk-c, *) .chat-message.msg-skeleton-bubble {
     position: relative;
     overflow: hidden;
     background: var(--sk-bone) !important;
@@ -2030,11 +2030,11 @@
     -webkit-backdrop-filter: none !important;
 }
 
-.msg-skeleton-row:is(#sk-a#sk-b, *) .chat-message.msg-skeleton-bubble::before {
+.msg-skeleton-row:is(#sk-a#sk-b#sk-c, *) .chat-message.msg-skeleton-bubble::before {
     display: none !important;
 }
 
-.msg-skeleton-row:is(#sk-a#sk-b, *) .chat-message.msg-skeleton-bubble::after {
+.msg-skeleton-row:is(#sk-a#sk-b#sk-c, *) .chat-message.msg-skeleton-bubble::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -2055,11 +2055,26 @@
     min-height: 14.4px;
 }
 
-/* A picture in a chat is shown in a 260 x 146 frame (220 wide on phones). */
+/* A picture in a chat is shown in a frame up to 260 wide (16:9 here). */
 .msg-skeleton-media {
     width: 260px;
     max-width: 100%;
-    height: 146px;
+    aspect-ratio: 16 / 9;
+}
+
+/* The picture beside a received message: the bone fills the real box,
+   whatever size the chat gives it. */
+.msg-skeleton-row .chat-message-profilePic .user-profile-img {
+    overflow: visible !important;
+    border: 0 !important;
+    background: none !important;
+}
+
+.msg-skeleton-row .chat-message-profilePic .sk {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
 }
 
 .msg-media-skeleton {
@@ -2088,7 +2103,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .msg-skeleton-row:is(#sk-a#sk-b, *) .chat-message.msg-skeleton-bubble::after {
+    .msg-skeleton-row:is(#sk-a#sk-b#sk-c, *) .chat-message.msg-skeleton-bubble::after {
         display: none;
     }
 }
@@ -4181,8 +4196,7 @@
         max-width: 220px;
     }
 
-    .msg-media-skeleton:not(.is-compact):not(.is-grid),
-    .msg-skeleton-media {
+    .msg-media-skeleton:not(.is-compact):not(.is-grid) {
         width: 220px;
         height: 146px;
     }

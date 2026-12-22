@@ -26,34 +26,36 @@ const SkeletonRow = ({ index }) => {
 
   // The bubble is the real .chat-message box with the real text and time
   // elements inside it (invisible), so it has the true padding, radius and
-  // line height. The bubble itself is the bone.
-  const bubble = (
+  // line height. The bubble itself is the bone. A picture message is the
+  // real "photo only" bubble: no padding, just the picture frame.
+  const bubble = hasAttachment ? (
+    <div className="chat-message has-attachment has-photo media-only msg-skeleton-bubble">
+      <div className="msg-skeleton-media" />
+    </div>
+  ) : (
     <div className="chat-message msg-skeleton-bubble">
-      {hasAttachment ? (
-        <div className="msg-skeleton-media" />
-      ) : (
-        <div className="message-container mb-0">
-          <span className="message-text msg-skeleton-text" style={{ width }}>
-            {"\u00a0"}
-            {twoLines && <br />}
-            {twoLines && "\u00a0"}
-          </span>
-        </div>
-      )}
+      <div className="message-container mb-0">
+        <span className="message-text msg-skeleton-text" style={{ width }}>
+          {"\u00a0"}
+          {twoLines && <br />}
+          {twoLines && "\u00a0"}
+        </span>
+      </div>
       <div className="message-meta">
         <span className="message-time msg-skeleton-text">{"\u00a0"}</span>
       </div>
     </div>
   );
 
+  // Same row classes as SingleMessage (each skeleton row is its own group).
+  // Only received messages have a picture beside them.
   return (
     <div
-      className={`chat-message-container ${isSent ? "message-sent" : "message-receive"} msg-skeleton-row`}
+      className={`chat-message-container ${isSent ? "message-sent" : "message-receive"} cg-row cg-first cg-last cg-show-meta msg-skeleton-row`}
       aria-hidden="true"
     >
       {!isSent && <Avatar />}
       {bubble}
-      {isSent && <Avatar />}
     </div>
   );
 };
