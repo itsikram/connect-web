@@ -51,7 +51,13 @@ import useMediaSession from "../hooks/useMediaSession";
 import useBackgroundAudioHandoff from "../hooks/useBackgroundAudioHandoff";
 import api from "../api/api";
 import { getYtDownloadApiUrl, normalizeServerUrl } from "../utils/offlineUtils";
-import { showErrorToast, showSuccessToast } from "../utils/toastUtils";
+import { showErrorToast, showInfoToast, showSuccessToast } from "../utils/toastUtils";
+import {
+  isLocalSrc,
+  isOffline,
+  readyStateToStart,
+  withMediaType,
+} from "../utils/localMedia";
 import { isWatchDownloadActive, subscribeWatchDownloads } from "../utils/watchDownloadProgress";
 import { DOWNLOAD_CANCELLED } from "../utils/downloadQueue";
 import { addYoutubeDownload, subscribeYoutubeDownloads, youtubeStageLabel } from "../utils/ytDownloadJobs";
@@ -169,6 +175,14 @@ const MediaPlayer = () => {
   // Videos stored on this device (IndexedDB) play from there, never streamed.
   // Keyed by saved-video id; values are blob: URLs.
   const [offlineUrls, setOfflineUrls] = useState(() => new Map());
+  // Until the device's list has been read, no track gets a source: it would
+  // stream (or, offline, fail on a blob: URL left from the last visit) and
+  // then switch to the stored copy.
+  const [offlineChecked, setOfflineChecked] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOfflineChecked(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
   const refreshOfflineUrls = useCallback(() => {
     getAllSavedVideos((rows) => {
       const next = new Map();
@@ -190,6 +204,7 @@ const MediaPlayer = () => {
         }
         return next;
       });
+      setOfflineChecked(true);
     });
   }, []);
   useEffect(() => {
@@ -200,7 +215,12 @@ const MediaPlayer = () => {
 
   useEffect(() => {
     let cancelled = false;
-    loadLocalVideos().then((rows) => {
+    loadLocalVideos().then(async (stored) => {
+      const rows = await Promise.all(
+        stored.map(async (row) =>
+          row?.blob ? { ...row, blob: await withMediaType(row.blob) } : null,
+        ),
+      );
       if (cancelled) return;
       const restored = rows
         .map((row) => {
@@ -453,8 +473,10 @@ const MediaPlayer = () => {
           type: currentPlayback.type,
         };
     const local = findOfflineUrl(base, currentPlayback.videoId);
-    return local ? { ...base, url: local, online: false } : base;
-  }, [currentPlayback, allVideos, findOfflineUrl]);
+    if (local) return { ...base, url: local, online: false };
+    if (!offlineChecked && base.type !== "file") return { ...base, url: "" };
+    return base;
+  }, [currentPlayback, allVideos, findOfflineUrl, offlineChecked]);
 
   // The same list with the address each track will really play from.
   const preloadList = useMemo(() => {
@@ -476,17 +498,44 @@ const MediaPlayer = () => {
   currentPlaybackRef.current = currentPlayback;
   usingQueueRef.current = usingQueue;
 
+  // The pop-out plays the stored copies too (it carries on when this page is
+  // left, also offline); it finds tracks by id, not by address.
   const libraryPipPlaylist = useMemo(
     () =>
-      playbackList.map((item) => ({
+      playbackList.map((item, index) => ({
         id: item.queueId,
         videoId: item.videoId,
-        url: item.url,
+        url: preloadList[index]?.url || item.url,
         title: item.title,
         thumbnail: item.thumbnail || "",
         playCount: clampPlayCount(item.playCount),
       })),
-    [playbackList],
+    [playbackList, preloadList],
+  );
+
+  // Offline only the tracks stored on this device can play.
+  const playableOffline = useMemo(
+    () => preloadList.map((item) => isLocalSrc(item.url)),
+    [preloadList],
+  );
+  /**
+   * The nearest track from `from` (going by `step`) that can play now: any
+   * track while online, a stored one while offline. -1 when there is none.
+   * With `wrap` the search goes round the list and may end on `from` itself.
+   */
+  const findPlayableIndex = useCallback(
+    (from, step, wrap) => {
+      const count = playableOffline.length;
+      const offline = isOffline();
+      for (let n = 1; n <= count; n += 1) {
+        let index = from + step * n;
+        if (wrap) index = ((index % count) + count) % count;
+        else if (index < 0 || index >= count) return -1;
+        if (!offline || playableOffline[index]) return index;
+      }
+      return -1;
+    },
+    [playableOffline],
   );
   playlistPipRef.current = libraryPipPlaylist;
 
@@ -516,6 +565,29 @@ const MediaPlayer = () => {
   });
   const bgApiRef = useRef(backgroundAudio);
   bgApiRef.current = backgroundAudio;
+
+  const handleMediaError = useCallback(() => {
+    const failed = playSrcRef.current;
+    const lastSource = !!failed && failed === currentVideoRef.current?.url;
+    onPlaybackError(); // a stored or preloaded copy falls back to streaming
+    if (lastSource && !isLocalSrc(failed) && isOffline()) {
+      showInfoToast("This video is not saved on this device. It plays when you are online again.", {
+        title: "You are offline",
+        toastId: "media-player-offline",
+        autoClose: 4000,
+      });
+    }
+  }, [onPlaybackError]);
+
+  // A track that failed for want of a connection loads again once it is back.
+  useEffect(() => {
+    const retry = () => {
+      const video = videoRef.current;
+      if (video?.error && video.getAttribute("src")) video.load();
+    };
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, []);
 
   // Select the video that was playing last time (it loads paused, see canplay).
   // Re-checked until the library has refreshed, since new Watches can shift
@@ -744,7 +816,20 @@ const MediaPlayer = () => {
         .catch(() => setIsPlaying(false));
     };
 
-    video.addEventListener("canplay", onCanPlay, { once: true });
+    // Starts the track once: on "canplay" for a stream, on its metadata for a
+    // file stored here, which iPhone reads only after play() (localMedia.js).
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      video.removeEventListener("canplay", start);
+      video.removeEventListener("loadedmetadata", startStored);
+      onCanPlay();
+    };
+    const startStored = () => {
+      if (isLocalSrc(video.getAttribute("src"))) start();
+    };
+    video.addEventListener("canplay", start);
 
     const sameTrack = loadedTrackKeyRef.current === currentTrackKey;
     const sameMode = loadedAudioModeRef.current === audioModeRef.current;
@@ -758,7 +843,7 @@ const MediaPlayer = () => {
       (!video.paused || video.currentTime > 0)
     ) {
       // Already playing this track; keep going rather than restarting.
-      video.removeEventListener("canplay", onCanPlay);
+      video.removeEventListener("canplay", start);
       setMediaReady(true);
       return undefined;
     }
@@ -771,6 +856,8 @@ const MediaPlayer = () => {
       } catch (_) {}
     };
     video.addEventListener("loadedmetadata", applySwapPosition, { once: true });
+    // After applySwapPosition, which needs the spot that start() clears.
+    video.addEventListener("loadedmetadata", startStored);
     if (!sameTrack) sourceSwapRef.current = null;
     if (video.getAttribute("src") !== playSrc) {
       // Audio/video switched, or a copy that would not play: carry on from the
@@ -794,15 +881,15 @@ const MediaPlayer = () => {
         !openHoldRef.current.active &&
         bgApiRef.current.wantPlayingRef.current
       ) {
-        video.removeEventListener("canplay", onCanPlay);
-        onCanPlay();
+        start();
       }
-    } else if (video.readyState >= 3) {
-      onCanPlay();
+    } else if (video.readyState >= readyStateToStart(playSrc)) {
+      start();
     }
 
     return () => {
-      video.removeEventListener("canplay", onCanPlay);
+      video.removeEventListener("canplay", start);
+      video.removeEventListener("loadedmetadata", startStored);
       video.removeEventListener("loadedmetadata", applySwapPosition);
     };
   }, [currentTrackKey, playSrc, isThisPip]);
@@ -1201,6 +1288,17 @@ const MediaPlayer = () => {
       return;
     }
 
+    if (isOffline()) {
+      // Skip the tracks that need the internet.
+      const next = findPlayableIndex(playbackIndex, 1, isLooping);
+      if (next < 0) stopPlayback();
+      else if (next === playbackIndex) {
+        setPlayPass(1);
+        replayCurrent();
+      } else setPlaybackIndex(next);
+      return;
+    }
+
     const nextIndex = playbackIndex + 1;
     if (nextIndex >= playbackList.length) {
       if (isLooping) {
@@ -1221,6 +1319,7 @@ const MediaPlayer = () => {
     replayCurrent,
     stopPlayback,
     setPlaybackIndex,
+    findPlayableIndex,
   ]);
   backgroundEndedRef.current = handleVideoEnd;
 
@@ -1267,8 +1366,15 @@ const MediaPlayer = () => {
       switchLibraryPipByOffset(-1);
       return;
     }
+    const previous = findPlayableIndex(playbackIndex, -1, true);
+    if (previous === playbackIndex) {
+      replayCurrent();
+      return;
+    }
     setPlaybackIndex(
-      (playbackIndex - 1 + playbackList.length) % playbackList.length,
+      previous >= 0
+        ? previous
+        : (playbackIndex - 1 + playbackList.length) % playbackList.length,
     );
   }, [
     playbackList.length,
@@ -1279,6 +1385,7 @@ const MediaPlayer = () => {
     backgroundAudio,
     currentTime,
     replayCurrent,
+    findPlayableIndex,
   ]);
 
   const handleNext = useCallback(() => {
@@ -1290,7 +1397,14 @@ const MediaPlayer = () => {
       switchLibraryPipByOffset(1);
       return;
     }
-    setPlaybackIndex((playbackIndex + 1) % playbackList.length);
+    const next = findPlayableIndex(playbackIndex, 1, true);
+    if (next === playbackIndex) {
+      replayCurrent();
+      return;
+    }
+    setPlaybackIndex(
+      next >= 0 ? next : (playbackIndex + 1) % playbackList.length,
+    );
   }, [
     playbackList.length,
     playbackIndex,
@@ -1298,6 +1412,7 @@ const MediaPlayer = () => {
     switchLibraryPipByOffset,
     setPlaybackIndex,
     replayCurrent,
+    findPlayableIndex,
   ]);
 
   const addToPlayQueue = useCallback((video, playCount = MIN_PLAY_COUNT) => {
@@ -1706,7 +1821,7 @@ const MediaPlayer = () => {
       watchPip.updatePip({
         libraryVideoId: video.id,
         videoId: video.id,
-        videoUrl: video.url,
+        videoUrl: findOfflineUrl(video, video.id) || video.url,
         title: video.title,
         thumbnail: video.thumbnail || "",
         currentTime: 0,
@@ -2396,7 +2511,7 @@ const MediaPlayer = () => {
                       preload="auto"
                       poster={currentVideo.thumbnail || undefined}
                       onEnded={handleVideoEnd}
-                      onError={onPlaybackError}
+                      onError={handleMediaError}
                       onPlay={() => {
                         openHoldRef.current.active = false;
                         setIsPlaying(true);

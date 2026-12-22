@@ -12,6 +12,7 @@ import {
 import { cancelWaitingDownload, enqueueDownload, isCancelled } from "./downloadQueue";
 import { apiCall } from "./apiCall";
 import { saveThumbnails } from "./mediaThumbnails";
+import { withMediaType } from "./localMedia";
 
 // Saved (downloaded) videos live here. Kept when the user clears the cache.
 export const SAVED_VIDEO_DB_NAME = 'savedVideoDb';
@@ -62,8 +63,11 @@ const keepPictures = (videos) =>
     videos.map(({ metadata }) => metadata?.thumbnail || metadata?.author?.profilePic),
   ).catch(() => {});
 
-const putVideoInDb = (id, blob, metadata) =>
-  new Promise((resolve, reject) => {
+// Stored with its media type: iPhone Safari does not play a stored file
+// without one (see localMedia.js).
+const putVideoInDb = async (id, download, metadata) => {
+  const blob = await withMediaType(download);
+  return new Promise((resolve, reject) => {
     openVideoDB((db) => {
       if (!db) {
         reject(new Error('Could not open video database'));
@@ -78,6 +82,7 @@ const putVideoInDb = (id, blob, metadata) =>
       tx.onerror = () => reject(tx.error || new Error('Failed to save video'));
     });
   });
+};
 
 // ✅ LOAD video
 export const loadVideoById = (id, callback) => {
@@ -88,10 +93,10 @@ export const loadVideoById = (id, callback) => {
     const store = tx.objectStore('videos');
     const getRequest = store.get(id);
 
-    getRequest.onsuccess = () => {
+    getRequest.onsuccess = async () => {
       const record = getRequest.result;
       if (record) {
-        const videoURL = URL.createObjectURL(record.blob);
+        const videoURL = URL.createObjectURL(await withMediaType(record.blob));
         callback(videoURL, record.metadata);
       } else {
         console.warn('No video found with ID:', id);
@@ -273,22 +278,24 @@ export const getAllSavedVideos = (callback) => {
     const store = tx.objectStore('videos');
     const getAllRequest = store.getAll();
 
-    getAllRequest.onsuccess = () => {
+    getAllRequest.onsuccess = async () => {
       // One record without a usable blob must not hide every other video.
       const videos = [];
-      (getAllRequest.result || []).forEach((video) => {
-        if (!video || !(video.blob instanceof Blob)) return;
+      for (const video of getAllRequest.result || []) {
+        if (!video || !(video.blob instanceof Blob)) continue;
         try {
+          // Videos saved before types were kept may have none.
+          const blob = await withMediaType(video.blob);
           videos.push({
             id: video.id,
             metadata: video.metadata,
-            mimeType: video.blob.type || '',
-            videoURL: URL.createObjectURL(video.blob),
+            mimeType: blob.type || '',
+            videoURL: URL.createObjectURL(blob),
           });
         } catch (error) {
           console.warn('Skipping unreadable saved video:', video.id, error);
         }
-      });
+      }
       callback(videos);
       keepPictures(videos); // for videos saved before pictures were kept
     };
