@@ -20,7 +20,7 @@ import { SETTINGS_NAV } from "./settingsNav";
 const TILE_EXTRAS = {
   messages: { hint: "Chat with people", words: "message chat chats inbox sms text conversation মেসেজ চ্যাট" },
   connects: { hint: "Your friends and people you know", words: "friend friends contacts people কানেক্ট বন্ধু" },
-  "walkie-talkie": { words: "push to talk ptt radio" },
+  "walkie-talkie": { words: "push to talk ptt radio auto join background voice" },
   "find-friends": { hint: "Suggestions for new connects", words: "add people suggestions know বন্ধু খুঁজুন" },
   videos: { hint: "Watch videos", words: "video watch reels clips ভিডিও" },
   "video-player": { words: "music song songs audio playlist গান" },
