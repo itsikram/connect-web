@@ -49,6 +49,7 @@ const open = async () => {
   render(<MemoryRouter><MessageList /></MemoryRouter>);
   await screen.findByText("Cleo Test");
 };
+// eslint-disable-next-line testing-library/no-node-access
 const rowOf = (name) => screen.getByText(name).closest("li");
 const openMenu = (name) => fireEvent.contextMenu(rowOf(name), { clientX: 40, clientY: 60 });
 const posts = (path) => api.post.mock.calls.filter(([url]) => url.includes(path));
@@ -92,9 +93,9 @@ test("clear conversation keeps the person in the list, without the last message"
   openMenu("Cleo Test");
   fireEvent.click(screen.getByRole("menuitem", { name: "Clear conversation" }));
   onServer = [{ ...cleo, messages: [] }, dara];
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Clear" })));
+  fireEvent.click(screen.getByRole("button", { name: "Clear" }));
 
-  expect(posts("deleteConversation")).toHaveLength(1);
+  await waitFor(() => expect(posts("deleteConversation")).toHaveLength(1));
   expect(posts("deleteConversation")[0][1]).toEqual({ profileId: "ben", connectId: "cleo" });
   await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   expect(screen.getByText("Cleo Test")).toBeInTheDocument();
@@ -106,8 +107,9 @@ test("delete chat asks the server to hide the person and takes the row away", as
   openMenu("Cleo Test");
   fireEvent.click(screen.getByRole("menuitem", { name: "Delete chat" }));
   onServer = [dara];
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete" })));
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
+  await waitFor(() => expect(posts("deleteConversation")).toHaveLength(1));
   expect(posts("deleteConversation")[0][1]).toEqual({ profileId: "ben", connectId: "cleo", hide: true });
   await waitFor(() => expect(screen.queryByText("Cleo Test")).not.toBeInTheDocument());
   expect(screen.getByText("Dara Test")).toBeInTheDocument();
@@ -118,7 +120,10 @@ test("a failed delete leaves the row and the question open", async () => {
   await open();
   openMenu("Cleo Test");
   fireEvent.click(screen.getByRole("menuitem", { name: "Delete chat" }));
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete" })));
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(posts("deleteConversation")).toHaveLength(1));
+  // Not busy any more, and still asking.
+  await waitFor(() => expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled());
   expect(screen.getByText("Cleo Test")).toBeInTheDocument();
   expect(screen.getByRole("alertdialog")).toBeInTheDocument();
 });
@@ -128,10 +133,10 @@ test("block asks first, then blocks and updates my profile", async () => {
   openMenu("Dara Test");
   fireEvent.click(screen.getByRole("menuitem", { name: "Block" }));
   expect(posts("connects/block")).toHaveLength(0);
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Block" })));
+  fireEvent.click(screen.getByRole("button", { name: "Block" }));
 
+  await waitFor(() => expect(mockDispatch).toHaveBeenCalledTimes(1));
   expect(posts("connects/block")[0][1]).toEqual({ connectId: "dara" });
-  expect(mockDispatch).toHaveBeenCalledTimes(1);
   expect(JSON.stringify(mockDispatch.mock.calls[0][0])).toContain('"blockedUsers":["dara"]');
   // The person stays in the list.
   expect(screen.getByText("Dara Test")).toBeInTheDocument();
@@ -142,7 +147,8 @@ test("someone I blocked gets Unblock, which needs no question", async () => {
   await open();
   openMenu("Dara Test");
   expect(screen.queryByRole("menuitem", { name: "Block" })).not.toBeInTheDocument();
-  await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: "Unblock" })));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Unblock" }));
+  await waitFor(() => expect(posts("connects/unblock")).toHaveLength(1));
   expect(posts("connects/unblock")[0][1]).toEqual({ connectId: "dara" });
   await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
 });
