@@ -164,7 +164,7 @@ let CGI = (props) => {
                     ) : (<>
                         <div className="connect-grid-item request">
                             <Link to={getProfilePath(profile, "", props.username)}>
-                                <div className="profile-picture fgi-skeleton-photo" aria-hidden="true"></div>
+                                <div className="profile-picture sk sk-square fgi-skeleton-photo" aria-hidden="true"></div>
                             </Link>
 
                             <div className="grid-body">
@@ -246,7 +246,7 @@ let CGI = (props) => {
                         <>
                             <div className="connect-grid-item suggest">
                                 <Link to={getProfilePath(profile, "", props.username)}>
-                                    <div className="profile-picture fgi-skeleton-photo" aria-hidden="true"></div>
+                                    <div className="profile-picture sk sk-square fgi-skeleton-photo" aria-hidden="true"></div>
                                 </Link>
 
                                 <div className="grid-body">

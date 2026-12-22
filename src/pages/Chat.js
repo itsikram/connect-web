@@ -150,6 +150,9 @@ const Chat = () => {
   const [messages, setMessages] = useState([]);
   const [isTyping, setIsTyping] = useState(false);
   const [isMsgLoading, setIsMsgLoading] = useState(false);
+  // The conversation whose first page has come back (or failed). Until then
+  // the chat shows its skeleton, never the "no messages yet" screen.
+  const [loadedConversationId, setLoadedConversationId] = useState(null);
   const [isLoadingOlderMessages, setIsLoadingOlderMessages] = useState(false);
   const [typeMessage, setTypeMessage] = useState("");
   const [hasMoreMessages, setHasMoreMessages] = useState(true);
@@ -1296,7 +1299,10 @@ const Chat = () => {
           if (cancelled) return;
           console.error("Error fetching initial messages:", error);
         } finally {
-          if (!cancelled) setIsMsgLoading(false);
+          if (!cancelled) {
+            setIsMsgLoading(false);
+            setLoadedConversationId(connectId);
+          }
         }
       };
 
@@ -1646,7 +1652,7 @@ const Chat = () => {
                   </React.Fragment>
                 );
               })
-            ) : isMsgLoading ? (
+            ) : isMsgLoading || loadedConversationId !== connectId ? (
               <SingleMsgSkleton count={14} />
             ) : (
               <div className="chat-empty-conversation">

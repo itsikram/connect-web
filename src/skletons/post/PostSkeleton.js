@@ -1,76 +1,60 @@
 import React from "react";
 import "../../components/post/PostCard.css";
 import "./PostSkeleton.css";
+import { SkCardFooter, SkCardHeader, SkComposer, SkText } from "../parts";
 
-const MEDIA_VARIANTS = ["tall", "medium", "short"];
+// Caption lines and picture height vary a little from card to card, like a
+// real feed, but stay the same from render to render.
+const VARIANTS = [
+  { caption: ["92%", "64%"], media: "landscape", name: 148 },
+  { caption: ["78%"], media: "square", name: 116 },
+  { caption: ["88%", "96%", "42%"], media: "none", name: 172 },
+];
 
-const PostSkeleton = ({ count = 1 }) => {
+// The real post card (.nf-post) with bones in place of its content, so the
+// card has the true padding, borders and row heights.
+// composer: the "write a comment" row (the post page has it in its own panel).
+const PostSkeleton = ({ count = 1, composer = true }) => {
   return Array(count)
     .fill(0)
-    .map((_, index) => (
-      <div
-        key={index}
-        className={`nf-post post-skeleton post-skeleton--${MEDIA_VARIANTS[index % MEDIA_VARIANTS.length]}`}
-        aria-hidden="true"
-      >
-        <div className="header">
-          <div className="author-info">
-            <div className="left">
-              <div className="author-pp">
-                <span className="post-skeleton-bone post-skeleton-avatar" />
+    .map((_, index) => {
+      const variant = VARIANTS[index % VARIANTS.length];
+      return (
+        <div
+          key={index}
+          className="nf-post post-skeleton is-skeleton"
+          aria-hidden="true"
+        >
+          <SkCardHeader nameWidth={variant.name} />
+
+          <div className="body">
+            <p className="caption">
+              {variant.caption.map((width, line) => (
+                <span className="sk-line" key={line}>
+                  <SkText width={width} />
+                </span>
+              ))}
+            </p>
+            {variant.media !== "none" && (
+              <div className="attachment">
+                <span className={`sk sk-square post-skeleton-media post-skeleton-media--${variant.media}`} />
               </div>
-              <div className="post-nd-container">
-                <span className="post-skeleton-bone post-skeleton-line name" />
-                <span className="post-skeleton-bone post-skeleton-line time" />
-              </div>
-            </div>
-            <div className="right">
-              <span className="post-skeleton-bone post-skeleton-icon" />
-              <span className="post-skeleton-bone post-skeleton-icon" />
-            </div>
+            )}
           </div>
+
+          <SkCardFooter>
+            {composer && (
+              <>
+                {/* Always there in a real card, even with no comments yet. */}
+                <div className="comments" />
+                <div className="new-comment-assist" />
+                <SkComposer />
+              </>
+            )}
+          </SkCardFooter>
         </div>
-
-        <div className="body">
-          <div className="caption">
-            <span className="post-skeleton-bone post-skeleton-line caption" />
-            <span className="post-skeleton-bone post-skeleton-line caption mid" />
-            <span className="post-skeleton-bone post-skeleton-line caption short" />
-          </div>
-          <div className="attachment">
-            <span className="post-skeleton-media" />
-          </div>
-        </div>
-
-        <div className="footer">
-          <div className="react-count">
-            <div className="reacts">
-              <span className="post-skeleton-bone post-skeleton-react" />
-              <span className="post-skeleton-bone post-skeleton-react" />
-              <span className="post-skeleton-bone post-skeleton-react" />
-            </div>
-            <span className="post-skeleton-bone post-skeleton-line count" />
-            <div className="comment-share">
-              <span className="post-skeleton-bone post-skeleton-line meta" />
-              <span className="post-skeleton-bone post-skeleton-line meta" />
-            </div>
-          </div>
-
-          <div className="like-comment-share">
-            <div className="buttons-container post-skeleton-actions">
-              <span className="post-skeleton-bone post-skeleton-action" />
-              <span className="post-skeleton-bone post-skeleton-action" />
-              <span className="post-skeleton-bone post-skeleton-action" />
-            </div>
-          </div>
-
-          <div className="new-comment">
-            <span className="post-skeleton-bone post-skeleton-avatar sm" />
-            <span className="post-skeleton-bone post-skeleton-composer" />
-          </div>
-        </div>
-      </div>
-    ));
+      );
+    });
 };
 
 export default PostSkeleton;

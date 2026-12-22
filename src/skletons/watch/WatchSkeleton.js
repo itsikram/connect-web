@@ -1,27 +1,35 @@
 import React from 'react';
+import '../post/PostSkeleton.css';
+import './WatchSkeleton.css';
+import { SkCardFooter, SkCardHeader, SkComposer, SkText } from '../parts';
 
+const TITLE_WIDTHS = ['82%', '64%', '90%', '56%', '74%', '68%'];
+
+// Placeholders for the video pages. Each one is the real card (feed card,
+// album tile, single video page) with bones in place of its content.
 const WatchSkeleton = ({ count = 1, variant = 'feed' }) => {
   if (variant === 'album') {
     return (
-      <div className="watch-album-grid watch-album-grid-skeleton">
+      <div className="watch-album-grid" aria-hidden="true">
         {Array(count).fill(0).map((_, index) => (
-          <div key={index} className="watch-album-card watch-album-card-skeleton" aria-hidden="true">
+          <div key={index} className="watch-album-card watch-album-skeleton is-skeleton">
             <div className="watch-album-thumb">
-              <div className="watch-album-play" />
-              <div className="watch-album-overlay watch-album-overlay-skeleton">
-                <span className="watch-album-pill" />
-                <span className="watch-album-pill" />
-              </div>
+              <span className="sk sk-square sk-cover" />
             </div>
             <div className="watch-album-content">
-              <div className="watch-album-title watch-album-line" />
-              <div className="watch-album-title watch-album-line short" />
+              {/* Two lines, like most video titles (the real title shows at most two). */}
+              <h6 className="watch-album-title">
+                <SkText width="100%" />
+                <SkText width={TITLE_WIDTHS[index % TITLE_WIDTHS.length]} />
+              </h6>
               <div className="watch-album-author-row">
-                <div className="watch-album-author" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span className="watch-album-avatar" />
-                  <span className="watch-album-author-name watch-album-line author" />
+                <div className="watch-album-author">
+                  <span className="watch-album-avatar sk sk-circle" />
+                  <span className="watch-album-author-name">
+                    <SkText width={84} />
+                  </span>
                 </div>
-                <span className="watch-album-line icon" />
+                <span className="sk sk-circle" style={{ width: 14, height: 14 }} />
               </div>
             </div>
           </div>
@@ -32,83 +40,37 @@ const WatchSkeleton = ({ count = 1, variant = 'feed' }) => {
 
   if (variant === 'single') {
     return Array(count).fill(0).map((_, index) => (
-      <div key={index} className="nf-post watch-single-skeleton" aria-hidden="true">
-        <div className="header">
-          <div className="author-info">
-            <div className="left">
-              <div className="author-pp">
-                <div className="watch-single-skeleton-avatar" />
-              </div>
-              <div className="post-nd-container">
-                <div className="watch-single-skeleton-line name" />
-                <div className="watch-single-skeleton-line time" />
-              </div>
-            </div>
-            <div className="right">
-              <div className="watch-single-skeleton-dot" />
-              <div className="watch-single-skeleton-dot" />
-            </div>
-          </div>
-        </div>
-
+      <div key={index} className="nf-post watch-skeleton is-skeleton" aria-hidden="true">
+        <SkCardHeader icons={3} />
         <div className="body">
-          <div className="watch-single-skeleton-line caption" />
-          <div className="watch-single-skeleton-line caption short" />
-          <div className="watch-single-skeleton-media" />
-        </div>
-
-        <div className="footer">
-          <div className="watch-single-skeleton-meta">
-            <span className="watch-single-skeleton-pill" />
-            <span className="watch-single-skeleton-pill" />
+          <div className="caption">
+            <p className="sk-line mb-0"><SkText width="62%" /></p>
           </div>
-          <div className="watch-single-skeleton-actions">
-            <span className="watch-single-skeleton-btn" />
-            <span className="watch-single-skeleton-btn" />
-            <span className="watch-single-skeleton-btn" />
+          <div className="attachment">
+            <span className="sk sk-square watch-skeleton-media" />
           </div>
         </div>
+        <SkCardFooter>
+          <div className="comments" />
+          <SkComposer />
+        </SkCardFooter>
       </div>
     ));
   }
 
   return Array(count).fill(0).map((_, index) => (
-    <div key={index} className="nf-watch watch watch-feed-skeleton" aria-hidden="true">
-      <div className="header">
-        <div className="author-info">
-          <div className="left">
-            <div className="author-pp">
-              <div className="watch-feed-skeleton-avatar" />
-            </div>
-            <div className="watch-nd-container" style={{ width: '100%' }}>
-              <div className="watch-feed-skeleton-line name" />
-              <div className="watch-feed-skeleton-line time" />
-            </div>
-          </div>
-          <div className="right">
-            <div className="watch-feed-skeleton-dot" />
-            <div className="watch-feed-skeleton-dot" />
-          </div>
-        </div>
-      </div>
-
+    <div key={index} className="nf-watch watch watch-skeleton is-skeleton" aria-hidden="true">
+      <SkCardHeader nameClass="watch-nd-container" timeClass="watch-time" nameWidth={index % 2 ? 124 : 156} icons={3} />
       <div className="body">
-        <div className="watch-feed-skeleton-line caption" />
-        <div className="watch-feed-skeleton-line caption short" />
-        <div className="watch-feed-skeleton-media" />
+        <p className="caption sk-line">
+          <SkText width={index % 2 ? '54%' : '72%'} />
+        </p>
+        <span className="sk sk-square watch-skeleton-media" />
       </div>
-
-      <div className="footer">
-        <div className="watch-feed-skeleton-meta">
-          <span className="watch-feed-skeleton-pill" />
-          <span className="watch-feed-skeleton-pill" />
-        </div>
-        <div className="watch-feed-skeleton-actions">
-          <span className="watch-feed-skeleton-btn" />
-          <span className="watch-feed-skeleton-btn" />
-          <span className="watch-feed-skeleton-btn" />
-        </div>
-      </div>
+      <SkCardFooter reacts={1} reactSize={23} reactBox={23}>
+        <div className="comments" />
+        <SkComposer />
+      </SkCardFooter>
     </div>
   ));
 };

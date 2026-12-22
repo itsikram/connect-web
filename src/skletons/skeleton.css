@@ -1,0 +1,212 @@
+/*
+ * Shared skeleton-loader primitives.
+ *
+ * Every placeholder in the app is built from the same "bone": a neutral tint
+ * with one soft highlight sweeping left to right. Skeletons reuse the real
+ * card's markup and class names, so the card keeps its true size, padding and
+ * radius — only the leaves (text, avatars, media, buttons) become bones.
+ */
+
+:root {
+  --sk-bone: rgba(255, 255, 255, 0.07);
+  --sk-shine: rgba(255, 255, 255, 0.09);
+  --sk-speed: 1.4s;
+}
+
+html[data-theme="light"],
+body[data-theme="light"],
+[data-theme="light"] {
+  --sk-bone: rgba(13, 40, 50, 0.08);
+  --sk-shine: rgba(255, 255, 255, 0.7);
+}
+
+/* Some screens stay dark on the light theme (messages, chat, the story
+   viewer, the side panels of a post). Bones there use the dark colours… */
+[data-theme="light"] :is(.modern-message-container, #chatBox, .sticky-chat-box, .single-story-container, .story-engagement-panel, .sp-side-col) {
+  --sk-bone: rgba(255, 255, 255, 0.07);
+  --sk-shine: rgba(255, 255, 255, 0.09);
+}
+
+/* …except inside the comment bubbles, which are light there. */
+[data-theme="light"] :is(.story-engagement-panel, .sp-side-col) .comment-box {
+  --sk-bone: rgba(13, 40, 50, 0.08);
+  --sk-shine: rgba(255, 255, 255, 0.7);
+}
+
+.sk {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background-color: var(--sk-bone);
+  /* Never let a skeleton inherit borders, shadows or images meant for content. */
+  background-image: none;
+  box-shadow: none;
+  color: transparent;
+  pointer-events: none;
+  user-select: none;
+  /* A bone never fades between colours (real buttons do). */
+  transition: none !important;
+}
+
+.sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    var(--sk-shine) 50%,
+    transparent 85%
+  );
+  transform: translateX(-100%);
+  animation: sk-sweep var(--sk-speed) linear infinite;
+  will-change: transform;
+}
+
+@keyframes sk-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Shapes */
+.sk-circle {
+  border-radius: 50%;
+}
+
+.sk-pill {
+  border-radius: 999px;
+}
+
+.sk-square {
+  border-radius: 0;
+}
+
+/* Fills its (sized) parent: media areas, avatars inside sized wrappers. */
+.sk-fill {
+  width: 100%;
+  height: 100%;
+}
+
+.sk-cover {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+
+/*
+ * A line of text. It sits inline inside the real text element, so that
+ * element keeps its own font-size, line-height and margins and is exactly as
+ * tall as one line of real text. The bone itself is the height of the letters.
+ */
+.sk-text {
+  display: inline-block;
+  width: 100%;
+  max-width: 100%;
+  height: 0.72em;
+  vertical-align: middle;
+  border-radius: 0.36em;
+}
+
+/* Keeps a text element one line tall even when its bone is narrower. */
+.sk-line {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sk-line::before {
+  content: "\200b";
+}
+
+/* A skeleton card never reacts to the pointer. */
+.is-skeleton,
+.is-skeleton * {
+  pointer-events: none !important;
+  user-select: none;
+}
+
+.is-skeleton {
+  cursor: default;
+}
+
+/* Fades real content in when it replaces a skeleton. */
+@keyframes sk-content-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* Pictures that are still loading. */
+.sk-image {
+  width: 100%;
+}
+
+.sk-image-square {
+  aspect-ratio: 1 / 1;
+}
+
+.sk-image-wide {
+  aspect-ratio: 16 / 9;
+}
+
+.sk-image-cover {
+  aspect-ratio: 2.63 / 1;
+}
+
+/* Home › stories: the round author picture on a story tile. */
+.nf-story.is-skeleton .nf-story-skeleton-pp {
+  width: 40px;
+  height: 40px;
+}
+
+.nf-story.is-skeleton .nf-story-image-container {
+  position: relative;
+}
+
+/* The real tile has a dark backing for its photo. A skeleton has no photo,
+   so only the bone shows (this keeps it soft on the light theme too). */
+.nf-story.is-skeleton,
+.nf-story.is-skeleton .nf-story-image-container {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Same for the picture / video area of a post or video card. */
+.is-skeleton .attachment,
+.is-skeleton .watch-skeleton-body {
+  background: transparent !important;
+}
+
+/* Comment box: the real .comment-field box, as one bone. */
+.is-skeleton:is(#sk-a, *) .comment-field.sk-composer-field,
+.is-skeleton .comment-field.sk-composer-field {
+  flex: 1;
+  min-width: 0;
+  background-color: var(--sk-bone) !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.sk-composer-field input {
+  visibility: hidden;
+}
+
+.sk-composer-field .mention-input-wrap {
+  flex: 1;
+  min-width: 0;
+}

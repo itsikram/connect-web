@@ -602,7 +602,7 @@ const Watch = ({ watch, onDelete = null, onUpdate = null, pipPlaylist = [] }) =>
               onMinimizePip={minimizeToPip}
             />
           ) : (
-            <ImageSkleton />
+            <ImageSkleton className="sk-image-wide" />
           )}
         </div>
         <div className="footer">

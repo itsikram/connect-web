@@ -335,8 +335,10 @@ let RightSidebar = () => {
                                     <div className='rs-text user-name'>{displayName}</div>
                                 </div>
                             </li>
-                        }) :
+                        }) : !myProfile?._id ?
+                            // Still loading: the profile (and its connects) has not arrived.
                             <RsMenuItemSkleton count={10} />
+                            : <li className="rs-nav-empty">No contacts yet</li>
                     }
 
                 </ul>

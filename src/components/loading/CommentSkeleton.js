@@ -1,37 +1,57 @@
 import React from 'react';
 import './LoadingComponents.css';
+import '../../skletons/skeleton.css';
+
+const NAME_WIDTHS = [112, 86, 134, 98];
+const TEXT_WIDTHS = [[220, 150], [180], [240, 96], [160]];
+
+const Avatar = () => (
+  <div className="author-pp">
+    <div className="user-profile-img-container">
+      <div className="user-profile-img" style={{ width: 40, height: 40 }}>
+        <span className="sk sk-circle sk-fill" />
+      </div>
+    </div>
+  </div>
+);
+
+const Actions = () => (
+  <div className="comment-react">
+    <div className="like button sk-line"><span className="sk sk-text" style={{ width: 26 }} /></div>
+    <div className="reply button sk-line"><span className="sk sk-text" style={{ width: 32 }} /></div>
+    <time className="comment-time sk-line"><span className="sk sk-text" style={{ width: 44 }} /></time>
+  </div>
+);
 
 /**
- * Professional comment skeleton loader component
- * Displays a placeholder while comments are loading
+ * Placeholder for a comment while comments load. It is the real comment
+ * markup (SingleComment) with bones for the name, text and actions, so it has
+ * the same size as a real comment.
  */
 const CommentSkeleton = ({ count = 1 }) => {
   return (
     <>
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="comment-skeleton-container">
-          <div className="comment-skeleton-wrapper">
-            {/* Profile Picture Skeleton */}
-            <div className="skeleton-avatar"></div>
-            
-            {/* Comment Content Skeleton */}
-            <div className="skeleton-content">
-              <div className="skeleton-comment-box">
-                {/* Author Name */}
-                <div className="skeleton-line skeleton-author"></div>
-                
-                {/* Comment Text Lines */}
-                <div className="skeleton-line skeleton-text-long"></div>
-                <div className="skeleton-line skeleton-text-medium"></div>
-              </div>
-              
-              {/* Comment Actions */}
-              <div className="skeleton-actions">
-                <div className="skeleton-line skeleton-action"></div>
-                <div className="skeleton-line skeleton-action"></div>
-                <div className="skeleton-line skeleton-time"></div>
+        <div key={index} className="comment-container is-skeleton" aria-hidden="true">
+          <Avatar />
+          <div className="comment-info">
+            <div className="comment-box">
+              <div className="name-comment">
+                <div className="author-name sk-line">
+                  <span className="sk sk-text" style={{ width: NAME_WIDTHS[index % NAME_WIDTHS.length] }} />
+                </div>
+                <div className="comment-text">
+                  <span className="expandable-text comment-text-body mb-0">
+                    {TEXT_WIDTHS[index % TEXT_WIDTHS.length].map((width, line) => (
+                      <span className="sk-line" key={line}>
+                        <span className="sk sk-text" style={{ width }} />
+                      </span>
+                    ))}
+                  </span>
+                </div>
               </div>
             </div>
+            <Actions />
           </div>
         </div>
       ))}
@@ -40,39 +60,30 @@ const CommentSkeleton = ({ count = 1 }) => {
 };
 
 /**
- * Reply skeleton loader component
- * Similar to comment skeleton but with indentation
+ * Placeholder for a reply: the real reply markup (SingleReply) with bones.
  */
 export const ReplySkeleton = ({ count = 1 }) => {
   return (
-    <>
+    <div className="replies-thread" aria-hidden="true">
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="reply-skeleton-container">
-          <div className="reply-skeleton-wrapper">
-            {/* Profile Picture Skeleton */}
-            <div className="skeleton-avatar-small"></div>
-            
-            {/* Reply Content Skeleton */}
-            <div className="skeleton-content">
-              <div className="skeleton-reply-box">
-                {/* Author Name */}
-                <div className="skeleton-line skeleton-author-small"></div>
-                
-                {/* Reply Text */}
-                <div className="skeleton-line skeleton-text-short"></div>
-              </div>
-              
-              {/* Reply Actions */}
-              <div className="skeleton-actions">
-                <div className="skeleton-line skeleton-action-small"></div>
-                <div className="skeleton-line skeleton-action-small"></div>
-                <div className="skeleton-line skeleton-time-small"></div>
+        <div key={index} className="reply-container is-skeleton">
+          <Avatar />
+          <div className="comment-info">
+            <div className="comment-box">
+              <div className="name-comment">
+                <div className="author-name sk-line">
+                  <span className="sk sk-text" style={{ width: NAME_WIDTHS[(index + 1) % NAME_WIDTHS.length] }} />
+                </div>
+                <span className="expandable-text comment-text sk-line">
+                  <span className="sk sk-text" style={{ width: index % 2 ? 120 : 170 }} />
+                </span>
               </div>
             </div>
+            <Actions />
           </div>
         </div>
       ))}
-    </>
+    </div>
   );
 };
 

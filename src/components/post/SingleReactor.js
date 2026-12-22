@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api/api";
 import UserPP from "../UserPP";
+import { ViewerRowSkeleton } from "../../skletons/post/ViewerSkeleton";
 import { Link } from "react-router-dom";
 import { getReactIcon, getReactLabel } from "../../utils/reactTypes";
 
@@ -62,10 +63,7 @@ const SingleReactor = ({ viewer, reacts = [], reactType = "" }) => {
 
   if (!profileData) {
     return (
-      <li className="sp-reacts-item sp-reacts-item--pending" aria-hidden="true">
-        <span className="sp-viewer-skeleton-avatar" />
-        <span className="sp-viewer-skeleton-line" />
-      </li>
+      <ViewerRowSkeleton />
     );
   }
 

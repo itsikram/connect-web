@@ -2017,52 +2017,58 @@
     pointer-events: none;
 }
 
-.msg-skeleton-avatar {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.06) 25%,
-        rgba(255, 255, 255, 0.16) 50%,
-        rgba(255, 255, 255, 0.06) 75%
-    );
-    background-size: 200% 100%;
-    animation: msgSkeletonShimmer 1.5s ease-in-out infinite;
+/* The skeleton bubble is the real .chat-message box turned into one bone. */
+/* ":is(#sk-a#sk-b, *)" matches every row; it is only there so these rules
+   win over the chat theme rules, which colour sent bubbles with !important. */
+.msg-skeleton-row:is(#sk-a#sk-b, *) .chat-message.msg-skeleton-bubble {
+    position: relative;
+    overflow: hidden;
+    background: var(--sk-bone) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 
-.msg-skeleton-bubble .message-container {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+.msg-skeleton-row:is(#sk-a#sk-b, *) .chat-message.msg-skeleton-bubble::before {
+    display: none !important;
 }
 
-.msg-skeleton-line {
-    display: block;
-    height: 11px;
+.msg-skeleton-row:is(#sk-a#sk-b, *) .chat-message.msg-skeleton-bubble::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 15%, var(--sk-shine) 50%, transparent 85%);
+    transform: translateX(-100%);
+    animation: sk-sweep var(--sk-speed, 1.4s) linear infinite;
+}
+
+/* Invisible real text: it only gives the bubble its true width and height. */
+.msg-skeleton-bubble .msg-skeleton-text {
+    display: inline-block;
     max-width: 100%;
-    border-radius: 6px;
-    background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.14) 25%,
-        rgba(255, 255, 255, 0.3) 50%,
-        rgba(255, 255, 255, 0.14) 75%
-    );
-    background-size: 200% 100%;
-    animation: msgSkeletonShimmer 1.5s ease-in-out infinite;
+    visibility: hidden;
+}
+
+/* Sent bubbles carry a status tick, which makes their time row a little taller. */
+.message-sent.msg-skeleton-row .message-meta {
+    min-height: 14.4px;
+}
+
+/* A picture in a chat is shown in a 260 x 146 frame (220 wide on phones). */
+.msg-skeleton-media {
+    width: 260px;
+    max-width: 100%;
+    height: 146px;
 }
 
 .msg-media-skeleton {
-    position: relative;
     display: block;
-    width: 220px;
+    width: 260px;
     max-width: 100%;
-    height: 156px;
+    height: 146px;
     margin: 2px 0 6px;
     border-radius: 14px;
-    overflow: hidden;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .msg-media-skeleton.is-compact {
@@ -2081,37 +2087,9 @@
     margin: 0;
 }
 
-.msg-media-skeleton-shimmer {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.04) 20%,
-        rgba(255, 255, 255, 0.16) 50%,
-        rgba(255, 255, 255, 0.04) 80%
-    );
-    background-size: 200% 100%;
-    animation: msgSkeletonShimmer 1.4s ease-in-out infinite;
-}
-
-.msg-skeleton-bubble.has-attachment {
-    padding: 6px !important;
-}
-
-.msg-reply-quote.is-skeleton {
-    pointer-events: none;
-}
-
-.msg-reply-quote.is-skeleton .msg-skeleton-line {
-    height: 8px;
-}
-
-@keyframes msgSkeletonShimmer {
-    0% {
-        background-position: 200% 0;
-    }
-    100% {
-        background-position: -200% 0;
+@media (prefers-reduced-motion: reduce) {
+    .msg-skeleton-row:is(#sk-a#sk-b, *) .chat-message.msg-skeleton-bubble::after {
+        display: none;
     }
 }
 
@@ -4203,9 +4181,10 @@
         max-width: 220px;
     }
 
-    .msg-media-skeleton:not(.is-compact):not(.is-grid) {
-        width: 180px;
-        height: 128px;
+    .msg-media-skeleton:not(.is-compact):not(.is-grid),
+    .msg-skeleton-media {
+        width: 220px;
+        height: 146px;
     }
 
     .modern-message-container

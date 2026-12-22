@@ -2,6 +2,7 @@ import React from 'react';
 import StoryComment from './StoryComment';
 import SingleReactor from './SingleReactor';
 import CommentSkeleton from '../loading/CommentSkeleton';
+import { SkComposerInput } from '../../skletons/parts';
 
 const StoryEngagementPanel = ({
     story,
@@ -87,16 +88,30 @@ const StoryEngagementPanel = ({
 };
 
 export const StoryEngagementSkeleton = () => (
-    <aside className="story-engagement-panel story-engagement-skeleton" aria-hidden="true">
+    <aside className="story-engagement-panel story-engagement-skeleton is-skeleton" aria-hidden="true">
         <div className="story-engagement-tabs">
-            <span className="ss-skeleton-line title" />
-            <span className="ss-skeleton-line title" />
+            <span className="story-engagement-tab">
+                <span className="sk sk-text" style={{ width: 96 }} />
+            </span>
+            <span className="story-engagement-tab">
+                <span className="sk sk-text" style={{ width: 72 }} />
+            </span>
         </div>
-        <div className="story-engagement-body">
-            <CommentSkeleton count={3} />
-            <div className="ss-skeleton-composer">
-                <span className="ss-skeleton-avatar small" />
-                <span className="ss-skeleton-input" />
+        <div className="story-engagement-body story-engagement-comments">
+            <div className="comments story-comments-list">
+                <CommentSkeleton count={4} />
+            </div>
+            <div className="new-comment story-new-comment">
+                <div className="user-pp">
+                    <div className="user-profile-img-container">
+                        <div className="user-profile-img" style={{ width: 40, height: 40 }}>
+                            <span className="sk sk-circle sk-fill" />
+                        </div>
+                    </div>
+                </div>
+                <div className="comment-field sk sk-composer-field">
+                    <SkComposerInput className="field-comment-text single-story-comment-input" />
+                </div>
             </div>
         </div>
     </aside>

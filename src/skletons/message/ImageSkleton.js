@@ -1,5 +1,7 @@
 import React from "react";
+import "../skeleton.css";
 
+// Placeholder for a chat picture or video while it loads.
 const ImageSkleton = ({
   count = 1,
   compact = false,
@@ -8,11 +10,9 @@ const ImageSkleton = ({
   return Array.from({ length: count }).map((_, index) => (
     <div
       key={index}
-      className={`msg-media-skeleton ${compact ? "is-compact" : ""} ${className}`.trim()}
+      className={`sk msg-media-skeleton ${compact ? "is-compact" : ""} ${className}`.trim()}
       aria-hidden="true"
-    >
-      <span className="msg-media-skeleton-shimmer" />
-    </div>
+    />
   ));
 };
 

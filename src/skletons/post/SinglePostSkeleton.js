@@ -1,11 +1,17 @@
 import React from "react";
 import PostSkeleton from "./PostSkeleton";
+import ViewerSkeleton from "./ViewerSkeleton";
+import CommentSkeleton from "../../components/loading/CommentSkeleton";
+import { SkComposer, SkText } from "../parts";
 import "../../components/post/SinglePost.css";
+import "../../components/post/CommentStyles.css";
 
+// The post page while the post loads: the real page layout (post panel,
+// comments panel, views panel) with bones for the content.
 const SinglePostSkeleton = () => {
   return (
     <div
-      className="sp-layout sp-page-skeleton"
+      className="sp-layout sp-page-skeleton is-skeleton"
       role="status"
       aria-live="polite"
       aria-busy="true"
@@ -14,53 +20,36 @@ const SinglePostSkeleton = () => {
 
       <div className="sp-main-col">
         <section className="sp-panel sp-post-panel" aria-hidden="true">
-          <PostSkeleton count={1} />
+          <PostSkeleton count={1} composer={false} />
         </section>
       </div>
 
       <aside className="sp-side-col" aria-hidden="true">
         <section className="sp-panel sp-comments-panel">
           <div className="sp-panel-head">
-            <span className="sp-skel-bone sp-skel-title" />
-            <span className="sp-skel-bone sp-skel-count" />
+            <h2 className="section-title sk-line">
+              <SkText width={84} />
+            </h2>
+            <span className="sp-panel-count sk sp-skel-count" />
           </div>
-          <div className="sp-comment-skeleton-wrap">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div className="sp-comment-skeleton" key={`comment-skel-${idx}`}>
-                <span className="sp-comment-skeleton-avatar" />
-                <div className="sp-comment-skeleton-body">
-                  <span className="sp-comment-skeleton-line name" />
-                  <span className="sp-comment-skeleton-line" />
-                  <span className="sp-comment-skeleton-line short" />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="sp-skel-composer">
-            <span className="sp-comment-skeleton-avatar" />
-            <span className="sp-skel-bone sp-skel-input" />
+          <div className="sp-comments-container">
+            <div className="comments">
+              <CommentSkeleton count={4} />
+            </div>
+            <SkComposer />
           </div>
         </section>
 
         <section className="sp-panel sp-views-panel">
           <div className="sp-panel-head">
-            <span className="sp-skel-bone sp-skel-title" />
+            <h2 className="section-title sk-line">
+              <SkText width={52} />
+            </h2>
             <div className="sp-panel-head-actions">
-              <span className="sp-skel-bone sp-skel-count" />
-              <span className="sp-skel-bone sp-skel-filter-btn" />
+              <span className="sp-panel-count sk sp-skel-count" />
             </div>
           </div>
-          <div className="sp-viewer-skeleton-wrap">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div
-                className="sp-viewer-skeleton"
-                key={`viewer-skel-${idx}`}
-              >
-                <span className="sp-viewer-skeleton-avatar" />
-                <span className="sp-viewer-skeleton-line" />
-              </div>
-            ))}
-          </div>
+          <ViewerSkeleton count={5} />
         </section>
       </aside>
     </div>

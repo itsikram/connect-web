@@ -355,17 +355,7 @@ const PostComment = ({
         )}
 
         {isLoadingMoreComments && isSingle && (
-          <div className="sp-comment-skeleton-wrap" aria-hidden="true">
-            {Array.from({ length: 3 }).map((_, idx) => (
-              <div
-                className="sp-comment-skeleton"
-                key={`comment-skeleton-${idx}`}
-              >
-                <span className="sp-comment-skeleton-avatar" />
-                <span className="sp-comment-skeleton-line" />
-              </div>
-            ))}
-          </div>
+          <CommentSkeleton count={3} />
         )}
 
         {!isLoadingInitial &&

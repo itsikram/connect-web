@@ -776,9 +776,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
             }}
           >
             {loading ? (
-              <div className="empty-state">
-                <MsgListSkleton count={5} />
-              </div>
+              <MsgListSkleton count={8} />
             ) : filteredContacts.length > 0 ? (
               filteredContacts.map((contactItem, index) => {
                 const contactPerson = contactItem.person;
@@ -1235,10 +1233,15 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
                   </div>
                 </li>
               )
+            ) : loading ? (
+              <MsgListSkleton count={9} />
             ) : (
-              <div className="empty-state">
-                <MsgListSkleton count={5} />
-              </div>
+              <li className="empty-state no-results" role="note">
+                <div>
+                  <i className="fas fa-inbox"></i>
+                  <p>No Messages Found</p>
+                </div>
+              </li>
             )}
           </ul>
         </div>

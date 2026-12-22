@@ -741,16 +741,6 @@
     flex-shrink: 0;
 }
 
-/* Message skeleton avatar sizing to match the real (smaller) sticky-chat avatar */
-.sticky-chat-box .msg-skeleton-avatar {
-    width: 24px;
-    height: 24px;
-}
-
-.sticky-chat-box .msg-skeleton-line {
-    height: 10px;
-}
-
 .sticky-chat-box .message-attachment-frame,
 .sticky-chat-box .message-attachment {
     max-width: 196px;
@@ -760,7 +750,8 @@
     max-height: 200px;
 }
 
-.sticky-chat-box .msg-media-skeleton:not(.is-compact):not(.is-grid) {
+.sticky-chat-box .msg-media-skeleton:not(.is-compact):not(.is-grid),
+.sticky-chat-box .msg-skeleton-media {
     width: 168px;
     height: 118px;
 }

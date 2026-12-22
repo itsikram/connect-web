@@ -1,0 +1,30 @@
+/* Album tile skeleton: the real .watch-album-card with bones. */
+.watch-album-card.watch-album-skeleton:hover,
+.watch-album-card.watch-album-skeleton:focus {
+  transform: none;
+  box-shadow: 0 8px 30px rgba(2, 6, 23, 0.06);
+  border-color: rgba(148, 163, 184, 0.06);
+}
+
+.watch-album-skeleton .watch-album-thumb {
+  background: transparent;
+}
+
+.watch-album-skeleton .watch-album-thumb::after {
+  display: none;
+}
+
+.watch-album-skeleton .watch-album-avatar.sk {
+  background: var(--sk-bone);
+  border: 0;
+  box-shadow: none;
+}
+
+.watch-album-skeleton .watch-album-avatar.sk {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.watch-album-skeleton .watch-album-title {
+  display: block;
+}
