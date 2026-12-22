@@ -21,7 +21,14 @@ import { getPresence, usePresenceVersion } from "../../utils/presence";
 import MsgListSkleton from "../../skletons/message/MsgListSkleton";
 import ContactCacheManager from "../../utils/contactCacheManager";
 import socket from "../../common/socket";
-import { CONVERSATION_DELETED_EVENT } from "../../utils/deleteConversation";
+import {
+  applyConversationDeleted,
+  CONVERSATION_DELETED_EVENT,
+  deleteConversation,
+  getDeleteConversationError,
+} from "../../utils/deleteConversation";
+import { isBlockedByMe, setConnectBlocked } from "../../utils/blockConnect";
+import ChatRowMenu from "./ChatRowMenu";
 import {
   applyLastMessageToContacts,
   applyMessageEditToContacts,
@@ -387,23 +394,23 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
     };
 
     const onConversationDeleted = (data) => {
-      const { profileId, connectId } = data?.detail || data || {};
+      const { profileId, connectId, hidden } = data?.detail || data || {};
       if (!profileId || !connectId) return;
       if (String(profileId) !== String(myId)) return;
 
+      // "Delete chat" takes the person out of the list; a cleared
+      // conversation leaves the row, without its last message.
       setContacts((prev) => {
-        const next = prev.filter(
-          (contact) => String(contact?.person?._id) !== String(connectId),
-        );
-        if (next.length !== prev.length) {
-          writeContactCache(next);
-          return next;
-        }
-        return prev;
+        const next = applyConversationDeleted(prev, connectId, Boolean(hidden));
+        if (next !== prev) writeContactCache(next);
+        return next;
       });
       // A refetch must not bring the deleted chat back from the GET cache.
       invalidateCachedResource(`chatList:${myId}`);
       invalidateGetCache("/message/chatList");
+      // The server decides who is left: someone who is not a connect leaves
+      // the list with their last message.
+      if (!hidden) fetchContacts(false, true);
     };
 
     // An edited last message updates its preview in place (no reordering).
@@ -602,6 +609,205 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
     setMessageOption((prev) => !prev);
   }, []);
 
+  // Menu of one row: clear the conversation, delete the chat, block.
+  // Opened by a right click, the row's "more" button, or holding the row.
+  const [rowMenu, setRowMenu] = useState(null);
+  const [rowMenuBusy, setRowMenuBusy] = useState(false);
+  const pressRef = useRef(null);
+  const suppressClickRef = useRef(false);
+
+  const openRowMenu = useCallback((row, point, touch = false) => {
+    const id = row?.dataset?.id;
+    if (!id) return;
+    const contact = (contactsRef.current || []).find(
+      (item) => idOf(item?.person?._id) === idOf(id),
+    );
+    if (!contact) return;
+    const person = contact.person || {};
+    const name =
+      person.fullName ||
+      `${person.user?.firstName || ""} ${person.user?.surname || ""}`.trim() ||
+      "this person";
+    setMessageOption(false);
+    setRowMenu({
+      id: idOf(id),
+      name,
+      hasMessages: (contact.messages || []).length > 0,
+      x: point.x,
+      y: point.y,
+      touch,
+    });
+  }, []);
+
+  const closeRowMenu = useCallback(() => setRowMenu(null), []);
+
+  const rowMenuHandlers = useMemo(() => {
+    const rowOf = (target) => target?.closest?.("li.modern-chat-item[data-id]");
+    const clearPress = () => {
+      if (pressRef.current?.timer) clearTimeout(pressRef.current.timer);
+      pressRef.current = null;
+    };
+    return {
+      onContextMenu: (e) => {
+        const row = rowOf(e.target);
+        if (!row) return;
+        e.preventDefault();
+        clearPress();
+        // Opened from the keyboard (menu key): there is no pointer position.
+        const rect = !e.clientX && !e.clientY ? row.getBoundingClientRect() : null;
+        openRowMenu(
+          row,
+          rect ? { x: rect.left + 56, y: rect.top + rect.height / 2 } : { x: e.clientX, y: e.clientY },
+          e.nativeEvent?.pointerType === "touch",
+        );
+      },
+      onTouchStart: (e) => {
+        suppressClickRef.current = false;
+        clearPress();
+        const row = rowOf(e.target);
+        if (!row || e.touches.length !== 1) return;
+        // Buttons inside a row (accept / decline a request) keep their own tap.
+        if (e.target.closest?.("button, a")) return;
+        const { clientX: x, clientY: y } = e.touches[0];
+        pressRef.current = {
+          x,
+          y,
+          timer: setTimeout(() => {
+            pressRef.current = null;
+            // The finger is still down: its release must not open the chat.
+            suppressClickRef.current = true;
+            try {
+              navigator.vibrate?.(12);
+            } catch (_e) {
+              /* not supported */
+            }
+            openRowMenu(row, { x, y }, true);
+          }, 500),
+        };
+      },
+      onTouchMove: (e) => {
+        const press = pressRef.current;
+        if (!press) return;
+        const touch = e.touches[0];
+        if (!touch || Math.abs(touch.clientX - press.x) > 10 || Math.abs(touch.clientY - press.y) > 10) {
+          clearPress();
+        }
+      },
+      onTouchEnd: () => {
+        clearPress();
+        // Some browsers send no click after a long press: do not swallow the next tap.
+        if (suppressClickRef.current) {
+          setTimeout(() => {
+            suppressClickRef.current = false;
+          }, 400);
+        }
+      },
+      onTouchCancel: clearPress,
+      onClickCapture: (e) => {
+        if (!suppressClickRef.current) return;
+        suppressClickRef.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+    };
+  }, [openRowMenu]);
+
+  useEffect(
+    () => () => {
+      if (pressRef.current?.timer) clearTimeout(pressRef.current.timer);
+    },
+    [],
+  );
+
+  const openRowMenuFromButton = useCallback(
+    (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = e.currentTarget.getBoundingClientRect();
+      openRowMenu(e.currentTarget.closest("li.modern-chat-item[data-id]"), {
+        x: rect.right - 236,
+        y: rect.bottom + 6,
+      });
+    },
+    [openRowMenu],
+  );
+
+  const runRowAction = useCallback(
+    async (kind) => {
+      const target = rowMenu;
+      if (!target || !myId || rowMenuBusy) return;
+      setRowMenuBusy(true);
+      try {
+        if (kind === "clear" || kind === "delete") {
+          await deleteConversation({
+            profileId: myId,
+            connectId: target.id,
+            hide: kind === "delete",
+          });
+          // The open chat belongs to someone who just left the list.
+          if (kind === "delete" && idOf(params.profile) === target.id) {
+            navigate("/message", { replace: true });
+          }
+          showSuccessToast(
+            kind === "delete"
+              ? `Chat with ${target.name} deleted`
+              : `Conversation with ${target.name} cleared`,
+            { toastId: `chat-row-${kind}-${target.id}` },
+          );
+        } else if (kind === "block" || kind === "unblock") {
+          await setConnectBlocked({
+            connectId: target.id,
+            blocked: kind === "block",
+            profile: myProfile,
+            dispatch,
+          });
+          showSuccessToast(
+            kind === "block" ? `${target.name} is blocked` : `${target.name} is unblocked`,
+            { toastId: `chat-row-${kind}-${target.id}` },
+          );
+        }
+        setRowMenu(null);
+      } catch (error) {
+        console.error(`Chat list ${kind} failed:`, error);
+        showErrorToast(
+          kind === "block"
+            ? "Could not block this person. Please try again."
+            : kind === "unblock"
+              ? "Could not unblock this person. Please try again."
+              : getDeleteConversationError(error),
+          { toastId: `chat-row-${kind}-failed` },
+        );
+      } finally {
+        setRowMenuBusy(false);
+      }
+    },
+    [rowMenu, myId, rowMenuBusy, params.profile, navigate, myProfile, dispatch],
+  );
+
+  const rowMenuElement = (
+    <ChatRowMenu
+      menu={rowMenu}
+      blocked={rowMenu ? isBlockedByMe(myProfile, rowMenu.id) : false}
+      busy={rowMenuBusy}
+      onAction={runRowAction}
+      onClose={closeRowMenu}
+    />
+  );
+
+  const rowMoreButton = (name) => (
+    <button
+      type="button"
+      className="chat-row-more"
+      onClick={openRowMenuFromButton}
+      onKeyDown={(e) => e.stopPropagation()}
+      aria-label={`More options for ${name}`}
+      aria-haspopup="menu"
+      title="More"
+    >
+      <i className="fas fa-ellipsis-h" aria-hidden="true"></i>
+    </button>
+  );
+
   const goToLink = useCallback(
     (e) => {
       // fromInbox lets the mobile chat back button pop back to this list.
@@ -774,6 +980,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
               overflowY: "auto",
               overflowX: "hidden",
             }}
+            {...rowMenuHandlers}
           >
             {loading ? (
               <MsgListSkleton count={8} />
@@ -819,7 +1026,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
                 return (
                   <li
                     key={contactPerson._id || index}
-                    className={`modern-chat-item ${isActive ? "active" : ""} ${!isMsgSeen ? "unread" : ""}`}
+                    className={`modern-chat-item ${isActive ? "active" : ""} ${!isMsgSeen ? "unread" : ""} ${rowMenu?.id === idOf(contactPerson._id) ? "menu-open" : ""}`}
                     data-id={contactPerson._id}
                     onClick={compactGoToLink}
                     style={{ "--animation-delay": `${index * 0.05}s` }}
@@ -881,6 +1088,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
                         </div>
                       </div>
                     </div>
+                    {rowMoreButton(authorFullName)}
                   </li>
                 );
               })
@@ -910,6 +1118,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
             )}
           </ul>
         </div>
+        {rowMenuElement}
         {/* Footer */}
         <div className="chat-list-footer">
           <button
@@ -1048,6 +1257,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
             role="listbox"
             aria-label="Conversation list"
             ref={listRef}
+            {...rowMenuHandlers}
             onKeyDown={(e) => {
               if (filteredContacts.length === 0) return;
               if (
@@ -1122,7 +1332,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
                   return (
                     <li
                       key={contactPerson._id || index}
-                      className={`modern-chat-item ${isActive ? "active" : ""} ${!isMsgSeen ? "unread" : ""} ${focusedIndex === index ? "focused" : ""}`}
+                      className={`modern-chat-item ${isActive ? "active" : ""} ${!isMsgSeen ? "unread" : ""} ${focusedIndex === index ? "focused" : ""} ${rowMenu?.id === idOf(contactPerson._id) ? "menu-open" : ""}`}
                       data-id={contactPerson._id}
                       onClick={goToLink}
                       onKeyDown={(e) => {
@@ -1200,17 +1410,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
                         </div>
                       </div>
 
-                      <div className="hover-actions">
-                        <button className="action-btn mute-btn" title="Mute">
-                          <i className="fas fa-bell-slash"></i>
-                        </button>
-                        <button
-                          className="action-btn archive-btn"
-                          title="Archive"
-                        >
-                          <i className="fas fa-archive"></i>
-                        </button>
-                      </div>
+                      {rowMoreButton(authorFullName)}
                     </li>
                   );
                 })
@@ -1245,6 +1445,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
             )}
           </ul>
         </div>
+        {rowMenuElement}
 
         {/* Footer Actions */}
         <div className="chat-list-footer">

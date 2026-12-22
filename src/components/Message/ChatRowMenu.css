@@ -1,0 +1,245 @@
+/* Menu of one row of the message list (ChatRowMenu.js). */
+
+.chat-row-menu-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+}
+
+.chat-row-menu-layer.is-sheet {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  animation: chat-row-menu-fade 140ms ease-out;
+}
+
+.chat-row-menu {
+  box-sizing: border-box;
+  color: var(--msg-text-primary, #ffffff);
+  background: var(--msg-bg-secondary, #12191c);
+  border: 1px solid var(--msg-glass-border, rgba(255, 255, 255, 0.15));
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  font-family: var(--msg-font-family, inherit);
+}
+
+.is-popover .chat-row-menu {
+  position: fixed;
+  width: 236px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border-radius: 14px;
+}
+
+.is-popover .chat-row-menu.is-confirming {
+  width: 300px;
+}
+
+.is-sheet .chat-row-menu {
+  width: 100%;
+  max-width: 520px;
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-radius: 20px 20px 0 0;
+  border-bottom: 0;
+  animation: chat-row-menu-rise 180ms ease-out;
+}
+
+.chat-row-menu-name {
+  padding: 8px 12px 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--msg-text-muted, #a8b9c0);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.is-sheet .chat-row-menu-name {
+  text-align: center;
+  font-size: 0.9rem;
+  padding-bottom: 10px;
+}
+
+.chat-row-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chat-row-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.is-sheet .chat-row-menu-item {
+  min-height: 50px;
+  font-size: 1rem;
+}
+
+.chat-row-menu-item i {
+  width: 1.25em;
+  text-align: center;
+  flex: none;
+}
+
+.chat-row-menu-item.is-danger {
+  color: #ff6b6b;
+}
+
+.chat-row-menu-item:hover,
+.chat-row-menu-item:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  outline: none;
+}
+
+.chat-row-menu-item:focus-visible,
+.chat-row-menu-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--msg-primary, #12c8ea);
+  outline: none;
+}
+
+.chat-row-menu-item:disabled,
+.chat-row-menu-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.chat-row-menu-confirm {
+  padding: 10px 10px 6px;
+}
+
+.chat-row-menu-title {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.chat-row-menu-text {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--msg-text-secondary, #e0eaee);
+  overflow-wrap: anywhere;
+}
+
+.chat-row-menu-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-row-menu-btn {
+  flex: 1;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--msg-glass-border, rgba(255, 255, 255, 0.15));
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.is-sheet .chat-row-menu-btn {
+  min-height: 48px;
+}
+
+.chat-row-menu-btn.is-danger {
+  border-color: transparent;
+  background: #d93a3a;
+  color: #ffffff;
+}
+
+.chat-row-menu-cancel {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* The "more" button of a row: shown where a pointer can hover; on touch
+   screens the row is held instead. */
+.modern-chat-list .modern-chat-item .chat-row-more {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--msg-glass-border, rgba(255, 255, 255, 0.15));
+  border-radius: 50%;
+  background: var(--msg-bg-tertiary, #182023);
+  color: var(--msg-text-primary, #ffffff);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  z-index: 2;
+}
+
+.modern-chat-list .modern-chat-item .chat-row-more:focus-visible {
+  display: flex;
+  outline: 2px solid var(--msg-primary, #12c8ea);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .modern-chat-list .modern-chat-item:hover .chat-row-more,
+  .modern-chat-list .modern-chat-item.menu-open .chat-row-more {
+    display: flex;
+  }
+}
+
+/* Holding a row opens its menu: no text selection or system callout meanwhile. */
+@media (pointer: coarse) {
+  .modern-chat-list .modern-chat-item {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+.modern-chat-list .modern-chat-item.menu-open .chat-card {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@keyframes chat-row-menu-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes chat-row-menu-rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-row-menu-layer.is-sheet,
+  .is-sheet .chat-row-menu {
+    animation: none;
+  }
+}
