@@ -914,7 +914,9 @@
     display: none;
 }
 
-@media (max-width: 768px) and (min-width: 381px) {
+/* From 431px: with the large "Messages" title the label no longer fits beside
+   the more button on a 390px phone, and pushed that button off the screen. */
+@media (max-width: 768px) and (min-width: 431px) {
     .mark-all-read-btn.header {
         width: auto;
         padding: 0 12px;
@@ -7394,4 +7396,27 @@ button.msg-media-item[hidden] {
 .modern-chat-item.skeleton-item .chat-header::before,
 .modern-chat-item.skeleton-item .chat-header::after {
     display: none !important;
+}
+
+/* A row's name line is called .chat-header, like the bar at the top of a chat,
+   and took that bar's dark gradient, blur, shadow and padding: every name sat
+   on a black band that also hid the time. (Skeleton rows were reset above.) */
+.modern-chat-list .modern-chat-item:not(.skeleton-item) .chat-info > .chat-header {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+
+.modern-chat-list .modern-chat-item:not(.skeleton-item) .chat-info > .chat-header::before {
+    content: none;
+}
+
+/* The time was dark grey on the dark list: barely readable. */
+.modern-chat-list .modern-chat-item:not(.skeleton-item) .message-time {
+    color: var(--msg-text-muted, #a8b9c0);
+    opacity: 0.85;
 }
