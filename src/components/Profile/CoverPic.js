@@ -8,6 +8,7 @@ import getCroppedImg from "../../inc/getCroppedImg";
 import CpSkleton from "../../skletons/profile/CpSkleton";
 import { useParams } from "react-router-dom";
 import { getProfileSuccess } from "../../services/actions/profileActions";
+import { DefaultCover, isDefaultCover } from "../../utils/defaultImages";
 
 const CoverPic = ({ profileData }) => {
 
@@ -18,6 +19,7 @@ const CoverPic = ({ profileData }) => {
     const [isCropping, setIsCropping] = useState(false)
     const [isCPViewModal, setisCPViewModal] = useState(false)
     const [cpLoaded, setCpLoaded] = useState(false);
+    const [cpFailed, setCpFailed] = useState(false);
     const [coverPicUrl, setCoverPicUrl] = useState(profileData.coverPic || '')
     const [displayCoverPicUrl, setDisplayCoverPicUrl] = useState(profileData.coverPic || '')
     const [coverImage, setCoverImage] = useState(null)
@@ -50,10 +52,16 @@ const CoverPic = ({ profileData }) => {
     };
 
     const checkImageStatus = (url) => {
+        setCpFailed(false);
+        // Nothing to load: the default cover is shown instead.
+        if (isDefaultCover(url)) return;
         const img = new Image();
         img.referrerPolicy = 'no-referrer';
         img.onload = () => setCpLoaded(true);
-        img.onerror = () => setCpLoaded(false);
+        img.onerror = () => {
+            setCpLoaded(false);
+            setCpFailed(true);
+        };
         img.src = url;
     };
     
@@ -219,6 +227,8 @@ const CoverPic = ({ profileData }) => {
 
 
     const isAuth = myProfileData._id === profileData._id
+    // No cover photo yet, or it could not be loaded.
+    const showDefaultCover = isDefaultCover(coverPicUrl) || cpFailed
 
 
     return (
@@ -226,7 +236,9 @@ const CoverPic = ({ profileData }) => {
             <div className="cover-photo-container">
             {/* <CpSkleton count={1} /> */}
 
-            {cpLoaded ? (
+            {showDefaultCover ? (
+                <DefaultCover onClick={openCPViewModal} className="cover-photo" sizes="(max-width: 768px) 100vw, 75vw" alt="cover" />
+            ) : cpLoaded ? (
                 <img onClick={openCPViewModal} className="cover-photo" src={displayCoverPicUrl} alt="cover" referrerPolicy="no-referrer" />
             ) : (<CpSkleton count={1} />)}
 
@@ -272,7 +284,11 @@ const CoverPic = ({ profileData }) => {
 
                     </div>
                     <div className="modal-body text-center">
-                        <img src={displayCoverPicUrl} className="w-100" alt="Cover Pic View" referrerPolicy="no-referrer" />
+                        {showDefaultCover ? (
+                            <DefaultCover className="w-100" style={{ height: "auto" }} sizes="100vw" alt="Cover Pic View" />
+                        ) : (
+                            <img src={displayCoverPicUrl} className="w-100" alt="Cover Pic View" referrerPolicy="no-referrer" />
+                        )}
 
                     </div>
                 </ModalContainer>

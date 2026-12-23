@@ -11,7 +11,10 @@ import config from "../../config/config.json";
 import { getProfileSuccess } from "../../services/actions/profileActions";
 import { fetchProfileHasStoryCached } from "../../utils/requestCache";
 import { PROFILE_IMG_REFERRER_POLICY, isGoogleHostedImage, sanitizeProfileImageUrl } from "../../utils/profileImage";
+import { DEFAULT_AVATAR_SRCSET, isDefaultAvatar } from "../../utils/defaultImages";
 const defaultPpSrc = config?.defaultProfile;
+// The big circle on the profile page and the full view get a larger default.
+const defaultPpBig = "/assets/images/default-profile-pic-512.webp";
 
 let ProfilePic = ({ profileData }) => {
     let { profile: routeProfile } = useParams()
@@ -217,7 +220,7 @@ setUploadProgress(0)
 
 
                 <div className={`profilePic-container ${hasStory == 'yes' ? 'has-story' : ''}`} onClick={PPContainerClick}>
-{ (displayPpUrl || defaultPpSrc) ? <img src={displayPpUrl || defaultPpSrc} alt="" referrerPolicy={PROFILE_IMG_REFERRER_POLICY} onError={handleProfileImgError} /> : <ImageSkleton  /> }
+{ (displayPpUrl || defaultPpSrc) ? <img src={displayPpUrl || defaultPpSrc} {...(isDefaultAvatar(displayPpUrl) ? { srcSet: DEFAULT_AVATAR_SRCSET, sizes: "180px" } : {})} alt="" referrerPolicy={PROFILE_IMG_REFERRER_POLICY} onError={handleProfileImgError} /> : <ImageSkleton  /> }
 
                 </div>
 
@@ -247,7 +250,7 @@ setUploadProgress(0)
 
                     </div>
                     <div className="modal-body text-center">
-                        <img src={sanitizeProfileImageUrl(ppUrl, 1280) || displayPpUrl} className="w-100" alt="Profile" referrerPolicy={PROFILE_IMG_REFERRER_POLICY} onError={handleProfileImgError} />
+                        <img src={isDefaultAvatar(ppUrl) ? defaultPpBig : (sanitizeProfileImageUrl(ppUrl, 1280) || displayPpUrl)} className="w-100" alt="Profile" referrerPolicy={PROFILE_IMG_REFERRER_POLICY} onError={handleProfileImgError} />
 
                     </div>
                 </ModalContainer>

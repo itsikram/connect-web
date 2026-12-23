@@ -5,13 +5,19 @@ import config from "../config/config.json";
 import { PROFILE_IMG_REFERRER_POLICY, sanitizeProfileImageUrl } from "../utils/profileImage";
 import { getProfilePath } from "../utils/profilePath";
 import { usePresence } from "../utils/presence";
+import { DEFAULT_AVATAR_SRCSET } from "../utils/defaultImages";
 
 const default_pp_src = config.defaultProfile;
 
 
 let UserPP = ({profilePic, profile, username, active, hasStory,size = 40}) => {
     // Half as wide again as the circle: a landscape photo is cropped to fill it
-    const displaySrc = sizedImage(sanitizeProfileImageUrl(profilePic), (Number(size) || 200) * 1.5) || default_pp_src;
+    const photoSrc = sizedImage(sanitizeProfileImageUrl(profilePic), (Number(size) || 200) * 1.5);
+    const displaySrc = photoSrc || default_pp_src;
+    // No photo: let the browser pick the default avatar that fits this circle.
+    const defaultSizing = photoSrc
+        ? {}
+        : { srcSet: DEFAULT_AVATAR_SRCSET, sizes: `${Number(size) || 192}px` };
     let navigate = useNavigate();
 
     var profileId = profile;
@@ -41,6 +47,7 @@ let UserPP = ({profilePic, profile, username, active, hasStory,size = 40}) => {
                     <div data-id={profileId} onClick={goToProfile}>
                         <img
                             src={displaySrc}
+                            {...defaultSizing}
                             alt=''
                             decoding="async"
                             referrerPolicy={PROFILE_IMG_REFERRER_POLICY}
