@@ -1233,6 +1233,141 @@ html[data-theme="light"] .sh-row.is-danger > i {
   }
 }
 
+/* ---------- Phones: iOS 26 navigation bar ----------
+ * No full-width bar: the logo, the page title and the buttons float on
+ * their own, each button a small glass circle. Once the page scrolls under
+ * them, a "scroll edge" fades and softly blurs the content behind.
+ */
+
+@media (max-width: 768px) {
+  .site-header {
+    --sh-btn: 42px;
+    --sh-float-glass:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 55%, rgba(255, 255, 255, 0.05) 100%),
+      rgba(22, 30, 34, 0.5);
+    --sh-float-ring:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    --sh-float-drop: 0 8px 22px -10px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.18);
+  }
+
+  html[data-theme="light"] .site-header {
+    --sh-float-glass:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.55) 55%, rgba(255, 255, 255, 0.7) 100%),
+      rgba(255, 255, 255, 0.35);
+    --sh-float-ring:
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.6),
+      inset 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+    --sh-float-drop: 0 8px 22px -12px rgba(16, 24, 40, 0.35), 0 1px 4px rgba(16, 24, 40, 0.08);
+  }
+
+  /* The bar itself has no glass on phones. */
+  .sh-glass {
+    display: none;
+  }
+
+  .sh-bar {
+    padding: 0 2px;
+  }
+
+  .sh-left,
+  .sh-right {
+    gap: 8px;
+  }
+
+  /* Scroll edge: fades and blurs what scrolls under the floating buttons. */
+  .site-header::before {
+    height: calc(100% + 30px);
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--lg-page-base) 88%, transparent) 0%,
+      color-mix(in srgb, var(--lg-page-base) 62%, transparent) 55%,
+      transparent 100%
+    );
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  }
+
+  .site-header[data-compact]::before {
+    opacity: 1;
+  }
+
+  /* Glass circles */
+  .sh-btn,
+  .sh-search:not(.is-sheet) {
+    background: var(--sh-float-glass);
+    -webkit-backdrop-filter: blur(14px) saturate(190%);
+    backdrop-filter: blur(14px) saturate(190%);
+    box-shadow: var(--sh-float-ring), var(--sh-float-drop);
+  }
+
+  .sh-btn {
+    font-size: 18px;
+  }
+
+  .sh-search:not(.is-sheet) {
+    border-radius: 50%;
+    color: var(--lg-text);
+  }
+
+  .sh-btn.is-open {
+    background: var(--lg-accent-fill), var(--sh-float-glass);
+  }
+
+  .sh-btn:active,
+  .sh-search:not(.is-sheet):active {
+    transform: scale(0.88);
+  }
+
+  .sh-avatar {
+    padding: 0;
+  }
+
+  .sh-avatar img {
+    width: 36px;
+    height: 36px;
+    box-shadow: none;
+  }
+
+  .sh-brand .brand-logo {
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+  }
+
+  html[data-theme="light"] .sh-brand .brand-logo {
+    filter: drop-shadow(0 6px 12px rgba(16, 24, 40, 0.18));
+  }
+
+  .sh-search.is-sheet {
+    -webkit-backdrop-filter: var(--sh-panel-blur);
+    backdrop-filter: var(--sh-panel-blur);
+    background: var(--sh-panel-tint);
+    box-shadow: var(--sh-float-ring), var(--sh-panel-drop);
+  }
+
+  .sh-panel {
+    border-radius: 30px;
+  }
+}
+
+@media (max-width: 768px) and (prefers-reduced-transparency: reduce) {
+  .site-header {
+    --sh-float-glass: var(--lg-solid-strong);
+  }
+
+  html[data-theme="light"] .site-header {
+    --sh-float-glass: #ffffff;
+  }
+
+  .site-header::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* ---------- Accessibility and older browsers ---------- */
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

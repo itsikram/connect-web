@@ -1,70 +1,132 @@
+/*
+ * Phone tab bar: a floating Liquid Glass capsule (iOS 26). The selected tab
+ * sits on a glass "lens" that slides between tabs with a spring; content
+ * scrolls underneath and fades out behind the bar.
+ */
+
 .mobile-bottom-nav {
   display: none;
 }
 
 @media (max-width: 768px) {
   :root {
-    --mobile-bottom-nav-h: 64px;
+    /* The room the bar takes at the bottom of the screen (bar + gap below
+       it); pages and floating UI keep clear of it. */
+    --mobile-bottom-nav-h: 78px;
+    --mnav-bar-h: 64px;
+    --mnav-bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 8px));
+    --mnav-pad: 4px;
   }
 
   .mobile-bottom-nav {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: var(--mnav-bottom);
+    left: max(12px, env(safe-area-inset-left, 0px));
     z-index: 1040;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    height: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-    padding: 0 max(4px, env(safe-area-inset-right, 0px))
-      env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px));
-    /* Liquid Glass tab bar: content scrolls underneath it. */
+    grid-template-columns: repeat(var(--mnav-count, 5), 1fr);
+    height: var(--mnav-bar-h);
+    padding: var(--mnav-pad);
+    box-sizing: border-box;
+    border-radius: var(--lg-radius-pill, 999px);
     background: var(--lg-surface, rgba(18, 25, 28, 0.96));
-    border-top: 1px solid var(--lg-border, rgba(255, 255, 255, 0.09));
-    box-shadow: var(--lg-highlight, 0 0 0 transparent), 0 -6px 20px rgba(0, 0, 0, 0.25);
-    backdrop-filter: var(--lg-blur, saturate(160%) blur(16px));
     -webkit-backdrop-filter: var(--lg-blur, saturate(160%) blur(16px));
+    backdrop-filter: var(--lg-blur, saturate(160%) blur(16px));
+    box-shadow: var(--lg-highlight, 0 0 0 transparent), var(--lg-shadow-float, 0 10px 30px rgba(0, 0, 0, 0.4));
+    animation: mnav-in 0.5s var(--lg-spring, ease) both;
+  }
+
+  /* Light catching the rim of the capsule. */
+  .mobile-bottom-nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: var(--lg-rim-gradient, none);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+
+  /* Scroll edge: the page fades out behind the floating bar. */
+  body.has-mobile-bottom-nav::after {
+    content: "";
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1039;
+    height: calc(var(--mnav-bar-h) + var(--mnav-bottom) + 28px);
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--lg-page-base, #0a0e0f) 78%, transparent) 0%,
+      color-mix(in srgb, var(--lg-page-base, #0a0e0f) 40%, transparent) 55%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
+
+  .mobile-bottom-nav-lens {
+    position: absolute;
+    top: var(--mnav-pad);
+    bottom: var(--mnav-pad);
+    left: var(--mnav-pad);
+    width: calc((100% - 2 * var(--mnav-pad)) / var(--mnav-count, 5));
+    border-radius: var(--lg-radius-pill, 999px);
+    background: var(--mnav-lens, var(--lg-lens));
+    box-shadow: var(--mnav-lens-edge, var(--lg-lens-edge));
+    transform: translateX(calc(100% * var(--mnav-active, 0)));
+    transition: transform 0.5s var(--lg-spring, ease);
+    pointer-events: none;
   }
 
   .mobile-bottom-nav-item {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     min-width: 0;
-    color: #b8bcc2;
+    border-radius: var(--lg-radius-pill, 999px);
+    color: var(--lg-text, #ecf2f4);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
-    transition: color 0.15s ease;
+    transition: color 0.2s ease;
   }
 
   .mobile-bottom-nav-item:hover,
   .mobile-bottom-nav-item:focus-visible {
-    color: #ecf2f4;
+    color: var(--lg-text, #ecf2f4);
   }
 
   .mobile-bottom-nav-item.is-active {
-    color: #12c8ea;
+    color: var(--lg-accent-text, #12c8ea);
   }
 
   .mobile-bottom-nav-icon {
     position: relative;
     display: grid;
     place-items: center;
-    width: 58px;
-    height: 32px;
-    border-radius: var(--lg-radius-pill, 16px);
+    width: 44px;
+    height: 28px;
     font-size: 21px;
-    transition: background-color 0.15s ease, transform 0.12s ease;
+    transition: transform 0.32s var(--lg-spring, ease);
   }
 
   .mobile-bottom-nav-item:active .mobile-bottom-nav-icon {
-    transform: scale(0.92);
+    transform: scale(0.86);
   }
 
   .mobile-bottom-nav-item.is-active .mobile-bottom-nav-icon {
-    background: rgba(18, 200, 234, 0.16);
+    animation: mnav-pop 0.45s var(--lg-spring, ease);
   }
 
   .mobile-bottom-nav-label {
@@ -72,54 +134,41 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 10.5px;
+    font-weight: 600;
     letter-spacing: 0.01em;
-    line-height: 1.1;
+    line-height: 1.15;
   }
 
   .mobile-bottom-nav-badge {
     position: absolute;
-    top: -5px;
-    right: 4px;
-    min-width: 20px;
-    height: 20px;
+    top: -4px;
+    right: 2px;
+    min-width: 19px;
+    height: 19px;
     padding: 0 5px;
+    box-sizing: border-box;
     border-radius: 10px;
     background: #ff3b30;
     color: #fff;
     font-size: 11px;
     font-weight: 800;
-    line-height: 20px;
+    line-height: 19px;
     text-align: center;
-    box-shadow: 0 0 0 2px rgba(18, 25, 28, 0.96);
+    box-shadow: 0 2px 6px rgba(255, 59, 48, 0.45);
   }
 
   html[data-theme="light"] .mobile-bottom-nav {
-    background: var(--lg-surface, rgba(255, 255, 255, 0.97));
-    border-top-color: var(--lg-border, rgba(0, 0, 0, 0.08));
-    box-shadow: var(--lg-highlight, 0 0 0 transparent), 0 -6px 20px rgba(15, 23, 42, 0.08);
+    --mnav-lens: rgba(15, 23, 42, 0.075);
+    --mnav-lens-edge: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 0.5px rgba(15, 23, 42, 0.05);
   }
 
   html[data-theme="light"] .mobile-bottom-nav-item {
-    color: #4b5563;
-  }
-
-  html[data-theme="light"] .mobile-bottom-nav-item:hover,
-  html[data-theme="light"] .mobile-bottom-nav-item:focus-visible {
-    color: #111827;
+    color: #1f2a30;
   }
 
   html[data-theme="light"] .mobile-bottom-nav-item.is-active {
-    color: #0790b0;
-  }
-
-  html[data-theme="light"] .mobile-bottom-nav-item.is-active .mobile-bottom-nav-icon {
-    background: rgba(7, 144, 176, 0.13);
-  }
-
-  html[data-theme="light"] .mobile-bottom-nav-badge {
-    box-shadow: 0 0 0 2px #fff;
+    color: #066b86;
   }
 
   /* Keep page content and floating UI clear of the bar. */
@@ -138,7 +187,33 @@
   }
 }
 
+@keyframes mnav-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+
+@keyframes mnav-pop {
+  40% {
+    transform: scale(1.14);
+  }
+}
+
+/* Reduced transparency: a solid capsule, no fade behind it. */
+@media (max-width: 768px) and (prefers-reduced-transparency: reduce) {
+  body.has-mobile-bottom-nav::after {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .mobile-bottom-nav,
+  .mobile-bottom-nav-item.is-active .mobile-bottom-nav-icon {
+    animation: none;
+  }
+
+  .mobile-bottom-nav-lens,
   .mobile-bottom-nav-icon {
     transition: none;
   }

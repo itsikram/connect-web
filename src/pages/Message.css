@@ -6971,3 +6971,427 @@ button.msg-media-item[hidden] {
     background: rgba(127, 145, 152, 0.28);
     color: var(--msg-text-primary, #e1eaee);
 }
+
+/* =====================================================================
+   Liquid Glass (iOS 26) chat chrome
+   Floating glass pieces instead of bars: a round back button, the person
+   in a glass capsule, the actions grouped in one capsule; the composer
+   floats over a scroll-edge fade. Colours still come from the chat theme
+   (--chat-accent, --chat-sent-bg, …), so every theme keeps its look.
+   ===================================================================== */
+
+.modern-message-container #chatBox[data-chat-theme] {
+    --cg-glass:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.06) 100%),
+        color-mix(in srgb, var(--chat-accent, #12c8ea) 6%, rgba(20, 28, 32, 0.55));
+    --cg-ring:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    --cg-drop: 0 10px 24px -12px rgba(0, 0, 0, 0.7), 0 1px 4px rgba(0, 0, 0, 0.2);
+    --cg-blur: blur(18px) saturate(190%);
+    --cg-edge: rgba(6, 10, 12, 0.94);
+}
+
+/* ----- Header ----- */
+
+.modern-message-container #chatBox[data-chat-theme] .chat-header,
+.modern-message-container[data-chat-theme] #chatBox[data-chat-theme] .chat-header {
+    background: linear-gradient(
+        180deg,
+        var(--cg-edge) 0%,
+        color-mix(in srgb, var(--cg-edge) 70%, transparent) 70%,
+        transparent 100%
+    ) !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .chat-header::before {
+    display: none;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .chat-header-main {
+    gap: 8px;
+    min-height: 60px;
+    padding: 8px 10px;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .message-back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cg-glass);
+    -webkit-backdrop-filter: var(--cg-blur);
+    backdrop-filter: var(--cg-blur);
+    box-shadow: var(--cg-ring), var(--cg-drop);
+    color: #fff;
+    font-size: 17px;
+    transition: transform 0.32s var(--lg-spring, ease);
+}
+
+.modern-message-container #chatBox[data-chat-theme] .message-back-btn:active {
+    transform: scale(0.88);
+}
+
+.modern-message-container #chatBox[data-chat-theme] .chat-header-user {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-right: auto;
+    padding: 4px 16px 4px 4px;
+    border-radius: 999px;
+    background: var(--cg-glass);
+    -webkit-backdrop-filter: var(--cg-blur);
+    backdrop-filter: var(--cg-blur);
+    box-shadow: var(--cg-ring), var(--cg-drop);
+}
+
+.modern-message-container #chatBox[data-chat-theme] .chat-header-username {
+    font-size: 15.5px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .chat-header-active-status {
+    font-size: 11.5px;
+}
+
+.modern-message-container[data-chat-theme]
+    #chatBox
+    .chat-header
+    .chat-header-action
+    .chat-header-action-btn-container,
+.modern-message-container #chatBox[data-chat-theme] .chat-header-action-btn-container {
+    gap: 0;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--cg-glass);
+    -webkit-backdrop-filter: var(--cg-blur);
+    backdrop-filter: var(--cg-blur);
+    box-shadow: var(--cg-ring), var(--cg-drop);
+}
+
+.modern-message-container[data-chat-theme]
+    #chatBox
+    .chat-header
+    .chat-header-action
+    .chat-header-action-btn-container
+    .action-button,
+.modern-message-container #chatBox[data-chat-theme] .chat-header .chat-header-action .action-button {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border: 0 !important;
+    background: transparent !important;
+    color: var(--chat-accent, #12c8ea) !important;
+    transition:
+        background-color 0.15s ease,
+        transform 0.32s var(--lg-spring, ease);
+}
+
+.modern-message-container #chatBox[data-chat-theme] .chat-header .chat-header-action .action-button i {
+    font-size: 1rem;
+}
+
+.modern-message-container[data-chat-theme]
+    #chatBox
+    .chat-header
+    .chat-header-action
+    .chat-header-action-btn-container
+    .action-button:hover,
+.modern-message-container #chatBox[data-chat-theme] .chat-header .chat-header-action .action-button:active {
+    background: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Call and options menus: glass, rounder, open with a spring. */
+.modern-message-container #chatBox[data-chat-theme] .chat-option-menu,
+.modern-message-container #chatBox[data-chat-theme] .call-dropdown-menu {
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 22px !important;
+    background: color-mix(in srgb, var(--chat-accent, #12c8ea) 5%, rgba(22, 30, 34, 0.82)) !important;
+    -webkit-backdrop-filter: blur(36px) saturate(190%) !important;
+    backdrop-filter: blur(36px) saturate(190%) !important;
+    box-shadow: var(--cg-ring), 0 24px 50px -16px rgba(0, 0, 0, 0.75) !important;
+    transform-origin: top right;
+    animation: cg-menu-in 0.32s var(--lg-spring, ease);
+}
+
+@keyframes cg-menu-in {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+}
+
+/* ----- Composer: floats over a scroll-edge fade ----- */
+
+.modern-message-container #chatBox[data-chat-theme] .chat-footer,
+.modern-message-container #chatBox[data-chat-theme] .chat-footer.modern-composer,
+.modern-message-container[data-chat-theme] #chatBox[data-chat-theme] .chat-footer,
+.modern-message-container[data-chat-theme] #chatBox[data-chat-theme] .chat-footer.modern-composer {
+    background: linear-gradient(
+        0deg,
+        var(--cg-edge) 0%,
+        color-mix(in srgb, var(--cg-edge) 72%, transparent) 62%,
+        transparent 100%
+    ) !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .chat-footer::before {
+    display: none;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .composer-field,
+.modern-message-container[data-chat-theme] #chatBox[data-chat-theme] .composer-field {
+    border: 0 !important;
+    border-radius: 24px;
+    background: var(--cg-glass) !important;
+    -webkit-backdrop-filter: var(--cg-blur);
+    backdrop-filter: var(--cg-blur);
+    box-shadow: var(--cg-ring), var(--cg-drop) !important;
+}
+
+/* The field itself is the glass: the text box inside must not blur it again. */
+.modern-message-container #chatBox[data-chat-theme] .composer-field .new-message-input {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .composer-field:focus-within,
+.modern-message-container[data-chat-theme] #chatBox[data-chat-theme] .composer-field:focus-within {
+    box-shadow:
+        var(--cg-ring),
+        0 0 0 2px color-mix(in srgb, var(--chat-accent, #12c8ea) 45%, transparent),
+        var(--cg-drop) !important;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .composer-icon-btn:not(.send):not(.danger) {
+    border: 0 !important;
+    background: var(--cg-glass) !important;
+    -webkit-backdrop-filter: var(--cg-blur);
+    backdrop-filter: var(--cg-blur);
+    box-shadow: var(--cg-ring), var(--cg-drop) !important;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .composer-icon-btn.active:not(.send):not(.danger),
+.modern-message-container #chatBox[data-chat-theme] .composer-icon-btn.attach-toggle.active {
+    background:
+        color-mix(in srgb, var(--chat-accent, #12c8ea) 22%, transparent),
+        var(--cg-glass) !important;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .composer-icon-btn.send,
+.modern-message-container[data-chat-theme] #chatBox[data-chat-theme] .composer-icon-btn.send {
+    border: 0 !important;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 58%),
+        var(--chat-accent, #12c8ea) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 8px 20px -8px color-mix(in srgb, var(--chat-accent, #12c8ea) 70%, transparent) !important;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .composer-icon-btn {
+    transition:
+        transform 0.32s var(--lg-spring, ease),
+        background-color 0.15s ease;
+}
+
+.modern-message-container #chatBox[data-chat-theme] .composer-icon-btn:active {
+    transform: scale(0.88);
+}
+
+/* ----- Bubbles: rounder, a small corner instead of the old tail ----- */
+
+.modern-message-container
+    #chatBox[data-chat-theme]
+    .chat-body
+    .chat-message-list
+    .chat-message-container
+    .chat-message {
+    border-radius: 20px !important;
+}
+
+.modern-message-container
+    #chatBox[data-chat-theme]
+    .chat-body
+    .chat-message-list
+    .chat-message-container.message-sent
+    .chat-message {
+    border-bottom-right-radius: 6px !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        var(--chat-sent-shadow, 0 0 0 transparent) !important;
+}
+
+.modern-message-container
+    #chatBox[data-chat-theme]
+    .chat-body
+    .chat-message-list
+    .chat-message-container.message-receive
+    .chat-message {
+    border-bottom-left-radius: 6px !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 6px 16px -10px rgba(0, 0, 0, 0.6) !important;
+}
+
+.modern-message-container
+    #chatBox[data-chat-theme]
+    .chat-body
+    .chat-message-list
+    .chat-message-container
+    .chat-message::before {
+    display: none !important;
+}
+
+/* The classic theme's own bubble: a clearer brand tint. */
+#chatBox[data-chat-theme="classic"],
+.modern-message-container[data-chat-theme="classic"] {
+    --chat-sent-bg: linear-gradient(160deg, rgba(18, 200, 234, 0.4) 0%, rgba(7, 144, 176, 0.36) 100%);
+    --chat-sent-border: rgba(88, 216, 240, 0.34);
+    --chat-sent-shadow: 0 8px 22px -10px rgba(18, 200, 234, 0.55);
+}
+
+/* Day separators: small glass capsules. */
+.modern-message-container #chatBox[data-chat-theme] .chat-date-separator span,
+.modern-message-container #chatBox[data-chat-theme] .message-date-divider span {
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: var(--cg-glass) !important;
+    -webkit-backdrop-filter: var(--cg-blur);
+    backdrop-filter: var(--cg-blur);
+    box-shadow: var(--cg-ring) !important;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .modern-message-container #chatBox[data-chat-theme] {
+        --cg-glass: rgb(30, 40, 44);
+    }
+}
+
+/* ----- Messages list: glass circles in the header, capsule actions ----- */
+
+.modern-message-container .modern-message-list-container {
+    --cl-glass:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.06) 100%),
+        rgba(20, 28, 32, 0.5);
+    --cl-ring:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    --cl-drop: 0 10px 24px -12px rgba(0, 0, 0, 0.7), 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.modern-message-container .modern-message-list-container .modern-message-header .message-back-btn,
+.modern-message-container .modern-message-list-container .modern-message-header .header-actions .action-button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--cl-glass) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(190%);
+    backdrop-filter: blur(18px) saturate(190%);
+    box-shadow: var(--cl-ring), var(--cl-drop) !important;
+    color: #fff !important;
+    transition: transform 0.32s var(--lg-spring, ease);
+}
+
+.modern-message-container .modern-message-list-container .modern-message-header .message-back-btn:active,
+.modern-message-container .modern-message-list-container .modern-message-header .header-actions .action-button:active {
+    transform: scale(0.88);
+}
+
+/* Phones: the glass circles need room, the old header bled to the edges. */
+@media (max-width: 768px) {
+    .modern-message-layout.mobile-view-list .modern-message-list-container .modern-message-header {
+        margin: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    .modern-message-layout.mobile-view-list .modern-message-list-container .header-title-section {
+        gap: 10px;
+    }
+}
+
+.modern-message-container .modern-message-list-container .modern-title {
+    font-size: 30px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em;
+}
+
+.modern-message-container .modern-message-list-container .search-container {
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    box-shadow: var(--cl-ring) !important;
+}
+
+.modern-message-container .chat-list-footer {
+    border-top: 0 !important;
+}
+
+.modern-message-container .footer-action-btn {
+    min-height: 50px;
+    border-radius: 999px !important;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 58%),
+        var(--chat-accent, #12c8ea) !important;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 10px 24px -10px color-mix(in srgb, var(--chat-accent, #12c8ea) 70%, transparent) !important;
+    color: #03222b !important;
+    font-size: 16px;
+    transition:
+        transform 0.32s var(--lg-spring, ease),
+        filter 0.15s ease !important;
+}
+
+.modern-message-container .footer-action-btn:hover {
+    transform: none;
+    filter: brightness(1.06);
+}
+
+.modern-message-container .footer-action-btn:active {
+    transform: scale(0.97) !important;
+}
+
+/* Loading rows reuse .chat-header, which is styled as the chat page header
+   (a dark bar). Inside a skeleton it must be a plain row. */
+.modern-chat-item.skeleton-item .chat-header {
+    position: static !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 0 !important;
+    margin: 0 0 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+
+.modern-chat-item.skeleton-item .chat-header::before,
+.modern-chat-item.skeleton-item .chat-header::after {
+    display: none !important;
+}

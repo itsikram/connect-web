@@ -1,16 +1,19 @@
 /*
- * Liquid Glass design layer.
+ * Liquid Glass design layer (iOS 26 style).
  *
- * Loaded last (see App.js). The tokens and utility
- * classes below are the source of truth; component stylesheets reference the
- * --lg-* variables directly where they own the surface. The grouped override
- * sections further down are only for surfaces whose owning CSS is a third
- * party (Bootstrap, react-toastify, react-confirm-alert) or is spread over
- * many files.
+ * Loaded last of the global stylesheets (see App.js). The tokens below are
+ * the source of truth for the whole site and match the app's
+ * src/theme/glass.ts; the shared spec is liquid-glass/DESIGN.md. Component
+ * stylesheets use the --lg-* variables for their own surfaces; the sections
+ * further down style the shared controls (buttons, fields, switches,
+ * segmented controls, sliders) and the surfaces whose CSS is a third party
+ * (Bootstrap, react-confirm-alert, react-toastify).
  *
- * Performance: real backdrop blur is reserved for chrome (header, nav,
- * sidebars, menus, modals, composer). Repeated list items use .glass-lite /
- * --lg-surface-lite, which is a tint and hairline with no blur.
+ * Two layers, as on iOS:
+ *   navigation layer (header, tab bar, menus, sheets, alerts, toasts) = glass:
+ *     translucent fill + backdrop blur + specular rim + soft shadow;
+ *   content layer (posts, cards, lists) = "glass lite": the same tint, rim
+ *     and shadow without a live blur, so long lists stay smooth.
  */
 
 /* ===================================================================
@@ -19,84 +22,175 @@
 
 :root,
 html[data-theme="dark"] {
-  --lg-surface: rgba(25, 34, 37, 0.55);
-  --lg-surface-strong: rgba(25, 34, 37, 0.75);
-  --lg-surface-lite: rgba(25, 34, 37, 0.72);
+  /* Materials */
+  --lg-surface: rgba(28, 38, 42, 0.46);
+  --lg-surface-strong: rgba(24, 33, 37, 0.72);
+  --lg-surface-lite: rgba(26, 36, 40, 0.68);
+  --lg-surface-clear: rgba(255, 255, 255, 0.1);
   /* Menus that open inside another blurred surface (the header): a nested
      backdrop-filter only sees its parent, not the page, so these stay
      near-opaque to keep text readable. */
-  --lg-surface-menu: rgba(25, 34, 37, 0.97);
+  --lg-surface-menu: rgba(26, 35, 39, 0.97);
   --lg-surface-hover: rgba(255, 255, 255, 0.06);
   --lg-fill: rgba(255, 255, 255, 0.08);
-  --lg-fill-strong: rgba(255, 255, 255, 0.14);
-  --lg-fill-hover: rgba(255, 255, 255, 0.2);
+  --lg-fill-strong: rgba(255, 255, 255, 0.13);
+  --lg-fill-hover: rgba(255, 255, 255, 0.19);
   --lg-accent-fill-blue: rgba(7, 144, 176, 0.2);
   --lg-accent-fill-blue-hover: rgba(7, 144, 176, 0.28);
-  --lg-border: rgba(255, 255, 255, 0.12);
-  --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --lg-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-  --lg-shadow-lite: 0 2px 12px rgba(0, 0, 0, 0.18);
-  --lg-blur: blur(24px) saturate(180%);
-  --lg-blur-soft: blur(16px) saturate(160%);
+  --lg-border: rgba(255, 255, 255, 0.11);
+  --lg-blur: blur(26px) saturate(190%);
+  --lg-blur-soft: blur(16px) saturate(170%);
+  --lg-blur-strong: blur(40px) saturate(190%);
 
-  --lg-text: #e5edf0;
+  /* Specular rim: bright top edge, faint bottom edge, soft inner glow. */
+  --lg-highlight:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.045),
+    inset 0 0 22px rgba(255, 255, 255, 0.025);
+  /* The light caught by the rim, strongest at two corners (::before ring). */
+  --lg-rim-gradient: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.12) 20%,
+    rgba(255, 255, 255, 0.05) 50%,
+    rgba(255, 255, 255, 0.1) 80%,
+    rgba(255, 255, 255, 0.3) 100%
+  );
+  --lg-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.22);
+  --lg-shadow-lite: 0 6px 18px -8px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.16);
+  --lg-shadow-float: 0 22px 50px -14px rgba(0, 0, 0, 0.7), 0 6px 16px rgba(0, 0, 0, 0.26);
+
+  --lg-text: #e8eff2;
   --lg-text-muted: #a8b9c0;
+  --lg-text-tertiary: rgba(235, 245, 248, 0.42);
   --lg-accent: var(--ui-accent, #12c8ea);
   --lg-accent-text: #12c8ea;
   --lg-accent-fill: rgba(18, 200, 234, 0.16);
   --lg-focus-ring: 0 0 0 3px rgba(18, 200, 234, 0.4);
+  --lg-danger: #ff453a;
+  --lg-success: #30d158;
+
+  /* Prominent (primary) glass: the brand tint with a white top sheen. */
+  --lg-prominent: #12c8ea;
+  --lg-prominent-hover: #3dd3ef;
+  --lg-prominent-text: #03222b;
+  --lg-prominent-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 58%);
+  --lg-prominent-shadow: 0 8px 20px -8px rgba(18, 200, 234, 0.65);
+
+  /* Controls */
+  --lg-field: rgba(255, 255, 255, 0.075);
+  --lg-field-hover: rgba(255, 255, 255, 0.1);
+  --lg-switch-off: rgba(120, 120, 128, 0.36);
+  --lg-switch-on: #12c8ea;
+  --lg-thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.18), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 1px rgba(0, 0, 0, 0.06);
+  /* The selected segment / tab "lens". */
+  --lg-lens: rgba(255, 255, 255, 0.13);
+  --lg-lens-edge:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 4px 14px -6px rgba(0, 0, 0, 0.5);
+  --lg-grabber: rgba(255, 255, 255, 0.3);
+  --lg-scrim: rgba(0, 0, 0, 0.45);
+  --lg-separator: rgba(255, 255, 255, 0.09);
 
   /* Solid colours used when blur is unavailable or transparency is reduced. */
-  --lg-solid: #192225;
-  --lg-solid-strong: #1e282c;
+  --lg-solid: #182124;
+  --lg-solid-strong: #1d272b;
 
   --lg-page-base: #0a0e0f;
   --lg-page-bg:
-    radial-gradient(1200px 700px at 8% -10%, rgba(18, 200, 234, 0.16), transparent 60%),
-    radial-gradient(900px 600px at 100% 10%, rgba(7, 95, 120, 0.22), transparent 60%),
-    radial-gradient(1000px 800px at 50% 110%, rgba(7, 144, 176, 0.12), transparent 60%),
+    radial-gradient(1200px 700px at 8% -10%, rgba(18, 200, 234, 0.17), transparent 60%),
+    radial-gradient(900px 600px at 100% 10%, rgba(7, 95, 120, 0.24), transparent 60%),
+    radial-gradient(1000px 800px at 50% 110%, rgba(7, 144, 176, 0.13), transparent 60%),
     linear-gradient(180deg, #0c1012 0%, #090c0d 100%);
 
+  /* Shape: capsules for controls, concentric corners for containers. */
   --lg-radius-pill: 999px;
-  --lg-radius-btn: 14px;
-  --lg-radius-card: 20px;
-  --lg-radius-sheet: 28px;
+  --lg-radius-btn: 999px;
+  --lg-radius-field: 16px;
+  --lg-radius-tile: 16px;
+  --lg-radius-menu: 22px;
+  --lg-radius-card: 26px;
+  --lg-radius-alert: 32px;
+  --lg-radius-sheet: 34px;
 
-  --lg-press-scale: 0.97;
+  /* Motion */
+  --lg-press-scale: 0.96;
   --lg-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lg-curve: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html[data-theme="light"] {
-  --lg-surface: rgba(255, 255, 255, 0.6);
-  --lg-surface-strong: rgba(255, 255, 255, 0.75);
-  --lg-surface-lite: rgba(255, 255, 255, 0.78);
+  --lg-surface: rgba(255, 255, 255, 0.52);
+  --lg-surface-strong: rgba(255, 255, 255, 0.76);
+  --lg-surface-lite: rgba(255, 255, 255, 0.72);
+  --lg-surface-clear: rgba(255, 255, 255, 0.22);
   --lg-surface-menu: rgba(255, 255, 255, 0.98);
   --lg-surface-hover: rgba(0, 0, 0, 0.04);
-  --lg-fill: rgba(0, 0, 0, 0.05);
-  --lg-fill-strong: rgba(0, 0, 0, 0.07);
-  --lg-fill-hover: rgba(0, 0, 0, 0.11);
+  --lg-fill: rgba(15, 23, 42, 0.05);
+  --lg-fill-strong: rgba(15, 23, 42, 0.075);
+  --lg-fill-hover: rgba(15, 23, 42, 0.11);
   --lg-accent-fill-blue: rgba(7, 144, 176, 0.12);
   --lg-accent-fill-blue-hover: rgba(7, 144, 176, 0.18);
-  --lg-border: rgba(0, 0, 0, 0.08);
-  --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  --lg-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-  --lg-shadow-lite: 0 2px 12px rgba(15, 23, 42, 0.06);
+  --lg-border: rgba(15, 23, 42, 0.08);
+  --lg-blur: blur(26px) saturate(200%) brightness(1.05);
+  --lg-blur-soft: blur(16px) saturate(180%) brightness(1.04);
+  --lg-blur-strong: blur(40px) saturate(200%) brightness(1.06);
 
-  --lg-text: #182125;
+  --lg-highlight:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 0 22px rgba(255, 255, 255, 0.4);
+  --lg-rim-gradient: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(120, 140, 170, 0.2) 24%,
+    rgba(120, 140, 170, 0.14) 55%,
+    rgba(120, 140, 170, 0.22) 82%,
+    rgba(255, 255, 255, 1) 100%
+  );
+  --lg-shadow: 0 12px 32px -12px rgba(16, 24, 40, 0.2), 0 2px 8px rgba(16, 24, 40, 0.06);
+  --lg-shadow-lite: 0 6px 18px -10px rgba(16, 24, 40, 0.16), 0 1px 3px rgba(16, 24, 40, 0.05);
+  --lg-shadow-float: 0 22px 50px -16px rgba(16, 24, 40, 0.32), 0 6px 16px rgba(16, 24, 40, 0.08);
+
+  --lg-text: #141c20;
   --lg-text-muted: #4b5563;
+  --lg-text-tertiary: rgba(20, 28, 32, 0.4);
   /* Darker cyan keeps AA contrast on white glass. */
   --lg-accent-text: #066b86;
   --lg-accent-fill: rgba(7, 144, 176, 0.13);
   --lg-focus-ring: 0 0 0 3px rgba(7, 144, 176, 0.4);
+  --lg-danger: #e5372c;
+  --lg-success: #248a3d;
+
+  --lg-prominent: #057a97;
+  --lg-prominent-hover: #0790b0;
+  --lg-prominent-text: #ffffff;
+  --lg-prominent-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 58%);
+  --lg-prominent-shadow: 0 8px 20px -8px rgba(5, 122, 151, 0.55);
+
+  --lg-field: rgba(15, 23, 42, 0.05);
+  --lg-field-hover: rgba(15, 23, 42, 0.07);
+  --lg-switch-off: rgba(120, 120, 128, 0.2);
+  --lg-switch-on: #0790b0;
+  --lg-thumb-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 1px rgba(0, 0, 0, 0.1);
+  --lg-lens: rgba(255, 255, 255, 0.9);
+  --lg-lens-edge:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.06),
+    0 4px 14px -6px rgba(16, 24, 40, 0.25);
+  --lg-grabber: rgba(15, 23, 42, 0.18);
+  --lg-scrim: rgba(15, 20, 30, 0.25);
+  --lg-separator: rgba(15, 23, 42, 0.08);
 
   --lg-solid: #ffffff;
   --lg-solid-strong: #ffffff;
 
   --lg-page-base: #eef2f7;
   --lg-page-bg:
-    radial-gradient(1200px 700px at 8% -10%, rgba(18, 200, 234, 0.18), transparent 60%),
-    radial-gradient(900px 600px at 100% 10%, rgba(6, 172, 206, 0.10), transparent 60%),
-    radial-gradient(1000px 800px at 50% 110%, rgba(6, 172, 206, 0.12), transparent 60%),
+    radial-gradient(1200px 700px at 8% -10%, rgba(18, 200, 234, 0.2), transparent 60%),
+    radial-gradient(900px 600px at 100% 10%, rgba(6, 172, 206, 0.12), transparent 60%),
+    radial-gradient(1000px 800px at 50% 110%, rgba(6, 172, 206, 0.13), transparent 60%),
     linear-gradient(180deg, #f5f8fa 0%, #e9eef5 100%);
 }
 
@@ -109,6 +203,7 @@ html[data-theme="light"] {
     --lg-surface-strong: var(--lg-solid-strong);
     --lg-surface-lite: var(--lg-solid);
     --lg-surface-menu: var(--lg-solid);
+    --lg-surface-clear: rgba(20, 28, 31, 0.86);
   }
 }
 
@@ -120,8 +215,10 @@ html[data-theme="light"] {
     --lg-surface-strong: var(--lg-solid-strong);
     --lg-surface-lite: var(--lg-solid);
     --lg-surface-menu: var(--lg-solid);
+    --lg-surface-clear: rgba(20, 28, 31, 0.9);
     --lg-blur: none;
     --lg-blur-soft: none;
+    --lg-blur-strong: none;
   }
 }
 
@@ -129,11 +226,12 @@ html[data-theme="light"] {
   :root {
     --lg-press-scale: 1;
     --lg-spring: ease;
+    --lg-curve: ease;
   }
 }
 
 /* ===================================================================
-   2. Page background — gives the glass something to refract
+   2. Page background and type
    =================================================================== */
 
 /* A fixed layer instead of background-attachment: fixed, which repaints on
@@ -147,6 +245,19 @@ body::before {
   pointer-events: none;
 }
 
+/* San Francisco on Apple devices, Inter (its closest match) elsewhere. */
+body {
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    "Inter",
+    "Segoe UI",
+    Roboto,
+    "Noto Sans Bengali",
+    sans-serif;
+}
+
 html[data-theme="light"] body {
   color: var(--lg-text);
 }
@@ -156,7 +267,8 @@ html[data-theme="light"] body {
    =================================================================== */
 
 .glass,
-.glass-strong {
+.glass-strong,
+.glass-clear {
   background: var(--lg-surface);
   -webkit-backdrop-filter: var(--lg-blur);
   backdrop-filter: var(--lg-blur);
@@ -171,12 +283,46 @@ html[data-theme="light"] body {
   border-radius: var(--lg-radius-sheet);
 }
 
+/* Over photos and video: more see-through, white content. */
+.glass-clear {
+  background: var(--lg-surface-clear);
+  -webkit-backdrop-filter: var(--lg-blur-soft);
+  backdrop-filter: var(--lg-blur-soft);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
 .glass-lite {
   background: var(--lg-surface-lite);
   border: 1px solid var(--lg-border);
   box-shadow: var(--lg-highlight), var(--lg-shadow-lite);
   border-radius: var(--lg-radius-card);
   color: var(--lg-text);
+}
+
+/* Light catching the rim: add to any positioned glass element. */
+.glass-rim {
+  position: relative;
+}
+
+.glass-rim::before,
+.modal-content::before,
+.react-confirm-alert-body::before,
+.dropdown-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--lg-rim-gradient);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
 }
 
 .glass-pill {
@@ -191,40 +337,115 @@ html[data-theme="light"] body {
   color: var(--lg-text);
 }
 
+/* Buttons: capsules. .glass-btn = regular glass; add .is-prominent,
+   .is-plain or .is-danger; .is-small / .is-large for size. */
 .glass-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 8px 16px;
-  border-radius: var(--lg-radius-btn);
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: var(--lg-radius-pill);
   background: var(--lg-fill);
   border: 1px solid var(--lg-border);
   box-shadow: var(--lg-highlight);
   color: var(--lg-text);
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
   cursor: pointer;
-  transition: transform 0.18s var(--lg-spring), background-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.32s var(--lg-spring),
+    background-color 0.15s ease,
+    box-shadow 0.2s ease,
+    filter 0.15s ease;
 }
 
 .glass-btn:hover {
   background: var(--lg-fill-strong);
+  color: var(--lg-text);
 }
 
-.glass-btn:active {
+.glass-btn.is-prominent {
+  border-color: transparent;
+  background: var(--lg-prominent-sheen), var(--lg-prominent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), var(--lg-prominent-shadow);
+  color: var(--lg-prominent-text);
+}
+
+.glass-btn.is-prominent:hover {
+  background: var(--lg-prominent-sheen), var(--lg-prominent-hover);
+  color: var(--lg-prominent-text);
+}
+
+.glass-btn.is-plain {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--lg-accent-text);
+}
+
+.glass-btn.is-danger {
+  color: var(--lg-danger);
+}
+
+.glass-btn.is-small {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+
+.glass-btn.is-large {
+  min-height: 52px;
+  padding: 0 26px;
+  font-size: 17px;
+}
+
+/* Round glass icon button (44 × 44). */
+.glass-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--lg-surface);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-highlight), var(--lg-shadow-lite);
+  color: var(--lg-text);
+  font-size: 17px;
+  cursor: pointer;
+  transition:
+    transform 0.32s var(--lg-spring),
+    background-color 0.15s ease;
+}
+
+.glass-btn:not(:disabled):active,
+.glass-icon-btn:not(:disabled):active {
   transform: scale(var(--lg-press-scale));
 }
 
 .glass-input {
   width: 100%;
-  min-height: 42px;
-  padding: 10px 14px;
-  border-radius: var(--lg-radius-btn);
-  background: var(--lg-fill);
-  border: 1px solid var(--lg-border);
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-field);
+  border: 1px solid transparent;
   box-shadow: var(--lg-highlight);
   color: var(--lg-text);
+  font-size: 16px;
+}
+
+textarea.glass-input {
+  border-radius: 20px;
 }
 
 .glass-input::placeholder {
@@ -237,143 +458,828 @@ html[data-theme="light"] body {
   box-shadow: var(--lg-focus-ring);
 }
 
+/* Segmented control: a capsule track whose selected segment is glass.
+   <div class="glass-seg"><button class="is-active">…</button>…</div> */
+.glass-seg {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  min-height: 36px;
+  padding: 3px;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-field);
+}
+
+.glass-seg > * {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--lg-radius-pill);
+  background: transparent;
+  color: var(--lg-text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.glass-seg > :is(.is-active, .active, [aria-selected="true"], [aria-pressed="true"]) {
+  background: var(--lg-lens);
+  box-shadow: var(--lg-lens-edge);
+  color: var(--lg-text);
+}
+
 /* ===================================================================
-   4. Third-party surfaces (Bootstrap, react-confirm-alert, toastify)
-   Their owning CSS is vendored, so the glass is applied here.
+   4. Shared controls (Bootstrap and plain HTML)
    =================================================================== */
 
-/* Bootstrap modals */
-.modal-content {
-  background: var(--lg-surface-strong);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  border: 1px solid var(--lg-border);
-  border-radius: var(--lg-radius-sheet);
-  box-shadow: var(--lg-highlight), var(--lg-shadow);
+/* ----- Buttons: capsules; primary = prominent glass ----- */
+
+.btn {
+  --bs-btn-border-radius: var(--lg-radius-pill);
+  --bs-btn-font-weight: 600;
+  border-radius: var(--lg-radius-pill);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition:
+    transform 0.32s var(--lg-spring),
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.2s ease,
+    color 0.15s ease;
+}
+
+.btn-primary,
+.btn-info,
+.btn-success {
+  --bs-btn-color: var(--lg-prominent-text);
+  --bs-btn-hover-color: var(--lg-prominent-text);
+  --bs-btn-active-color: var(--lg-prominent-text);
+  --bs-btn-disabled-color: var(--lg-prominent-text);
+  --bs-btn-bg: var(--lg-prominent);
+  --bs-btn-hover-bg: var(--lg-prominent-hover);
+  --bs-btn-active-bg: var(--lg-prominent);
+  --bs-btn-disabled-bg: var(--lg-prominent);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-border-color: transparent;
+  background-image: var(--lg-prominent-sheen);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), var(--lg-prominent-shadow);
+}
+
+.btn-success {
+  --bs-btn-bg: var(--lg-success);
+  --bs-btn-hover-bg: var(--lg-success);
+  --bs-btn-active-bg: var(--lg-success);
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 20px -10px rgba(48, 209, 88, 0.6);
+}
+
+.btn-danger {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-bg: var(--lg-danger);
+  --bs-btn-hover-bg: var(--lg-danger);
+  --bs-btn-active-bg: var(--lg-danger);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: transparent;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 58%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 20px -10px rgba(255, 69, 58, 0.6);
+}
+
+.btn-secondary,
+.btn-light,
+.btn-dark,
+.btn-outline-primary,
+.btn-outline-secondary,
+.btn-outline-light,
+.btn-outline-dark,
+.btn-outline-info {
+  --bs-btn-color: var(--lg-text);
+  --bs-btn-hover-color: var(--lg-text);
+  --bs-btn-active-color: var(--lg-text);
+  --bs-btn-bg: var(--lg-fill);
+  --bs-btn-hover-bg: var(--lg-fill-strong);
+  --bs-btn-active-bg: var(--lg-fill-hover);
+  --bs-btn-border-color: var(--lg-border);
+  --bs-btn-hover-border-color: var(--lg-border);
+  --bs-btn-active-border-color: var(--lg-border);
+  --bs-btn-disabled-color: var(--lg-text-muted);
+  --bs-btn-disabled-bg: var(--lg-fill);
+  --bs-btn-disabled-border-color: var(--lg-border);
+  box-shadow: var(--lg-highlight);
+}
+
+.btn-outline-primary,
+.btn-outline-info {
+  --bs-btn-color: var(--lg-accent-text);
+  --bs-btn-hover-color: var(--lg-accent-text);
+  --bs-btn-active-color: var(--lg-accent-text);
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--lg-danger);
+  --bs-btn-hover-color: var(--lg-danger);
+  --bs-btn-active-color: var(--lg-danger);
+  --bs-btn-bg: var(--lg-fill);
+  --bs-btn-hover-bg: var(--lg-fill-strong);
+  --bs-btn-active-bg: var(--lg-fill-hover);
+  --bs-btn-border-color: var(--lg-border);
+  --bs-btn-hover-border-color: var(--lg-border);
+  box-shadow: var(--lg-highlight);
+}
+
+.btn-link {
+  --bs-btn-color: var(--lg-accent-text);
+  --bs-btn-hover-color: var(--lg-accent-text);
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.btn-sm {
+  --bs-btn-border-radius: var(--lg-radius-pill);
+}
+
+.btn-lg {
+  --bs-btn-border-radius: var(--lg-radius-pill);
+}
+
+.btn-close {
+  border-radius: 50%;
+  opacity: 0.7;
+}
+
+/* ----- Text fields ----- */
+
+.form-control,
+.form-select {
+  min-height: 44px;
+  background-color: var(--lg-field);
+  border: 1px solid transparent;
+  border-radius: var(--lg-radius-field);
+  box-shadow: var(--lg-highlight);
+  color: var(--lg-text);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+input.form-control:not([type="file"]):not([type="color"]) {
+  border-radius: var(--lg-radius-pill);
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+textarea.form-control {
+  border-radius: 20px;
+}
+
+.form-select {
+  border-radius: var(--lg-radius-pill);
+  padding-left: 18px;
+}
+
+.form-control:hover,
+.form-select:hover {
+  background-color: var(--lg-field-hover);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--lg-field-hover);
+  border-color: var(--lg-accent);
+  box-shadow: var(--lg-focus-ring);
   color: var(--lg-text);
 }
 
-.modal-header,
-.modal-footer {
-  border-color: var(--lg-border);
+.form-control::placeholder {
+  color: var(--lg-text-muted);
+  opacity: 0.85;
 }
 
-.modal-backdrop.show {
-  opacity: 0.5;
+.form-control:disabled,
+.form-select:disabled {
+  background-color: var(--lg-fill);
+  opacity: 0.6;
 }
 
-.modal.fade .modal-dialog {
-  transition: transform 0.32s var(--lg-spring);
+.input-group > .form-control,
+.input-group > .form-select {
+  border-radius: var(--lg-radius-field);
 }
 
-html:not([data-theme="light"]) .modal-content .btn-close {
-  filter: invert(1) grayscale(100%) brightness(200%);
+.input-group-text {
+  border: 1px solid transparent;
+  border-radius: var(--lg-radius-field);
+  background: var(--lg-fill-strong);
+  color: var(--lg-text-muted);
 }
 
-/* react-confirm-alert dialogs */
-.react-confirm-alert-body {
-  background: var(--lg-surface-strong);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  border: 1px solid var(--lg-border);
-  border-radius: var(--lg-radius-sheet);
-  box-shadow: var(--lg-highlight), var(--lg-shadow);
-  color: var(--lg-text);
+.form-label,
+.col-form-label {
+  color: var(--lg-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
-.react-confirm-alert-body h1 {
-  color: var(--lg-text);
+/* ----- Switch (iOS 26): capsule track, white thumb that widens while held ----- */
+
+.form-switch {
+  padding-left: 3.6em;
 }
 
-.react-confirm-alert-button-group > button {
-  border-radius: var(--lg-radius-btn);
+.form-switch .form-check-input,
+.glass-switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  margin-top: 0;
+  border: 0;
+  border-radius: var(--lg-radius-pill);
+  background-color: var(--lg-switch-off);
+  background-image: none !important;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  -webkit-appearance: none;
+  appearance: none;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background-color 0.25s ease;
 }
 
-/* Dropdowns, popovers, tooltips */
-.dropdown-menu {
-  background: var(--lg-surface-strong);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  border: 1px solid var(--lg-border);
-  border-radius: var(--lg-radius-btn);
-  box-shadow: var(--lg-highlight), var(--lg-shadow);
-  --bs-dropdown-color: var(--lg-text);
-  --bs-dropdown-link-color: var(--lg-text);
-  --bs-dropdown-link-hover-color: var(--lg-text);
-  --bs-dropdown-link-hover-bg: var(--lg-fill-strong);
-  --bs-dropdown-divider-bg: var(--lg-border);
+.form-switch .form-check-input {
+  margin-left: -3.6em;
 }
 
-.dropdown-item {
-  border-radius: 10px;
+.form-switch .form-check-input::after,
+.glass-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--lg-radius-pill);
+  background: #fff;
+  box-shadow: var(--lg-thumb-shadow);
+  transition:
+    left 0.38s var(--lg-spring),
+    width 0.3s var(--lg-spring),
+    background-color 0.2s ease;
 }
 
-.popover {
-  --bs-popover-bg: var(--lg-surface-strong);
-  --bs-popover-border-color: var(--lg-border);
-  --bs-popover-border-radius: var(--lg-radius-btn);
-  --bs-popover-body-color: var(--lg-text);
-  --bs-popover-header-bg: transparent;
-  --bs-popover-header-color: var(--lg-text);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  box-shadow: var(--lg-highlight), var(--lg-shadow);
+.form-switch .form-check-input:active::after,
+.glass-switch:active::after {
+  width: 36px;
+  background: rgba(255, 255, 255, 0.92);
 }
 
-.tooltip {
-  --bs-tooltip-bg: rgba(17, 23, 26, 0.9);
-  --bs-tooltip-border-radius: var(--lg-radius-pill);
+.form-switch .form-check-input:checked,
+.glass-switch:checked {
+  background-color: var(--lg-switch-on);
 }
 
-.tooltip-inner {
-  padding: 5px 12px;
-  -webkit-backdrop-filter: var(--lg-blur-soft);
-  backdrop-filter: var(--lg-blur-soft);
+.form-switch .form-check-input:checked::after,
+.glass-switch:checked::after {
+  left: 22px;
 }
 
-/* Tabs and segmented controls */
-.nav-pills {
+.form-switch .form-check-input:checked:active::after,
+.glass-switch:checked:active::after {
+  left: 14px;
+}
+
+.form-switch .form-check-input:focus,
+.glass-switch:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.form-switch .form-check-input:focus-visible,
+.glass-switch:focus-visible {
+  box-shadow: var(--lg-focus-ring);
+}
+
+.form-switch .form-check-input:disabled,
+.glass-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ----- Checkbox and radio: round, accent when checked ----- */
+
+.form-check-input:not([role="switch"]):not(.form-switch .form-check-input) {
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--lg-text-tertiary);
+  background-color: transparent;
+  box-shadow: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.form-check-input[type="checkbox"]:not([role="switch"]):not(.form-switch .form-check-input) {
+  border-radius: 7px;
+}
+
+.form-check-input:not([role="switch"]):not(.form-switch .form-check-input):checked {
+  border-color: var(--lg-switch-on);
+  background-color: var(--lg-switch-on);
+}
+
+.form-check-input:not([role="switch"]):not(.form-switch .form-check-input):focus {
+  border-color: var(--lg-accent);
+  box-shadow: var(--lg-focus-ring);
+}
+
+/* ----- Slider: thin capsule track, white capsule thumb ----- */
+
+.form-range,
+.glass-range {
+  height: 28px;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.form-range::-webkit-slider-runnable-track,
+.glass-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-switch-off);
+}
+
+.form-range::-moz-range-track,
+.glass-range::-moz-range-track {
+  height: 6px;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-switch-off);
+}
+
+.form-range::-moz-range-progress,
+.glass-range::-moz-range-progress {
+  height: 6px;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-switch-on);
+}
+
+.form-range::-webkit-slider-thumb,
+.glass-range::-webkit-slider-thumb {
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border: 0;
+  border-radius: var(--lg-radius-pill);
+  background: #fff;
+  box-shadow: var(--lg-thumb-shadow);
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform 0.25s var(--lg-spring);
+}
+
+.form-range::-moz-range-thumb,
+.glass-range::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--lg-radius-pill);
+  background: #fff;
+  box-shadow: var(--lg-thumb-shadow);
+}
+
+.form-range:active::-webkit-slider-thumb,
+.glass-range:active::-webkit-slider-thumb {
+  transform: scaleX(1.25);
+}
+
+.form-range:focus::-webkit-slider-thumb,
+.glass-range:focus::-webkit-slider-thumb {
+  box-shadow: var(--lg-thumb-shadow), var(--lg-focus-ring);
+}
+
+/* ----- Segmented controls: tabs and pills ----- */
+
+.nav-pills:not(.flex-column) {
   --bs-nav-pills-border-radius: var(--lg-radius-pill);
+  --bs-nav-pills-link-active-bg: var(--lg-lens);
+  --bs-nav-pills-link-active-color: var(--lg-text);
+  --bs-nav-link-color: var(--lg-text-muted);
+  --bs-nav-link-hover-color: var(--lg-text);
+  --bs-nav-link-font-weight: 600;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-field);
+}
+
+.nav-pills:not(.flex-column) .nav-link.active {
+  box-shadow: var(--lg-lens-edge);
+}
+
+.nav-pills.flex-column {
+  --bs-nav-pills-border-radius: 14px;
   --bs-nav-pills-link-active-bg: var(--lg-accent-fill);
   --bs-nav-pills-link-active-color: var(--lg-accent-text);
 }
 
 .nav-tabs {
   --bs-nav-tabs-border-color: var(--lg-border);
-  --bs-nav-tabs-link-active-bg: var(--lg-fill-strong);
+  --bs-nav-tabs-link-active-bg: var(--lg-lens);
   --bs-nav-tabs-link-active-color: var(--lg-text);
-  --bs-nav-tabs-link-active-border-color: var(--lg-border);
-  --bs-nav-tabs-border-radius: var(--lg-radius-btn);
+  --bs-nav-tabs-link-active-border-color: transparent;
+  --bs-nav-tabs-border-radius: var(--lg-radius-pill);
+  --bs-nav-link-color: var(--lg-text-muted);
+  --bs-nav-link-hover-color: var(--lg-text);
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-field);
+}
+
+.nav-tabs .nav-link {
+  margin-bottom: 0;
+  border: 0;
+  font-weight: 600;
+}
+
+.nav-tabs .nav-link.active {
+  box-shadow: var(--lg-lens-edge);
 }
 
 .btn-group > .btn-check:checked + .btn,
 .btn-group > .btn.active {
-  background: var(--lg-accent-fill);
-  color: var(--lg-accent-text);
-}
-
-/* Plain react-toastify toasts (the app's own toasts use .custom-toast) */
-.Toastify__toast-container:not(.custom-toast-container) .Toastify__toast {
-  background: var(--lg-surface-strong);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  border: 1px solid var(--lg-border);
-  border-radius: var(--lg-radius-card);
-  box-shadow: var(--lg-highlight), var(--lg-shadow);
+  background: var(--lg-lens);
+  box-shadow: var(--lg-lens-edge);
   color: var(--lg-text);
 }
 
+/* ----- Cards and list groups: content glass ----- */
+
+.card {
+  --bs-card-bg: var(--lg-surface-lite);
+  --bs-card-border-color: var(--lg-border);
+  --bs-card-border-radius: var(--lg-radius-card);
+  --bs-card-inner-border-radius: calc(var(--lg-radius-card) - 1px);
+  --bs-card-color: var(--lg-text);
+  --bs-card-cap-bg: transparent;
+  box-shadow: var(--lg-highlight), var(--lg-shadow-lite);
+}
+
+.list-group {
+  --bs-list-group-bg: var(--lg-surface-lite);
+  --bs-list-group-color: var(--lg-text);
+  --bs-list-group-border-color: var(--lg-separator);
+  --bs-list-group-border-radius: var(--lg-radius-card);
+  --bs-list-group-action-hover-bg: var(--lg-fill);
+  --bs-list-group-action-active-bg: var(--lg-fill-strong);
+  --bs-list-group-active-bg: var(--lg-accent-fill);
+  --bs-list-group-active-color: var(--lg-accent-text);
+  --bs-list-group-active-border-color: var(--lg-separator);
+}
+
+.list-group-item {
+  min-height: 48px;
+}
+
+.badge {
+  border-radius: var(--lg-radius-pill);
+  font-weight: 700;
+}
+
+.progress {
+  --bs-progress-bg: var(--lg-switch-off);
+  --bs-progress-bar-bg: var(--lg-switch-on);
+  --bs-progress-border-radius: var(--lg-radius-pill);
+}
+
 /* ===================================================================
-   5. Motion: subtle press feedback on buttons
+   5. Navigation-layer surfaces (Bootstrap, react-confirm-alert, toastify)
+   Their owning CSS is vendored, so the glass is applied here.
    =================================================================== */
 
-.btn:not(:disabled):active,
-.glass-btn:not(:disabled):active {
+/* ----- Modals: floating glass sheets ----- */
+
+.modal-content {
+  position: relative;
+  background: var(--lg-surface-strong);
+  -webkit-backdrop-filter: var(--lg-blur-strong);
+  backdrop-filter: var(--lg-blur-strong);
+  border: 0;
+  border-radius: var(--lg-radius-sheet);
+  box-shadow: var(--lg-highlight), var(--lg-shadow-float);
+  color: var(--lg-text);
+}
+
+.modal-header {
+  padding: 18px 22px 10px;
+  border-bottom: 0;
+}
+
+.modal-title {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.modal-body {
+  padding: 10px 22px 16px;
+}
+
+.modal-footer {
+  gap: 10px;
+  padding: 8px 22px 22px;
+  border-top: 0;
+}
+
+.modal-footer > * {
+  margin: 0;
+}
+
+.modal-header .btn-close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background-color: var(--lg-fill-strong);
+  background-size: 11px;
+  opacity: 0.85;
+}
+
+.modal-backdrop {
+  --bs-backdrop-bg: #000;
+}
+
+.modal-backdrop.show {
+  opacity: 0.42;
+}
+
+html[data-theme="light"] .modal-backdrop.show {
+  opacity: 0.22;
+}
+
+.modal.fade .modal-dialog {
+  transform: translateY(24px) scale(0.96);
+  transition:
+    transform 0.45s var(--lg-curve),
+    opacity 0.25s ease;
+}
+
+.modal.show .modal-dialog {
+  transform: none;
+}
+
+html:not([data-theme="light"]) .modal-content .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+@media (max-width: 575.98px) {
+  .modal-dialog:not(.modal-fullscreen) {
+    margin: max(8px, env(safe-area-inset-top, 0px)) 8px 8px;
+  }
+}
+
+/* ----- Alerts (react-confirm-alert): iOS 26 alert ----- */
+
+.react-confirm-alert-overlay {
+  background: var(--lg-scrim) !important;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.react-confirm-alert-body {
+  position: relative;
+  width: min(340px, calc(100vw - 40px));
+  padding: 22px;
+  background: var(--lg-surface-strong);
+  -webkit-backdrop-filter: var(--lg-blur-strong);
+  backdrop-filter: var(--lg-blur-strong);
+  border: 0;
+  border-radius: var(--lg-radius-alert);
+  box-shadow: var(--lg-highlight), var(--lg-shadow-float);
+  color: var(--lg-text-muted);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+  animation: lg-alert-in 0.42s var(--lg-spring);
+}
+
+.react-confirm-alert-body h1 {
+  margin: 0 0 6px;
+  color: var(--lg-text);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+/* iOS puts the action on the right: the first button (the action in this
+   site's dialogs) is drawn last and prominent. */
+.react-confirm-alert-button-group {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.react-confirm-alert-button-group > button {
+  flex: 1 1 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--lg-radius-pill);
+  background: var(--lg-fill-strong);
+  box-shadow: var(--lg-highlight);
+  color: var(--lg-text);
+  font-size: 16px;
+  font-weight: 600;
+  transition:
+    transform 0.32s var(--lg-spring),
+    background-color 0.15s ease;
+}
+
+.react-confirm-alert-button-group > button:first-child {
+  background: var(--lg-prominent-sheen), var(--lg-prominent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), var(--lg-prominent-shadow);
+  color: var(--lg-prominent-text);
+}
+
+.react-confirm-alert-button-group > button:active {
+  transform: scale(var(--lg-press-scale));
+}
+
+@keyframes lg-alert-in {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+/* ----- Menus, popovers, tooltips ----- */
+
+.dropdown-menu {
+  --bs-dropdown-color: var(--lg-text);
+  --bs-dropdown-bg: var(--lg-surface-strong);
+  --bs-dropdown-border-color: transparent;
+  --bs-dropdown-border-radius: var(--lg-radius-menu);
+  --bs-dropdown-link-color: var(--lg-text);
+  --bs-dropdown-link-hover-color: var(--lg-text);
+  --bs-dropdown-link-hover-bg: var(--lg-fill-strong);
+  --bs-dropdown-link-active-color: var(--lg-text);
+  --bs-dropdown-link-active-bg: var(--lg-fill-hover);
+  --bs-dropdown-divider-bg: var(--lg-separator);
+  --bs-dropdown-item-padding-y: 10px;
+  --bs-dropdown-item-padding-x: 14px;
+  --bs-dropdown-padding-y: 6px;
+  --bs-dropdown-padding-x: 6px;
+  min-width: 220px;
+  padding: 6px;
+  -webkit-backdrop-filter: var(--lg-blur-strong);
+  backdrop-filter: var(--lg-blur-strong);
+  border: 0;
+  border-radius: var(--lg-radius-menu);
+  box-shadow: var(--lg-highlight), var(--lg-shadow-float);
+  transform-origin: top;
+}
+
+.dropdown-menu.show {
+  animation: lg-menu-in 0.32s var(--lg-spring);
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-radius: 14px;
+  font-weight: 500;
+}
+
+.dropdown-divider {
+  margin: 4px 10px;
+}
+
+@keyframes lg-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+.popover {
+  --bs-popover-bg: var(--lg-surface-strong);
+  --bs-popover-border-color: transparent;
+  --bs-popover-border-radius: var(--lg-radius-menu);
+  --bs-popover-inner-border-radius: var(--lg-radius-menu);
+  --bs-popover-body-color: var(--lg-text);
+  --bs-popover-header-bg: transparent;
+  --bs-popover-header-color: var(--lg-text);
+  -webkit-backdrop-filter: var(--lg-blur-strong);
+  backdrop-filter: var(--lg-blur-strong);
+  box-shadow: var(--lg-highlight), var(--lg-shadow-float);
+}
+
+.tooltip {
+  --bs-tooltip-bg: rgba(20, 27, 30, 0.88);
+  --bs-tooltip-border-radius: var(--lg-radius-pill);
+  --bs-tooltip-font-size: 12.5px;
+}
+
+.tooltip-inner {
+  padding: 6px 12px;
+  font-weight: 500;
+  -webkit-backdrop-filter: var(--lg-blur-soft);
+  backdrop-filter: var(--lg-blur-soft);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+}
+
+/* ----- Plain react-toastify toasts (the app's own use .custom-toast) ----- */
+
+.Toastify__toast-container:not(.custom-toast-container) .Toastify__toast {
+  min-height: 52px;
+  padding: 10px 16px;
+  background: var(--lg-surface-strong);
+  -webkit-backdrop-filter: var(--lg-blur-strong);
+  backdrop-filter: var(--lg-blur-strong);
+  border: 1px solid var(--lg-border);
+  border-radius: 26px;
+  box-shadow: var(--lg-highlight), var(--lg-shadow-float);
+  color: var(--lg-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ===================================================================
+   6. Content-layer surfaces: rim light on the big cards and panels
+   (their own stylesheets set the tint, radius and border).
+   =================================================================== */
+
+:is(.nf-post, .nf-create-post, .feed-boost-card, .modern-card) {
+  box-shadow: var(--lg-highlight), var(--lg-shadow-lite);
+}
+
+:is(#left-sidebar, #right-sidebar) {
+  box-shadow: var(--lg-highlight), var(--lg-shadow);
+}
+
+/* Story slider: concentric corners and a rim; the arrows are glass circles. */
+.newsfeed-container .nf-story {
+  border-radius: 20px !important;
+  box-shadow: var(--lg-highlight), var(--lg-shadow-lite);
+}
+
+.newsfeed-container :is(.nf-story-arrow-left, .nf-story-arrow-right) {
+  width: 40px !important;
+  height: 40px !important;
+  border: 1px solid var(--lg-border);
+  background: var(--lg-surface) !important;
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-highlight), var(--lg-shadow-lite) !important;
+  color: var(--lg-text) !important;
+  transition:
+    transform 0.32s var(--lg-spring),
+    background-color 0.15s ease !important;
+}
+
+.newsfeed-container :is(.nf-story-arrow-left, .nf-story-arrow-right) i {
+  margin-left: 0 !important;
+  color: inherit !important;
+  font-size: 16px !important;
+}
+
+.newsfeed-container :is(.nf-story-arrow-left, .nf-story-arrow-right):active {
+  transform: scale(0.88);
+}
+
+/* ===================================================================
+   7. Motion: press feedback that springs back
+   =================================================================== */
+
+.btn:not(:disabled):active {
   transform: scale(var(--lg-press-scale));
 }
 
 /* ===================================================================
-   6. Focus rings stay visible on glass
+   8. Focus rings stay visible on glass
    =================================================================== */
 
 .glass :is(a, button, [role="button"], [tabindex]):focus-visible,
@@ -385,7 +1291,7 @@ html:not([data-theme="light"]) .modal-content .btn-close {
 }
 
 /* ===================================================================
-   7. Light mode: headings on glass surfaces
+   9. Light mode: headings on glass surfaces
    Global h1–h6 are light grey for the dark pages that still paint their
    own dark background; on the glass surfaces that follow the theme they
    use the themed text colour instead.
