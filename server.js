@@ -657,6 +657,20 @@ const APP_ROUTES = new Set(
 );
 const USERNAME_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const DEFAULT_PROFILE_PIC = "/assets/images/default-profile-pic.png"; // config.json defaultProfile;
+// Same markup as DefaultCover and the default avatar in src/utils/defaultImages.js.
+const DEFAULT_AVATAR_SRCSET = [96, 192, 512]
+  .map((size) => `/assets/images/default-profile-pic-${size}.webp ${size}w`)
+  .join(", ");
+const DEFAULT_COVER_HTML =
+  `<picture class="default-cover-picture">` +
+  `<source media="(max-width: 768px)" type="image/webp" srcset="${[480, 768, 1080]
+    .map((w) => `/assets/images/default-cover-m-${w}.webp ${w}w`)
+    .join(", ")}" sizes="100vw">` +
+  `<source type="image/webp" srcset="${[768, 1152, 1536]
+    .map((w) => `/assets/images/default-cover-${w}.webp ${w}w`)
+    .join(", ")}" sizes="(max-width: 760px) 100vw, 720px">` +
+  `<img src="/assets/images/default-cover.jpg" alt="" width="1536" height="512" decoding="async">` +
+  `</picture>`;
 const PROFILE_TTL_MS = 5 * 60 * 1000;
 const PROFILE_CACHE_MAX = 5000;
 const profileCache = new Map(); // username -> { at, data } (data null = not public)
@@ -775,8 +789,10 @@ const renderProfileHtml = (p) => {
     `<main><article class="public-profile-card">` +
     `<div class="public-profile-cover"${
       cover ? ` style="background-image:url(&quot;${esc(cover)}&quot;)"` : ""
-    }></div>` +
-    `<img class="public-profile-avatar" src="${esc(avatar)}" alt="${esc(p.name)} profile picture" width="128" height="128">` +
+    }>${cover ? "" : DEFAULT_COVER_HTML}</div>` +
+    `<img class="public-profile-avatar" src="${esc(avatar)}"${
+      p.profilePic ? "" : ` srcset="${DEFAULT_AVATAR_SRCSET}" sizes="128px"`
+    } alt="${esc(p.name)} profile picture" width="128" height="128">` +
     `<h1>${esc(p.name)}${p.isVerified ? '<span class="public-profile-badge" title="Verified"> ✓</span>' : ""}</h1>` +
     `<p class="public-profile-username">@${esc(p.username)}</p>` +
     (p.bio ? `<p class="public-profile-bio">${esc(p.bio)}</p>` : "") +
