@@ -13,6 +13,7 @@ let SignUP = () => {
     const { signup, googleLogin, isAuthenticated, authError, clearError } = useAuth();
     let pass = useRef(null)
     let cnfmPass = useRef(null)
+    const googleButtonRef = useRef(null)
     const [selectedDate, setSelectedDate] = useState(null);
     let navigate = useNavigate();
     const location = useLocation();
@@ -177,41 +178,56 @@ let SignUP = () => {
         };
     }, [handleGoogleSignIn]);
 
-    // Load Google Identity Services script
+    // Load Google Identity Services and draw the one Google button
     useEffect(() => {
+        const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID;
+        const initializeAndRender = () => {
+            if (!window.google || !googleButtonRef.current) return;
+            if (!googleClientId) {
+                console.error('REACT_APP_GOOGLE_CLIENT_ID is not set. Skipping Google Identity initialization.');
+                return;
+            }
+            try {
+                window.google.accounts.id.initialize({
+                    client_id: googleClientId,
+                    callback: (response) => window.handleGoogleSignIn && window.handleGoogleSignIn(response),
+                    auto_select: false,
+                    cancel_on_tap_outside: true
+                });
+                // Google's button is 400px wide at most
+                const width = Math.max(200, Math.min(400, Math.floor(googleButtonRef.current.offsetWidth || 400)));
+                googleButtonRef.current.innerHTML = '';
+                window.google.accounts.id.renderButton(googleButtonRef.current, {
+                    type: 'standard',
+                    size: 'large',
+                    theme: 'outline',
+                    text: 'continue_with',
+                    shape: 'rectangular',
+                    logo_alignment: 'center',
+                    locale: 'en',
+                    width
+                });
+            } catch (error) {
+                console.error('Error initializing Google Identity Services:', error);
+            }
+        };
+
+        if (window.google && window.google.accounts) {
+            initializeAndRender();
+            return undefined;
+        }
+
         const script = document.createElement('script');
         script.src = 'https://accounts.google.com/gsi/client';
         script.async = true;
         script.defer = true;
-        document.body.appendChild(script);
-
-        script.onload = () => {
-            if (window.google) {
-                try {
-                    const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID;
-                    if (!googleClientId) {
-                        console.error('REACT_APP_GOOGLE_CLIENT_ID is not set. Skipping Google Identity initialization.');
-                        return;
-                    }
-                    window.google.accounts.id.initialize({
-                        client_id: googleClientId,
-                        callback: 'handleGoogleSignIn',
-                        auto_select: false,
-                        cancel_on_tap_outside: true
-                    });
-                    console.log('Google Identity Services initialized successfully');
-                } catch (error) {
-                    console.error('Error initializing Google Identity Services:', error);
-                }
-            }
-        };
-
+        script.onload = initializeAndRender;
         script.onerror = () => {
             console.error('Failed to load Google Identity Services script');
         };
+        document.body.appendChild(script);
 
         return () => {
-            // Cleanup
             if (document.body.contains(script)) {
                 document.body.removeChild(script);
             }
@@ -350,58 +366,21 @@ let SignUP = () => {
                             <div className="divider-line"></div>
                         </div>
 
-                        {/* Google Sign In Button */}
-                        <div id="g_id_onload"
-                             data-client_id={process.env.REACT_APP_GOOGLE_CLIENT_ID || ''}
-                             data-callback="handleGoogleSignIn"
-                             data-auto_prompt="false">
-                        </div>
-                        <div 
-                            className={`g_id_signin ${isGoogleSigningUp ? 'disabled' : ''}`}
-                            data-type="standard"
-                            data-size="large"
-                            data-theme="outline"
-                            data-text={isGoogleSigningUp ? "Signing up..." : "sign_in_with"}
-                            data-shape="rectangular"
-                            data-logo_alignment="left"
-                            style={{ opacity: isGoogleSigningUp ? 0.6 : 1, cursor: isGoogleSigningUp ? 'not-allowed' : 'pointer' }}
-                        >
-                        </div>
-                        
-                        {/* Alternative Google Button */}
-                        <button 
-                            type="button"
-                            className={`google-signin-btn field ${isGoogleSigningUp ? 'disabled' : ''}`}
-                            onClick={() => {
-                                if (isGoogleSigningUp) return;
-                                console.log('Manual Google sign-in clicked');
-                                if (window.google) {
-                                    window.google.accounts.id.prompt();
-                                } else {
-                                    console.error('Google Identity Services not loaded');
-                                }
-                            }}
-                            disabled={isGoogleSigningUp}
+                        {/* Google button (drawn by Google Identity Services) */}
+                        <div
+                            ref={googleButtonRef}
+                            className="google-signup-slot"
+                            aria-busy={isGoogleSigningUp}
                             style={{
                                 width: '100%',
-                                height: '50px',
-                                border: '1px solid #06ACCE',
-                                borderRadius: '10px',
-                                backgroundColor: '#fff',
-                                color: '#333',
-                                fontSize: '16px',
-                                fontWeight: '500',
                                 display: 'flex',
-                                alignItems: 'center',
                                 justifyContent: 'center',
-                                cursor: isGoogleSigningUp ? 'not-allowed' : 'pointer',
                                 marginTop: '10px',
-                                opacity: isGoogleSigningUp ? 0.6 : 1
+                                minHeight: '44px',
+                                opacity: isGoogleSigningUp ? 0.6 : 1,
+                                pointerEvents: isGoogleSigningUp ? 'none' : 'auto'
                             }}
-                        >
-                            <i className={isGoogleSigningUp ? "fas fa-spinner fa-spin" : "fab fa-google"} style={{ marginRight: '10px', color: '#4285F4' }}></i>
-                            {isGoogleSigningUp ? "Signing up..." : "Continue with Google"}
-                        </button>
+                        />
 
                     </div>
 
