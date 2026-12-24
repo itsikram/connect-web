@@ -1081,7 +1081,7 @@ html[data-theme="light"] .sh-row.is-danger > i {
   /* Reading down: slide away. Never while a menu or the search is open, or
      while the keyboard focus is inside. */
   .site-header[data-hidden]:not(:has([data-open="true"])):not(:has(:focus-visible)) .sh-bar {
-    transform: translateY(calc(-100% - var(--sh-gap) - 12px));
+    transform: translateY(calc(-100% - var(--sh-gap) - 12px - env(safe-area-inset-top, 0px)));
   }
 
   .site-header[data-hidden]:not(:has([data-open="true"])):not(:has(:focus-visible))::before {

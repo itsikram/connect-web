@@ -4,13 +4,11 @@ import HeaderLeft from "./HeaderLeft";
 import HeaderNav from "./HeaderNav";
 import HeaderRight from "./HeaderRight";
 import useIsMobile from "../../utils/useIsMobile";
+import { createScrollHide, readScroll } from "../../utils/scrollHide";
 import "./Header.css";
 
 // Scrolled past this, the bar shrinks and its glass gets denser.
 const COMPACT_AFTER = 24;
-// Phones hide the bar while reading down and bring it back on the way up.
-const HIDE_AFTER = 120;
-const DIRECTION_STEP = 6;
 
 /**
  * The site header: one floating glass bar.
@@ -55,28 +53,20 @@ const Header = ({
     const header = headerRef.current;
     if (!header) return undefined;
     let frame = 0;
-    let lastY = Math.max(0, window.scrollY);
+    // Phones hide the bar while reading down and bring it back on the way up.
+    const scrollHide = createScrollHide();
 
     const apply = () => {
       frame = 0;
-      const y = Math.max(0, window.scrollY);
+      const [y, max] = readScroll(document.documentElement);
       header.toggleAttribute("data-compact", y > COMPACT_AFTER);
-      if (y <= HIDE_AFTER) {
-        header.removeAttribute("data-hidden");
-        lastY = y;
-        return;
-      }
-      // Ignore jitter: react only to a deliberate move in one direction.
-      if (Math.abs(y - lastY) < DIRECTION_STEP) return;
-      header.toggleAttribute("data-hidden", y > lastY);
-      lastY = y;
+      header.toggleAttribute("data-hidden", scrollHide.update(y, max));
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(apply);
     };
 
     // A new page always starts with the bar in view.
-    header.removeAttribute("data-hidden");
     apply();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {

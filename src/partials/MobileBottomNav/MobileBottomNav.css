@@ -1,7 +1,9 @@
 /*
  * Phone tab bar: a floating Liquid Glass capsule (iOS 26). The selected tab
  * sits on a glass "lens" that slides between tabs with a spring; content
- * scrolls underneath and fades out behind the bar.
+ * scrolls underneath and fades out behind the bar. Reading down slides the
+ * bar off the screen (body.mobile-bottom-nav-hidden, set in
+ * MobileBottomNav.js); scrolling up brings it back.
  */
 
 .mobile-bottom-nav {
@@ -34,7 +36,14 @@
     -webkit-backdrop-filter: var(--lg-blur, saturate(160%) blur(16px));
     backdrop-filter: var(--lg-blur, saturate(160%) blur(16px));
     box-shadow: var(--lg-highlight, 0 0 0 transparent), var(--lg-shadow-float, 0 10px 30px rgba(0, 0, 0, 0.4));
-    animation: mnav-in 0.5s var(--lg-spring, ease) both;
+    animation: mnav-in 0.5s var(--lg-spring, ease) backwards;
+    /* In step with the header, which hides the same way. */
+    transition: transform 0.34s cubic-bezier(0.3, 0.9, 0.4, 1);
+  }
+
+  /* Down past the screen edge, shadow included. */
+  body.mobile-bottom-nav-hidden .mobile-bottom-nav {
+    transform: translateY(calc(100% + var(--mnav-bottom) + 32px));
   }
 
   /* Light catching the rim of the capsule. */
@@ -71,6 +80,11 @@
       transparent 100%
     );
     pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  body.has-mobile-bottom-nav.mobile-bottom-nav-hidden::after {
+    opacity: 0;
   }
 
   .mobile-bottom-nav-lens {
@@ -185,6 +199,18 @@
   body.has-mobile-bottom-nav .ios-a2hs-banner {
     bottom: calc(var(--mobile-bottom-nav-h) + 10px + env(safe-area-inset-bottom, 0px));
   }
+
+  /* Banners that sit above the bar follow it down and up. */
+  .enable-push-banner,
+  .ios-a2hs-banner,
+  .nearby-layer,
+  .offline-banner {
+    transition: bottom 0.34s cubic-bezier(0.3, 0.9, 0.4, 1);
+  }
+
+  body.mobile-bottom-nav-hidden :is(.enable-push-banner, .ios-a2hs-banner, .nearby-layer, .offline-banner) {
+    --mobile-bottom-nav-h: 0px;
+  }
 }
 
 @keyframes mnav-in {
@@ -213,6 +239,12 @@
     animation: none;
   }
 
+  .mobile-bottom-nav,
+  body.has-mobile-bottom-nav::after,
+  .enable-push-banner,
+  .ios-a2hs-banner,
+  .nearby-layer,
+  .offline-banner,
   .mobile-bottom-nav-lens,
   .mobile-bottom-nav-icon {
     transition: none;

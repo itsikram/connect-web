@@ -1256,6 +1256,7 @@ const MessageList = React.memo(({ onChatSelect, compact, menuStyle, showBackButt
             className="modern-chat-list"
             role="listbox"
             aria-label="Conversation list"
+            data-hides-bottom-nav=""
             ref={listRef}
             {...rowMenuHandlers}
             onKeyDown={(e) => {

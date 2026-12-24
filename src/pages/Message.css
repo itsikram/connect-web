@@ -6757,6 +6757,23 @@ button.msg-media-item[hidden] {
         );
     }
 
+    @media (prefers-reduced-motion: no-preference) {
+        .modern-message-layout.mobile-view-list .message-sidebar.left-sidebar {
+            transition: padding-bottom 0.34s cubic-bezier(0.3, 0.9, 0.4, 1);
+        }
+    }
+
+    /* The list takes the bar's room while the bar is scrolled away. */
+    body.mobile-bottom-nav-hidden
+        .modern-message-layout.mobile-view-list
+        .message-sidebar.left-sidebar {
+        padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    }
+
+    .modern-message-layout.mobile-view-list .modern-message-list-container {
+        max-height: none;
+    }
+
     .modern-message-layout.mobile-view-list .modern-message-header {
         padding: calc(6px + env(safe-area-inset-top, 0px)) 0 6px;
         margin: 0 -8px;
