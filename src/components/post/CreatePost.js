@@ -3,7 +3,6 @@ import React, { Fragment, useState, useEffect, useCallback, useMemo } from "reac
 import { useDispatch, useSelector } from "react-redux";
 import ModalContainer from '../modal/ModalContainer'
 import UserPP from "../UserPP";
-import $, { post } from 'jquery'
 import api from "../../api/api";
 import { fetchProfileHasStoryCached, prependProfilePostCache } from "../../utils/requestCache";
 import { addPost } from "../../services/actions/postActions";
@@ -14,7 +13,17 @@ import useSpeechToText from "../../hooks/useSpeechToText";
 import "./ComposerAssist.css";
 import MentionInput from "./MentionInput";
 
-const loadingImgUrl = '/assets/images/loading.gif'
+// The server takes files up to 100 MB; a bigger one would upload for minutes
+// and then be refused.
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+
+const uploadErrorMessage = (error, what) => {
+    if (error?.userMessage) return error.userMessage
+    if (error?.response?.status === 413) return `This ${what} is too big. Please choose one under 100 MB.`
+    if (error?.response?.data?.error) return error.response.data.error
+    if (!error?.response) return 'No internet connection. Please try again when you are online.'
+    return `The ${what} could not be uploaded. Please try again.`
+}
 
 let CreatePost = ({ setPosts = null }) => {
     let profileData = useSelector(state => state.profile)
@@ -28,6 +37,12 @@ let CreatePost = ({ setPosts = null }) => {
     let [isPostModal, setPostModal] = useState(false)
     let [isUploading, setIsUploading] = useState(false)
     let [isSubmitting, setIsSubmitting] = useState(false)
+    // Shown in the composer: what went wrong with an upload or with posting.
+    const [submitError, setSubmitError] = useState('')
+    // The "Add Photos/Videos" area; it also opens by itself once media is attached.
+    const [isAttachOpen, setAttachOpen] = useState(false)
+    // Closing the composer makes a running upload's result unwanted.
+    const uploadRunRef = React.useRef(0)
     const uploadAttachmentRef = React.useRef(null)
     const uploadInputRef = React.useRef(null)
 
@@ -35,8 +50,13 @@ let CreatePost = ({ setPosts = null }) => {
         setPostModal(true)
     }
     let closeCreatePostModal = () => {
+        uploadRunRef.current += 1
         setPostModal(false)
         setPostData(postDataInit)
+        setAttachmentType(false)
+        setIsUploading(false)
+        setSubmitError('')
+        setAttachOpen(false)
         setShowAudienceMenu(false)
         setShowTagMenu(false)
     }
@@ -320,11 +340,7 @@ let CreatePost = ({ setPosts = null }) => {
 
     // handling attachment button toggle
 
-    let cpmAttachmentControllerToggle = (e) => {
-        let thisButton = e.currentTarget
-        $(thisButton).parents('.cpm-attachment').siblings('.cpm-attachment-control').slideToggle()
-
-    }
+    let cpmAttachmentControllerToggle = () => setAttachOpen((open) => !open)
 
     // handle caption field change 
     let handleCaptionField = useCallback((e) => {
@@ -344,6 +360,7 @@ let CreatePost = ({ setPosts = null }) => {
             setCaptionBeforeRewrite(null)
             setWriteError('')
         }
+        setSubmitError('')
 
         setPostData(state => ({
             ...state,
@@ -354,7 +371,6 @@ let CreatePost = ({ setPosts = null }) => {
     // handle photo field update
 
     let handleAttachmentChange = useCallback((e) => {
-        let currentTarget = e.currentTarget
         let attachments = Array.from(e.target.files || [])
         const attachmentTypes = new Set(attachments.map((file) => file.type.split('/')[0]))
         if (attachmentTypes.size > 1 || (postData.type === 'image' && attachmentTypes.has('video'))) {
@@ -363,9 +379,7 @@ let CreatePost = ({ setPosts = null }) => {
             return
         }
         if (attachments.length) {
-            setPostData({ ...postData, urls: loadingImgUrl })
-            $(currentTarget).parents('.cpm-attachment-upload').slideUp()
-            $(currentTarget).parents('.cpm-attachment-upload').siblings('.cpm-attachment-preview').addClass('show').slideDown()
+            // The pictures already chosen stay as they are while more upload.
             handleUploadAttachment(attachments[0].type, attachments)
         }
 
@@ -378,11 +392,19 @@ let CreatePost = ({ setPosts = null }) => {
     }
 
     let handleUploadAttachment = async (type, attachments) => {
+        const files = Array.isArray(attachments) ? attachments : [attachments]
+        let fileType = String(type || '').split('/')[0]
+        const what = fileType === 'video' ? 'video' : 'photo'
+        const run = ++uploadRunRef.current
+        setSubmitError('')
         setIsUploading(true)
         try {
-            const files = Array.isArray(attachments) ? attachments : [attachments]
-            let fileType = type.split('/')[0]
-            setAttachmentType(fileType)
+            if (fileType !== 'image' && fileType !== 'video') {
+                throw Object.assign(new Error('unsupported file'), { userMessage: 'Please choose a photo or a video.' })
+            }
+            if (files.some((file) => file.size > MAX_UPLOAD_BYTES)) {
+                throw Object.assign(new Error('file too big'), { userMessage: `This ${what} is too big. Please choose one under 100 MB.` })
+            }
 
             switch (fileType) {
 
@@ -400,6 +422,8 @@ let CreatePost = ({ setPosts = null }) => {
                         }
                         uploadedImageUrls.push(uploadImageRes.data.secure_url)
                     }
+                    if (run !== uploadRunRef.current) return
+                    setAttachmentType(fileType)
                     setPostData(state => {
                         const existingImageUrls = state.type === 'image'
                             ? [state.urls, ...(state.gallery || [])].filter(Boolean)
@@ -412,14 +436,13 @@ let CreatePost = ({ setPosts = null }) => {
                             type: fileType,
                         }
                     })
-                    $('.cpm-attachment-preview').addClass('show')
 
                     break;
                 case 'video':
                     const attachment = files[0]
                     let watchUploadFormData = new FormData();
                     watchUploadFormData.append('attachment', attachment);
-                    watchUploadFormData.append('type', 'video/mp4');
+                    watchUploadFormData.append('type', attachment.type || 'video/mp4');
 
                     let uploadWatchRes = await api.post('/upload/video', watchUploadFormData, {
                         headers: {
@@ -427,25 +450,29 @@ let CreatePost = ({ setPosts = null }) => {
                         }
                     })
 
-                    if (uploadWatchRes.status == 200) {
-                        var uploadedWatchUrl = uploadWatchRes.data.secure_url;
-                        setPostData(state => {
-                            return {
-                                ...state,
-                                type: fileType,
-                                urls: uploadedWatchUrl
-                            }
-                        })
-                        $('.cpm-attachment-preview').addClass('show')
-
+                    if (uploadWatchRes.status !== 200 || !uploadWatchRes.data.secure_url) {
+                        throw new Error('Video upload failed')
                     }
+                    if (run !== uploadRunRef.current) return
+                    var uploadedWatchUrl = uploadWatchRes.data.secure_url;
+                    setAttachmentType(fileType)
+                    setPostData(state => {
+                        return {
+                            ...state,
+                            type: fileType,
+                            urls: uploadedWatchUrl,
+                            gallery: [],
+                        }
+                    })
                     break;
             }
 
         } catch (error) {
             console.log('Error uploading attachment:', error)
+            // What was already attached stays; the person is told what failed.
+            if (run === uploadRunRef.current) setSubmitError(uploadErrorMessage(error, what))
         } finally {
-            setIsUploading(false)
+            if (run === uploadRunRef.current) setIsUploading(false)
             if (uploadInputRef.current) {
                 uploadInputRef.current.value = ''
             }
@@ -456,133 +483,85 @@ let CreatePost = ({ setPosts = null }) => {
     uploadAttachmentRef.current = handleUploadAttachment;
 
     const removeSelectedImage = (index) => {
-        setPostData((state) => {
-            const images = [state.urls, ...(state.gallery || [])].filter(Boolean)
-            const remainingImages = images.filter((_, imageIndex) => imageIndex !== index)
-            return {
-                ...state,
-                urls: remainingImages[0] || null,
-                gallery: remainingImages.slice(1),
-                type: remainingImages.length ? 'image' : null,
-            }
-        })
-        const hadMultipleImages = [postData.urls, ...(postData.gallery || [])].filter(Boolean).length > 1
-        setAttachmentType(hadMultipleImages ? 'image' : false)
+        const images = [postData.urls, ...(postData.gallery || [])].filter(Boolean)
+        const remainingImages = images.filter((_, imageIndex) => imageIndex !== index)
+        setPostData((state) => ({
+            ...state,
+            urls: remainingImages[0] || null,
+            gallery: remainingImages.slice(1),
+            type: remainingImages.length ? 'image' : null,
+        }))
+        setAttachmentType(remainingImages.length ? 'image' : false)
         if (uploadInputRef.current) uploadInputRef.current.value = ''
-        if ([postData.urls, ...(postData.gallery || [])].filter(Boolean).length <= 1) {
-            $('.cpm-attachment-preview').removeClass('show').slideUp()
-        }
-        $('.cpm-attachment-upload').slideDown()
     }
+
+    const removeSelectedVideo = () => {
+        setPostData(state => ({ ...state, urls: null, gallery: [], type: null }))
+        setAttachmentType(false)
+        if (uploadInputRef.current) uploadInputRef.current.value = ''
+    }
+
+    const hasMedia = Boolean(postData.urls)
+    // Something to say: words, media, a feeling or a place.
+    const hasContent = Boolean(
+        String(postData.caption || '').trim() || hasMedia || postData.feelings || String(postData.location || '').trim()
+    )
+    const canPost = hasContent && !isUploading && !isSubmitting
 
     let handlePostSubmit = useCallback(async (e) => {
         e.preventDefault()
+        if (isUploading || isSubmitting) return
+        if (!hasContent) {
+            setSubmitError('Write something or add a photo or video first.')
+            return
+        }
         setIsSubmitting(true)
+        setSubmitError('')
 
         try {
-            switch (postData.type) {
+            let postFormData = new FormData()
+            postFormData.append('caption', postData.caption || '')
+            // No media is sent as an empty value, never as the text "null".
+            postFormData.append('photos', postData.urls || '')
+            postFormData.append('gallery', JSON.stringify(postData.type === 'image' ? postData.gallery || [] : []))
+            postFormData.append('feelings', postData.feelings || '')
+            postFormData.append('location', postData.location || '')
+            postFormData.append('audience', postData.audience || 3)
 
-                case 'image':
-                    e.target.classList.add('added')
-                    let postFormData = new FormData()
-                    postFormData.append('caption', postData.caption)
-                    postFormData.append('photos', postData.urls)
-                    postFormData.append('gallery', JSON.stringify(postData.gallery || []))
-                    postFormData.append('feelings', postData.feelings)
-                    postFormData.append('location', postData.location)
-                    postFormData.append('audience', postData.audience || 3)
+            let res = await api.post('/post/create/', postFormData, {
+                headers: {
+                    'content-type': 'multipart/form-data'
+                }
+            })
 
-                    let res = await api.post('/post/create/', postFormData, {
-                        headers: {
-                            'content-type': 'multipart/form-data'
-                        }
-                    })
-
-                    if (res.status === 200) {
-                        dispatch(addPost(res.data.post))
-                        CacheManager.prependCachedPost(res.data.post)
-                        prependProfilePostCache(profileId, res.data.post)
-                        setPostData(postDataInit)
-                        setAttachmentType(false)
-                        if (setPosts) {
-                            setPosts(posts => [res.data.post, ...posts])
-                        }
-                        setPostModal(false)
-                    }
-
-                    break;
-                case 'video':
-                    e.target.classList.add('added')
-                    let videoPostFormData = new FormData()
-                    videoPostFormData.append('caption', postData.caption)
-                    videoPostFormData.append('photos', postData.urls)
-                    videoPostFormData.append('gallery', JSON.stringify([]))
-                    videoPostFormData.append('feelings', postData.feelings)
-                    videoPostFormData.append('location', postData.location)
-                    videoPostFormData.append('audience', postData.audience || 3)
-
-                    let videoRes = await api.post('/post/create/', videoPostFormData, {
-                        headers: {
-                            'content-type': 'multipart/form-data'
-                        }
-                    })
-
-                    if (videoRes.status === 200) {
-                        setPostData(postDataInit)
-                        setAttachmentType(false)
-                        dispatch(addPost(videoRes.data.post))
-                        CacheManager.prependCachedPost(videoRes.data.post)
-                        prependProfilePostCache(profileId, videoRes.data.post)
-                        if (setPosts) {
-                            setPosts(posts => [videoRes.data.post, ...posts])
-                        }
-                        setPostModal(false)
-                    }
-                    break;
-
-                default:
-
-                    let defaultFormData = new FormData()
-                    defaultFormData.append('caption', postData.caption)
-                    defaultFormData.append('photos', postData.urls)
-                    defaultFormData.append('gallery', JSON.stringify([]))
-                    defaultFormData.append('feelings', postData.feelings)
-                    defaultFormData.append('location', postData.location)
-                    defaultFormData.append('audience', postData.audience || 3)
-
-                    let defaultRes = await api.post('/post/create/', defaultFormData, {
-                        headers: {
-                            'content-type': 'multipart/form-data'
-                        }
-                    })
-
-                    if (defaultRes.status === 200) {
-                        setPostData(postDataInit)
-                        setAttachmentType(false)
-                        dispatch(addPost(defaultRes.data.post))
-                        CacheManager.prependCachedPost(defaultRes.data.post)
-                        prependProfilePostCache(profileId, defaultRes.data.post)
-                        if (setPosts) {
-                            setPosts(posts => [defaultRes.data.post, ...posts])
-                        }
-                        setPostModal(false)
-                    }
-
-                    break;
+            if (res.status === 200 && res.data?.post) {
+                dispatch(addPost(res.data.post))
+                CacheManager.prependCachedPost(res.data.post)
+                prependProfilePostCache(profileId, res.data.post)
+                setPostData(postDataInit)
+                setAttachmentType(false)
+                setAttachOpen(false)
+                if (setPosts) {
+                    setPosts(posts => [res.data.post, ...posts])
+                }
+                setPostModal(false)
+            } else {
+                setSubmitError('Your post could not be shared. Please try again.')
             }
-
-
-
-
-
         } catch (error) {
             console.log('Error creating post:', error)
-            // You might want to show an error message to the user here
+            // The draft stays in the composer, so trying again loses nothing.
+            setSubmitError(
+                error?.response?.data?.message ||
+                (error?.response
+                    ? 'Your post could not be shared. Please try again.'
+                    : 'No internet connection. Your post is still here: try again when you are online.')
+            )
         } finally {
             setIsSubmitting(false)
         }
 
-    }, [dispatch, postData, postDataInit, profileId, setPosts])
+    }, [dispatch, hasContent, isSubmitting, isUploading, postData, postDataInit, profileId, setPosts])
 
 
 
@@ -820,8 +799,11 @@ let CreatePost = ({ setPosts = null }) => {
                                         <div className="cpm-write-error" role="status">{writeError}</div>
                                     )}
                                 </div>
-                                <div className="cpm-attachment-control">
-                                    <div className="cpm-attachment-preview">
+                                <div
+                                    className="cpm-attachment-control"
+                                    style={{ display: isAttachOpen || hasMedia || isUploading ? 'block' : 'none' }}
+                                >
+                                    <div className={`cpm-attachment-preview ${hasMedia || isUploading ? 'show' : ''}`}>
                                         {isUploading && (
                                             <div className="upload-progress">
                                                 <div className="upload-spinner"></div>
@@ -834,12 +816,8 @@ let CreatePost = ({ setPosts = null }) => {
                                                 <button 
                                                     type="button" 
                                                     className="remove-attachment-btn"
-                                                    onClick={() => {
-                                                        setPostData(state => ({ ...state, urls: null, type: null }))
-                                                        setAttachmentType(false)
-                                                        $('.cpm-attachment-preview').removeClass('show').slideUp()
-                                                        $('.cpm-attachment-upload').slideDown()
-                                                    }}
+                                                    aria-label="Remove video"
+                                                    onClick={removeSelectedVideo}
                                                 >
                                                     <i className="fas fa-times"></i>
                                                 </button>
@@ -873,7 +851,7 @@ let CreatePost = ({ setPosts = null }) => {
                                             </button>
                                         )}
                                     </div>
-                                    <div className="cpm-attachment-upload">
+                                    <div className="cpm-attachment-upload" style={{ display: hasMedia || isUploading ? 'none' : undefined }}>
                                         <div className="cpm-attachment-upload-overlay">
                                             <span className="plus-icon"></span>
                                             <span className="overlay-text">Add Photos/Videos</span>
@@ -892,18 +870,29 @@ let CreatePost = ({ setPosts = null }) => {
                                     <span className="cpm-button-text">Add to your post</span>
 
                                     <div className="post-meta-buttons">
-                                        <div onClick={cpmAttachmentControllerToggle} className="attachment-button-file">
+                                        <div
+                                            onClick={cpmAttachmentControllerToggle}
+                                            className="attachment-button-file"
+                                            role="button"
+                                            tabIndex={0}
+                                            aria-label="Add photos or videos"
+                                            aria-expanded={isAttachOpen || hasMedia}
+                                        >
 
                                         </div>
                                     </div>
 
                                 </div>
+                                {submitError && (
+                                    <div className="cpm-write-error cpm-submit-error" role="alert">{submitError}</div>
+                                )}
                                 <div className="cpm-submit-section">
                                     <div className="cpm-submit-button">
                                         <button 
-                                            onClick={handlePostSubmit.bind(this)} 
-                                            className={`cpm-submit-btn ${isSubmitting || isUploading ? 'disabled' : ''}`} 
-                                            disabled={isUploading || isSubmitting} 
+                                            onClick={handlePostSubmit} 
+                                            className={`cpm-submit-btn ${canPost ? '' : 'disabled'}`} 
+                                            disabled={!canPost} 
+                                            title={hasContent ? undefined : 'Write something or add a photo or video first'}
                                             type="submit"
                                         >  
                                             {isUploading ? (

@@ -2,17 +2,20 @@ import React, { Fragment, useState, useEffect, useCallback, useRef } from "react
 import { useSelector } from "react-redux";
 import ModalContainer from '../modal/ModalContainer'
 import UserPP from "../UserPP";
-import $ from 'jquery'
 import api from "../../api/api";
 import { fetchProfileHasStoryCached } from "../../utils/requestCache";
 import { showSuccessToast } from "../../utils/toastUtils";
 import WatchCacheManager from "../../utils/watchCacheManager";
+
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024
 
 const CreateWatch = ({ setWatches = null }) => {
     const profileData = useSelector(state => state.profile)
     const profileId = profileData._id
     const fileInputRef = useRef(null)
     const localPreviewRef = useRef(null)
+    // Closing the window makes a running upload's result unwanted.
+    const uploadRunRef = useRef(0)
 
     const [isWatchModal, setWatchModal] = useState(false)
     const [isUploading, setIsUploading] = useState(false)
@@ -21,6 +24,8 @@ const CreateWatch = ({ setWatches = null }) => {
     const [hasStory, setHasStory] = useState(false)
     const [localPreview, setLocalPreview] = useState(null)
     const [showAudienceMenu, setShowAudienceMenu] = useState(false)
+    // A Watch is its video, so the "Add a video" area starts open.
+    const [isAttachOpen, setAttachOpen] = useState(true)
 
     const watchDataInit = {
         caption: '',
@@ -97,6 +102,8 @@ const CreateWatch = ({ setWatches = null }) => {
         setIsUploading(false)
         setIsSubmitting(false)
         setShowAudienceMenu(false)
+        setAttachOpen(true)
+        uploadRunRef.current += 1
         if (fileInputRef.current) fileInputRef.current.value = ''
     }
 
@@ -107,10 +114,7 @@ const CreateWatch = ({ setWatches = null }) => {
 
     const handleWatchFieldClick = () => setWatchModal(true)
 
-    const cpmAttachmentControllerToggle = (e) => {
-        const thisButton = e.currentTarget
-        $(thisButton).parents('.cpm-attachment').siblings('.cpm-attachment-control').slideToggle()
-    }
+    const cpmAttachmentControllerToggle = () => setAttachOpen((open) => !open)
 
     const handleCaptionField = (e) => {
         const { name, value } = e.target
@@ -125,8 +129,6 @@ const CreateWatch = ({ setWatches = null }) => {
         setWatchData(state => ({ ...state, videoUrl: null }))
         setUploadError('')
         if (fileInputRef.current) fileInputRef.current.value = ''
-        $('.cpm-attachment-preview').removeClass('show')
-        $('.cpm-attachment-upload').show()
     }
 
     const handleVideoChange = useCallback(async (e) => {
@@ -138,8 +140,11 @@ const CreateWatch = ({ setWatches = null }) => {
             return
         }
 
-        if (file.size > 200 * 1024 * 1024) {
-            setUploadError('Video is too large. Please choose a file under 200MB.')
+        // The server takes files up to 100 MB; a bigger one would upload
+        // for minutes and then be refused.
+        if (file.size > MAX_VIDEO_BYTES) {
+            setUploadError('This video is too big. Please choose one under 100 MB.')
+            e.target.value = ''
             return
         }
 
@@ -149,9 +154,7 @@ const CreateWatch = ({ setWatches = null }) => {
         localPreviewRef.current = previewUrl
         setLocalPreview(previewUrl)
 
-        $(e.currentTarget).parents('.cpm-attachment-upload').slideUp()
-        $(e.currentTarget).parents('.cpm-attachment-upload').siblings('.cpm-attachment-preview').addClass('show').slideDown()
-
+        const run = ++uploadRunRef.current
         setIsUploading(true)
         try {
             const videoFormData = new FormData()
@@ -161,6 +164,7 @@ const CreateWatch = ({ setWatches = null }) => {
             const uploadResponse = await api.post('/upload/video', videoFormData, {
                 headers: { 'content-type': 'multipart/form-data' },
             })
+            if (run !== uploadRunRef.current) return
 
             if (uploadResponse.status === 200 && uploadResponse.data?.secure_url) {
                 setWatchData(state => ({
@@ -175,24 +179,28 @@ const CreateWatch = ({ setWatches = null }) => {
                 }
                 setLocalPreview(null)
                 setWatchData(state => ({ ...state, videoUrl: null }))
-                $('.cpm-attachment-preview').removeClass('show')
-                $('.cpm-attachment-upload').show()
                 if (fileInputRef.current) fileInputRef.current.value = ''
             }
         } catch (error) {
+            if (run !== uploadRunRef.current) return
             console.error('Watch video upload error:', error)
-            setUploadError(error?.response?.data?.error || 'Video upload failed. Please try again.')
+            setUploadError(
+                error?.response?.status === 413
+                    ? 'This video is too big. Please choose one under 100 MB.'
+                    : error?.response?.data?.error ||
+                      (error?.response
+                          ? 'Video upload failed. Please try again.'
+                          : 'No internet connection. Please try again when you are online.')
+            )
             if (localPreviewRef.current) {
                 URL.revokeObjectURL(localPreviewRef.current)
                 localPreviewRef.current = null
             }
             setLocalPreview(null)
             setWatchData(state => ({ ...state, videoUrl: null }))
-            $('.cpm-attachment-preview').removeClass('show')
-            $('.cpm-attachment-upload').show()
             if (fileInputRef.current) fileInputRef.current.value = ''
         } finally {
-            setIsUploading(false)
+            if (run === uploadRunRef.current) setIsUploading(false)
         }
     }, [])
 
@@ -357,7 +365,10 @@ const CreateWatch = ({ setWatches = null }) => {
                                     />
                                 </div>
 
-                                <div className="cpm-attachment-control">
+                                <div
+                                    className="cpm-attachment-control"
+                                    style={{ display: isAttachOpen || previewSrc || isUploading ? 'block' : 'none' }}
+                                >
                                     <div className={`cpm-attachment-preview ${previewSrc || isUploading ? 'show' : ''}`}>
                                         {isUploading && (
                                             <div className="upload-progress">
@@ -411,6 +422,7 @@ const CreateWatch = ({ setWatches = null }) => {
                                             role="button"
                                             tabIndex={0}
                                             aria-label="Add video"
+                                            aria-expanded={Boolean(isAttachOpen || previewSrc)}
                                         />
                                     </div>
                                 </div>

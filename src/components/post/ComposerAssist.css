@@ -316,3 +316,10 @@
   color: #fca5a5;
   font-size: 12px;
 }
+
+/* What went wrong with an upload or with posting, right above the Post button */
+.cpm-submit-error {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
