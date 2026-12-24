@@ -16,6 +16,7 @@ import { isForeignSession } from "../utils/sessionGuard";
 import { leavePage } from "../utils/pageNavigation";
 import { jwtDecode } from "jwt-decode";
 import { normalizeCloudinaryUrl } from "../utils/profileImage";
+import { keepAwakeDuringUploads } from "../utils/keepAwake";
 
 // Get server address with offline fallback - computed once at module load
 // This respects REACT_APP_SERVER_ADDR if set, otherwise uses fallback logic
@@ -288,6 +289,10 @@ export const invalidateGetCache = (pathFragment = "") => {
     }
   });
 };
+
+// Uploads go on when the tab is in the background. Before the interceptors
+// below, so it sees a request last on the way out and first on the way back.
+keepAwakeDuringUploads(api);
 
 // Add request interceptor to dynamically get token from storage and handle load balancing
 api.interceptors.request.use(
