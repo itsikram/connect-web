@@ -471,7 +471,7 @@ const serverPayload = ({ settings, system, messages, json, temperature, maxToken
   // Web plans actions from its own catalog; the server's tool list uses
   // different (mobile) action names.
   useTools: false,
-  ...((settings.provider === "openai" || settings.provider === "gemini") &&
+  ...(["openai", "gemini", "claude"].includes(settings.provider) &&
   settings.usingUserKey &&
   settings.apiKey
     ? { apiKey: settings.apiKey }

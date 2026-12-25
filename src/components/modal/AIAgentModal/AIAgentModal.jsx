@@ -141,6 +141,7 @@ const isWelcomeMessage = (message) =>
 // Provider names as the app's provider menu shows them.
 const PROVIDER_LABELS = {
   gemini: "Gemini",
+  claude: "Claude",
   openai: "OpenAI",
   cursor: "Cursor",
   grok: "Grok",

@@ -2,7 +2,13 @@
  * @jest-environment jsdom
  */
 
-const { saveAgentSettings, resetAgentSettings, getResolvedAgentSettings } = require("./aiAgentSettings");
+const {
+  saveAgentSettings,
+  resetAgentSettings,
+  getResolvedAgentSettings,
+  getAvailableProviders,
+  applyPlatformAiDefaults,
+} = require("./aiAgentSettings");
 
 afterEach(() => {
   resetAgentSettings();
@@ -32,6 +38,29 @@ test("selecting ChatGPT uses the OpenAI key from settings", () => {
   expect(resolved.model).toBe("gpt-4o");
   expect(resolved.apiKey).toBe("sk-test-openai");
   expect(resolved.meta.shortLabel).toBe("ChatGPT");
+});
+
+test("Claude can be chosen, with a personal key or the admin's key", () => {
+  saveAgentSettings({ provider: "claude" });
+  let resolved = getResolvedAgentSettings();
+  expect(resolved.provider).toBe("claude");
+  expect(resolved.model).toBe("claude-opus-5-6");
+  expect(resolved.apiKey).toBe("");
+  expect(resolved.hasKey).toBe(false);
+  expect(getAvailableProviders()).not.toContain("claude");
+
+  applyPlatformAiDefaults({ configured: { claude: true }, models: { claude: "claude-sonnet-5-6" } });
+  resetAgentSettings();
+  saveAgentSettings({ provider: "claude" });
+  resolved = getResolvedAgentSettings();
+  expect(resolved.keySource).toBe("admin");
+  expect(resolved.hasKey).toBe(true);
+  expect(resolved.model).toBe("claude-sonnet-5-6");
+  expect(getAvailableProviders()).toContain("claude");
+
+  saveAgentSettings({ keys: { claude: "sk-ant-own" } });
+  expect(getResolvedAgentSettings().apiKey).toBe("sk-ant-own");
+  applyPlatformAiDefaults({ configured: { claude: false } });
 });
 
 test("Cursor never stores an API key in the browser", () => {

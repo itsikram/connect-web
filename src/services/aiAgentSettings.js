@@ -38,6 +38,22 @@ export const AI_PROVIDERS = {
       { id: "gemini-flash-lite-latest", label: "Gemini Flash-Lite (latest)" },
     ],
   },
+  claude: {
+    id: "claude",
+    label: "Anthropic Claude",
+    shortLabel: "Claude",
+    description: "Claude models via Anthropic",
+    brandColor: "#c15f3c",
+    keyLabel: "Claude API key",
+    keyHelp: "From platform.claude.com. It is billed there, apart from a claude.ai plan.",
+    keyPlaceholder: "sk-ant-...",
+    defaultModel: "claude-opus-5-6",
+    models: [
+      { id: "claude-opus-5-6", label: "Claude Opus 5.6 (recommended)" },
+      { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6" },
+      { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 (fastest)" },
+    ],
+  },
   openai: {
     id: "openai",
     label: "OpenAI ChatGPT",
@@ -92,7 +108,8 @@ export const parseApiKeys = (value = "") => [
 
 const envKeysFor = (provider) => {
   if (provider === "openai") return String(process.env.REACT_APP_OPENAI_API_KEY || "").trim();
-  if (provider === "cursor" || provider === "ollama") return "";
+  // Claude has no key in the web build: its key stays on the server
+  if (provider !== "gemini") return "";
   return String(process.env.REACT_APP_GEMINI_API_KEY || "").trim();
 };
 
@@ -101,18 +118,19 @@ let platformDefaults = {
   models: {
     ollama: AI_PROVIDERS.ollama.defaultModel,
     gemini: AI_PROVIDERS.gemini.defaultModel,
+    claude: AI_PROVIDERS.claude.defaultModel,
     openai: AI_PROVIDERS.openai.defaultModel,
     cursor: AI_PROVIDERS.cursor.defaultModel,
   },
-  configured: { ollama: false, gemini: false, openai: false, cursor: null },
-  enabled: { ollama: true, gemini: true, openai: true, cursor: true },
+  configured: { ollama: false, gemini: false, claude: false, openai: false, cursor: null },
+  enabled: { ollama: true, gemini: true, claude: true, openai: true, cursor: true },
 };
 
 const emptyState = () => ({
   provider: normalizeProvider(platformDefaults.defaultProvider || "gemini"),
   models: { ...platformDefaults.models },
-  customModels: { ollama: "", gemini: "", openai: "", cursor: "" },
-  keys: { ollama: "", gemini: "", openai: "", cursor: "" },
+  customModels: { ollama: "", gemini: "", claude: "", openai: "", cursor: "" },
+  keys: { ollama: "", gemini: "", claude: "", openai: "", cursor: "" },
 });
 
 const normalizeProvider = (value) => {

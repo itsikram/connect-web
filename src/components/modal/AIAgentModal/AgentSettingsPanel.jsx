@@ -14,7 +14,7 @@ import {
   pingCurrentProvider,
 } from "../../../services/llmClient";
 
-const PROVIDER_ORDER = ["gemini", "openai", "cursor"];
+const PROVIDER_ORDER = ["gemini", "claude", "openai", "cursor"];
 
 const AgentSettingsPanel = ({ onClose }) => {
   const [draft, setDraft] = useState(() => getAgentSettings());
