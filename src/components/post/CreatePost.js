@@ -9,6 +9,7 @@ import { addPost } from "../../services/actions/postActions";
 import CacheManager from "../../utils/cacheManager";
 import { generatePostCaption, helpMeWritePost } from "../../services/geminiService";
 import { WRITE_MODES } from "../../services/postWriter";
+import { CAPTION_FAILED, captionPhotos } from "../../services/photoCaption";
 import useSpeechToText from "../../hooks/useSpeechToText";
 import "./ComposerAssist.css";
 import MentionInput from "./MentionInput";
@@ -142,12 +143,16 @@ let CreatePost = ({ setPosts = null }) => {
     const writeRequestRef = React.useRef(0)
     const latestCaptionRef = React.useRef('')
     latestCaptionRef.current = postData.caption
+    const photoUrls = postData.type === 'image' ? [postData.urls, ...(postData.gallery || [])].filter(Boolean) : []
+    const latestPhotosRef = React.useRef('')
+    latestPhotosRef.current = photoUrls.join(' ')
     const isRewriting = writingMode !== null
 
     const resetHelpMeWrite = useCallback(() => {
         writeRequestRef.current += 1
         setShowWriteMenu(false)
         setWritingMode(null)
+        setIsWritingCaption(false)
         setCaptionBeforeRewrite(null)
         setWriteError('')
     }, [])
@@ -239,30 +244,52 @@ let CreatePost = ({ setPosts = null }) => {
         setWriteError('')
     }, [captionBeforeRewrite])
 
-    const handleWriteCaption = useCallback(async () => {
-        if (isWritingCaption || isRewriting) return
+    const handleWriteCaption = async () => {
+        if (isWritingCaption || isRewriting || isUploading) return
+        const draft = String(postData.caption || '')
+        const requestId = ++writeRequestRef.current
         setIsWritingCaption(true)
+        setWriteError('')
         try {
-            const currentCaption = String(postData.caption || '').trim()
-            const hint = currentCaption
-                ? `Improve this current caption while preserving its meaning, tone, and key details. Use the attached image as additional context when available. Current caption draft: "${currentCaption}"`
-                : postData.type === "image"
-                  ? "Write a warm caption for the attached photo."
-                  : postData.type === "video"
-                    ? "Write a short caption for a video I just uploaded."
-                    : "Write a short natural caption for Connect."
-            const caption = await generatePostCaption(hint, preferredLanguage)
-            if (caption) {
-                setCaptionBeforeRewrite(null)
-                setPostData((prev) => ({ ...prev, caption }))
-                setAttachmentType("caption")
+            const caption = photoUrls.length
+                ? await captionPhotos({
+                    urls: photoUrls,
+                    draft,
+                    feeling: postData.feelings,
+                    location: postData.location,
+                    language: preferredLanguage === 'bn' ? 'bn' : 'eng',
+                })
+                : await generatePostCaption(
+                    draft.trim()
+                        ? `Improve this current caption while preserving its meaning, tone, and key details. Current caption draft: "${draft.trim()}"`
+                        : postData.type === "video"
+                          ? "Write a short caption for a video I just uploaded."
+                          : "Write a short natural caption for Connect.",
+                    preferredLanguage,
+                    { stockLine: false },
+                ).catch((error) => {
+                    console.warn("Caption generation failed:", error)
+                    throw new Error(CAPTION_FAILED)
+                })
+            if (requestId !== writeRequestRef.current) return
+            // Never overwrite words typed (or dictated) while AI was working.
+            if (latestCaptionRef.current !== draft) {
+                setWriteError('Your draft changed while AI was writing, so it was kept. Try again.')
+                return
             }
+            if (latestPhotosRef.current !== photoUrls.join(' ')) {
+                setWriteError('Your photos changed while AI was writing. Try again.')
+                return
+            }
+            setCaptionBeforeRewrite(draft.trim() && caption !== draft ? draft : null)
+            setPostData((prev) => ({ ...prev, caption }))
+            setAttachmentType((prev) => prev || 'caption')
         } catch (error) {
-            console.warn("Caption generation failed:", error)
+            if (requestId === writeRequestRef.current) setWriteError(error?.message || CAPTION_FAILED)
         } finally {
-            setIsWritingCaption(false)
+            if (requestId === writeRequestRef.current) setIsWritingCaption(false)
         }
-    }, [isRewriting, isWritingCaption, postData.caption, postData.type, preferredLanguage])
+    }
 
     const [hasStory, setHasStory] = useState(false);
 
@@ -735,10 +762,10 @@ let CreatePost = ({ setPosts = null }) => {
                                             type="button"
                                             className="cpm-assist-chip"
                                             onClick={handleWriteCaption}
-                                            disabled={isWritingCaption || isRewriting}
+                                            disabled={isWritingCaption || isRewriting || isUploading}
                                         >
                                             <i className={`fas ${isWritingCaption ? "fa-spinner fa-spin" : "fa-magic"}`}></i>
-                                            <span>{isWritingCaption ? "Writing…" : postData.urls ? "Write caption" : "Write caption"}</span>
+                                            <span>{isWritingCaption ? "Writing…" : "Write caption"}</span>
                                         </button>
                                         <div className="cpm-write-wrapper">
                                             <button

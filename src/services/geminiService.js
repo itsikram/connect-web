@@ -498,9 +498,14 @@ const fallbackPostCaption = (userRequest = "", preferredLanguage = "eng") => {
   return "Little moments, big memories. ✨";
 };
 
+/**
+ * With `stockLine: false` a failure is thrown instead of answered with a stock
+ * line, which would replace what the person wrote.
+ */
 export const generatePostCaption = async (
   userRequest = "",
   preferredLanguage = "eng",
+  { stockLine = true } = {},
 ) => {
   // Refresh the live provider before checking readiness. The initial web
   // settings default to Ollama, which is considered configured locally and
@@ -512,6 +517,7 @@ export const generatePostCaption = async (
   }
 
   if (!hasConfiguredApiKey()) {
+    if (!stockLine) throw new Error("AI is not available right now.");
     return fallbackPostCaption(userRequest, preferredLanguage);
   }
 
@@ -538,10 +544,10 @@ export const generatePostCaption = async (
       .trim();
 
     caption = caption.replace(/^['"‘’“”]+/, "").replace(/['"‘’“”]+$/, "").trim();
-    return caption
-      ? caption.slice(0, 500)
-      : fallbackPostCaption(userRequest, preferredLanguage);
+    if (!caption) throw new Error("The AI returned an empty caption.");
+    return caption.slice(0, 500);
   } catch (error) {
+    if (!stockLine) throw error;
     console.warn("Caption generation failed, using local fallback:", error);
     return fallbackPostCaption(userRequest, preferredLanguage);
   }
