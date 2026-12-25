@@ -81,6 +81,28 @@ it("signing in to a second account keeps the first and opens the new one", async
   expect(mockSocket.disconnect).toHaveBeenCalled();
 });
 
+it("signing in where Tag Manager runs opens the app on a fresh page without it", async () => {
+  window.__tagManagerOn = true;
+  try {
+    await start();
+    axios.post.mockResolvedValue({ status: 202, data: ann });
+    act(() => { auth.login({ email: "ann", password: "x" }); });
+    await waitFor(() => expect(leavePage).toHaveBeenCalledWith("/"));
+    expect(activeUserId()).toBe("user-a");
+    expect(auth.isAuthenticated).toBe(false);
+  } finally {
+    delete window.__tagManagerOn;
+  }
+});
+
+it("signing in without Tag Manager stays on the page", async () => {
+  await start();
+  axios.post.mockResolvedValue({ status: 202, data: ann });
+  await act(async () => { await auth.login({ email: "ann", password: "x" }); });
+  expect(leavePage).not.toHaveBeenCalled();
+  expect(auth.isAuthenticated).toBe(true);
+});
+
 it("refuses a sixth account without touching the one in use", async () => {
   ["1", "2", "3", "4"].forEach((id) => rememberSession(makeSession(id, id)));
   rememberSession(ann);

@@ -218,11 +218,15 @@ export const AuthProvider = ({ children }) => {
         if (activateAccount(userId)) await openAccount(findAccount(userId));
       }
 
-      if (!setUserInStorage(userData)) {
+      const isStored = setUserInStorage(userData);
+      if (!isStored) {
         console.error("Error storing user data in storage");
       }
       claimAccountData(userId);
       setTabAccount(userId);
+      // Google Tag Manager runs for visitors only (public/index.html). A fresh
+      // page leaves it behind, so it never sees chats or other private screens.
+      if (isStored && window.__tagManagerOn) return leavePage("/");
       setToken(userData.accessToken);
       setRefreshToken(userData.refreshToken);
       setUser(userData);

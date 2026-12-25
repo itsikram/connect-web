@@ -38,6 +38,51 @@
         });
       })();
     </script>
+    <!-- Google Tag Manager, only for visitors who are not signed in. The
+         container measures Google Ads and looks for email addresses and phone
+         numbers on the page, so it must not run where private chats are shown,
+         nor on a password reset link, whose address holds a secret. Signing in
+         opens the app on a fresh page without it (AuthContext, startSession).
+         Its hosts are allowed in public/security-headers.js. -->
+    <script>
+      (function () {
+        function hasSession(storage) {
+          var user = JSON.parse(storage.getItem("user") || "null");
+          return !!(user && (user.accessToken || user.refreshToken));
+        }
+        try {
+          if (hasSession(localStorage) || hasSession(sessionStorage)) return;
+        } catch (e) {
+          return;
+        }
+        if (/^\/reset-password(\/|$)/i.test(location.pathname)) return;
+
+        window.__tagManagerOn = true;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () {
+          window.dataLayer.push(arguments);
+        };
+        // EEA, UK and Switzerland: no advertising cookies until the visitor
+        // agrees, as the privacy policy promises.
+        window.gtag("consent", "default", {
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+          analytics_storage: "denied",
+          wait_for_update: 500,
+          region: (
+            "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL " +
+            "PT RO SK SI ES SE IS LI NO GB CH"
+          ).split(" "),
+        });
+        window.gtag("js", new Date());
+        var script = document.createElement("script");
+        script.async = true;
+        script.src =
+          "https://www.googletagmanager.com/gtm.js?id=GTM-MXHT5W9Q";
+        document.head.appendChild(script);
+      })();
+    </script>
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#000000" />
 
