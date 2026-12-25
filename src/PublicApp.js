@@ -47,7 +47,9 @@ const usePageMeta = () => {
   }, [pathname]);
 };
 
-// Router already pushed the new URL; reload so the full app handles it.
+// Router already pushed the new URL; reload so the full app handles it. Links to
+// /login and /signup use reloadDocument instead: Google Tag Manager sees both the
+// push and the reload, and would count each visit to the sign-up page twice.
 const FullPageLoad = () => {
   useEffect(() => {
     window.location.reload();

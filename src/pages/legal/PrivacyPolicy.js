@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { APP_NAME, CONTACT_EMAIL, LAST_UPDATED } from "./legalConfig";
+import { APP_NAME, CONTACT_EMAIL, PRIVACY_UPDATED } from "./legalConfig";
 import "./Legal.css";
 
 const PrivacyPolicy = () => {
@@ -11,7 +11,7 @@ const PrivacyPolicy = () => {
   return (
     <div className="legal-page">
       <h1>Privacy Policy</h1>
-      <p className="legal-updated">Last updated: {LAST_UPDATED}</p>
+      <p className="legal-updated">Last updated: {PRIVACY_UPDATED}</p>
 
       <p>
         This Privacy Policy explains how {APP_NAME} ("we", "us") collects, uses and
@@ -53,7 +53,7 @@ const PrivacyPolicy = () => {
           file storage (including Google Drive and Cloudinary), calls (Agora), push notifications (Google
           Firebase and Expo), voice typing and AI answers (Google, OpenAI, Groq and Deepgram) and payments.
         </li>
-        <li>With advertising partners such as Google, which use cookies to show ads on public pages of our website (see section 4). Our mobile apps show no ads.</li>
+        <li>With advertising partners such as Google, which use cookies to show ads on public pages of our website and to measure how well our own ads work (see section 4). Our mobile apps show no ads and do not contain these tools.</li>
         <li>When required by law, or to protect the rights, safety and property of our users or others.</li>
         <li>In connection with a merger, acquisition or sale of assets, with notice to you.</li>
       </ul>
@@ -65,6 +65,18 @@ const PrivacyPolicy = () => {
       <ul>
         <li>Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or other websites.</li>
         <li>Google's use of advertising cookies enables it and its partners to serve ads to you based on your visits to this and/or other sites on the Internet.</li>
+      </ul>
+      <p>
+        We also advertise {APP_NAME} on Google. To see which of our ads work, our website uses Google Tag
+        Manager and Google Ads while you are not signed in:
+      </p>
+      <ul>
+        <li>Google receives the pages you open, what you do on them (such as scrolling, clicking a link or sending a form), your IP address and details of your device and browser. It uses cookies to tell whether you came from one of our ads and went on to the sign-up page, and can use your visit to show you our ads on other websites.</li>
+        <li>If there is an email address, phone number or postal address on the page, for example one you type into the sign-up or log-in form, Google's tag can send it to Google in scrambled (hashed) form. Google uses it to match your visit to a Google account that saw our ad.</li>
+        <li>This stops when you sign in, so it does not cover your feed, messages or calls. It does not run on password-reset links or in our mobile apps.</li>
+      </ul>
+      <p>Your choices about both:</p>
+      <ul>
         <li>
           You may opt out of personalised advertising by visiting{' '}
           <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer">Google Ads Settings</a>,

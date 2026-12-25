@@ -66,7 +66,8 @@ const start = () => {
     }
 
     // Logged-out public pages and content pages (portfolio, about, legal) only.
-    if (isAdPage(window.location.pathname, { publicApp: usePublicApp })) loadAdSense();
+    const signedIn = hasStoredSession();
+    if (isAdPage(window.location.pathname, { publicApp: usePublicApp, signedIn })) loadAdSense();
   });
 };
 

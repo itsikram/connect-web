@@ -457,7 +457,7 @@ const DownloadApp = () => {
         </section>
 
         <p className="download-app-note">
-          New to Connect? <Link to="/signup">Create a free account</Link> or{" "}
+          New to Connect? <Link to="/signup" reloadDocument>Create a free account</Link> or{" "}
           <Link to="/about">learn more about the Connect App</Link>.
         </p>
       </div>

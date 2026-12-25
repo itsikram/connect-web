@@ -70,8 +70,8 @@ const AboutConnect = () => {
             Connect BD
           </Link>
           <div className="landing-nav-links">
-            <Link to="/login">Log In</Link>
-            <Link to="/signup" className="landing-nav-cta">Sign Up</Link>
+            <Link to="/login" reloadDocument>Log In</Link>
+            <Link to="/signup" reloadDocument className="landing-nav-cta">Sign Up</Link>
           </div>
         </nav>
 
@@ -139,7 +139,7 @@ const AboutConnect = () => {
             <h2>Join Connect today</h2>
             <p>Create your free account and start connecting in under a minute.</p>
             <div className="download-buttons">
-              <Link to="/signup" className="download-btn">
+              <Link to="/signup" reloadDocument className="download-btn">
                 <span className="platform">Free</span>
                 <span className="store">Create account</span>
               </Link>

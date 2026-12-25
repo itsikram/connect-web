@@ -152,8 +152,8 @@ const PublicProfile = () => {
             Connect BD
           </Link>
           <div className="landing-nav-links">
-            <Link to="/login" state={{ from: `/${username}` }}>Log In</Link>
-            <Link to="/signup" className="landing-nav-cta">Sign Up</Link>
+            <Link to="/login" reloadDocument>Log In</Link>
+            <Link to="/signup" reloadDocument className="landing-nav-cta">Sign Up</Link>
           </div>
         </nav>
 
@@ -187,10 +187,10 @@ const PublicProfile = () => {
               <p className="public-profile-username">@{p.username}</p>
               {p.bio ? <p className="public-profile-bio">{p.bio}</p> : null}
               <div className="hero-buttons">
-                <Link to="/login" state={{ from: `/${p.username}` }} className="landing-btn landing-btn--primary">
+                <Link to="/login" reloadDocument className="landing-btn landing-btn--primary">
                   Log in to connect with {p.name.split(' ')[0]}
                 </Link>
-                <Link to="/signup" className="landing-btn landing-btn--secondary">
+                <Link to="/signup" reloadDocument className="landing-btn landing-btn--secondary">
                   Join Connect
                 </Link>
               </div>
@@ -202,7 +202,7 @@ const PublicProfile = () => {
                 The account may not exist, or its owner keeps it private. Log in to Connect to see more.
               </p>
               <div className="hero-buttons">
-                <Link to="/login" state={{ from: `/${username}` }} className="landing-btn landing-btn--primary">
+                <Link to="/login" reloadDocument className="landing-btn landing-btn--primary">
                   Log In
                 </Link>
                 <Link to="/" className="landing-btn landing-btn--secondary">

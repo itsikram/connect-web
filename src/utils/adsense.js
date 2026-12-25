@@ -8,8 +8,12 @@ export const ADSENSE_CLIENT = 'ca-pub-4087828229547158';
 const AD_PAGE_RE =
   /^\/(about|download-app|privacy(-policy)?|terms(-of-service)?|portfolio(\/.*)?)\/?$/;
 
-export const isAdPage = (pathname, { publicApp }) =>
-  publicApp || AD_PAGE_RE.test(pathname);
+// Nobody who is signed in gets them: the script would stay on the page when
+// they move on to their feed and messages.
+export const isAdPage = (pathname, { publicApp, signedIn }) =>
+  !signedIn && (publicApp || AD_PAGE_RE.test(pathname));
+
+export const adsRequested = () => !!window.__adsenseRequested;
 
 // Loaded once the page is idle so ads never compete with the first paint.
 export const loadAdSense = () => {
