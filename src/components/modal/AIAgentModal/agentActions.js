@@ -30,7 +30,6 @@ import {
   isOffline,
   normalizeServerUrl,
 } from "../../../utils/offlineUtils";
-import { generateGameId, emitSocket } from "../../../pages/ludo/utils/socketHelpers";
 import { getRecoverySupportMessage } from "../../../utils/rehabApi";
 import { isHealthAction, planHealthAction } from "./agentHealth";
 import { addYoutubeDownload } from "../../../utils/ytDownloadJobs";
@@ -353,8 +352,9 @@ export const alreadyInCallResult = () => ({
   } call. End it first, then ask me again.`,
 });
 
-// The server hosts Ludo games: create one with the invitees' seats and open it.
-const createLudoOnServer = (payload) =>
+// The server hosts Ludo and chess games: create one with the invitees' seats
+// and open it. The server also sends the invitations.
+const createGameOnServer = (event, payload) =>
   new Promise((resolve) => {
     if (!socket?.emit) {
       resolve({ ok: false, message: "Not connected to the game server." });
@@ -364,7 +364,7 @@ const createLudoOnServer = (payload) =>
       () => resolve({ ok: false, message: "The game server didn't answer." }),
       10000,
     );
-    socket.emit("ludo:create", payload, (result) => {
+    socket.emit(event, payload, (result) => {
       clearTimeout(timer);
       resolve(result || { ok: false });
     });
@@ -381,7 +381,7 @@ const startOnlineLudo = async ({ invitees = [], myProfile, go }) => {
     };
   }
 
-  const result = await createLudoOnServer({
+  const result = await createGameOnServer("ludo:create", {
     playerCount: seated.length + 1,
     seats: seated.map((item) => ({
       kind: "invite",
@@ -414,29 +414,29 @@ const startOnlineLudo = async ({ invitees = [], myProfile, go }) => {
   };
 };
 
-const sendGameInviteNotification = async ({
-  connect,
-  myProfile,
-  game,
-  gameId,
-}) => {
-  const isLudo = game === "ludo";
-  await api.post("/web-notification/send-to-all-browsers", {
-    profileId: connect._id,
-    notificationData: {
-      title: isLudo ? "Ludo Invitation" : "Chess Invitation",
-      text: `${myProfile?.fullName || "A connect"} invited you to play ${isLudo ? "Ludo" : "Chess"}`,
-      icon: myProfile?.profilePic,
-      link: `/${isLudo ? "ludo-game" : "chess-game"}?gameId=${encodeURIComponent(gameId)}`,
-      type: isLudo ? "ludo_invite" : "chess_invite",
-      data: {
-        gameId,
-        inviterId: myProfile?._id,
-        inviterName: myProfile?.fullName,
-        inviterAvatar: myProfile?.profilePic,
-      },
+const startOnlineChess = async ({ connect, myProfile, go }) => {
+  const result = await createGameOnServer("chess:create", {
+    opponent: { kind: "invite", profileId: connect._id },
+    color: "w",
+    host: {
+      name: myProfile?.fullName,
+      avatar: myProfile?.profilePic,
+      cover: myProfile?.coverPic,
     },
   });
+  if (!result?.ok) {
+    return {
+      success: false,
+      message: `Couldn't start Chess: ${result?.message || "try again in a moment."}`,
+    };
+  }
+  go(`/chess-game/${encodeURIComponent(result.gameId)}`);
+  const name = getConnectDisplayName(connect);
+  return {
+    success: true,
+    message: `♟️ Chess started and invitation sent to ${name}.`,
+    memory: { lastConnectName: name },
+  };
 };
 
 const loadQueryData = async ({
@@ -1076,48 +1076,8 @@ export const executeAction = async ({
         return startOnlineLudo({ invitees, myProfile, go });
       }
 
-      case "INVITE_CHESS": {
-        const gid = generateGameId();
-        try {
-          localStorage.setItem(
-            "chess_invite_target",
-            JSON.stringify({
-              connectId: connect._id,
-              connectName,
-              friendAvatar: connect.profilePic,
-              gameId: gid,
-            }),
-          );
-        } catch (_) {}
-        emitSocket(socket, "chess:join", {
-          gameId: gid,
-          name: myProfile?.fullName || "Player",
-          avatar: myProfile?.profilePic,
-        });
-        emitSocket(socket, "chess:invite", {
-          to: connect._id,
-          by: myProfile?._id,
-          name: myProfile?.fullName || "Player",
-          avatar: myProfile?.profilePic,
-          cover: myProfile?.coverPic,
-          gameId: gid,
-          ts: Date.now(),
-        });
-        try {
-          await sendGameInviteNotification({
-            connect,
-            myProfile,
-            game: "chess",
-            gameId: gid,
-          });
-        } catch (_) {}
-        go(`/chess-game?gameId=${encodeURIComponent(gid)}`);
-        return {
-          success: true,
-          message: `♟️ Chess started and invitation sent to ${connectName}.`,
-          memory: { lastConnectName: connectName },
-        };
-      }
+      case "INVITE_CHESS":
+        return startOnlineChess({ connect, myProfile, go });
 
       // ── Block ──────────────────────────────────────────────────────────────
       case "BLOCK": {

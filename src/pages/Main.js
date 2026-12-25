@@ -30,9 +30,7 @@ import {
   resolveLudoInviteNotifications,
 } from "../utils/ludoInviteUtils";
 import {
-  isUserInChessGame,
   markChessInviteHandled,
-  setActiveChessGameId,
   shouldShowChessInviteAlert,
   resolveChessInviteNotifications,
 } from "../utils/chessInviteUtils";
@@ -196,7 +194,7 @@ const PreferenceSetting = lazy(() => import("../components/setting/PreferenceSet
 const PermissionsSetting = lazy(() => import("../components/setting/PermissionsSetting.js"));
 const Youtebe = lazy(() => import("./Youtebe.js"));
 const LudoGame = lazy(() => import("./ludo"));
-const ChessGame = lazy(() => import("./ChessGame"));
+const ChessGame = lazy(() => import("./chess"));
 const MediaPlayer = lazy(() => import("./MediaPlayer.js"));
 
 // The Media Player used to live at /video-player. Old links (bookmarks, the
@@ -1922,7 +1920,8 @@ const Main = () => {
     };
   }, [profileId, myProfile?._id, isAuthenticated, navigate]);
 
-  // Global chess game invitation handlers - work throughout the entire app
+  // Global chess invites, the same way as Ludo's above. The chess page handles
+  // its own, so no toasts while it is open.
   useEffect(() => {
     if (!profileId || !myProfile?._id || !isAuthenticated) return;
 
@@ -1935,345 +1934,119 @@ const Main = () => {
       }
     };
 
-    const removePendingInvite = (gameId, from) => {
-      setPendingChessInvites((prev) =>
-        prev.filter(
-          (inv) =>
-            !(
-              String(inv.gameId) === String(gameId) &&
-              String(inv.from) === String(from)
-            ),
-        ),
-      );
-    };
+    const normalize = (x) => ({
+      from: x.by ?? x.from,
+      name: x.name,
+      avatar: x.avatar,
+      cover: x.cover,
+      gameId: x.gameId,
+      reinvite: x.reinvite === true,
+      inviteId: x.inviteId,
+      ts: x.ts || Date.now(),
+    });
 
-    const upsertPendingInvite = (invite) => {
-      if (!invite?.gameId || !invite?.from) return;
-      setPendingChessInvites((prev) => {
-        const exists = prev.some(
-          (item) =>
-            String(item.gameId) === String(invite.gameId) &&
-            String(item.from) === String(invite.from),
-        );
-        if (exists) {
-          return [
-            invite,
-            ...prev.filter(
-              (item) =>
-                !(
-                  String(item.gameId) === String(invite.gameId) &&
-                  String(item.from) === String(invite.from)
-                ),
-            ),
-          ].slice(0, 20);
-        }
-        return [invite, ...prev].slice(0, 20);
-      });
+    const removePendingInvite = (gameId) => {
+      setPendingChessInvites((prev) =>
+        prev.filter((inv) => String(inv.gameId) !== String(gameId)),
+      );
     };
 
     const acceptChessInvite = (invite) => {
       if (!invite?.gameId) return;
-      try {
-        dismissInviteToast();
-        markChessInviteHandled(invite.gameId, invite.from);
-        setActiveChessGameId(invite.gameId);
-        removePendingInvite(invite.gameId, invite.from);
-        resolveChessInviteNotifications(invite.gameId, invite.from);
-
-        try {
-          if (socket && socket.connected) {
-            socket.emit("chess:invites:dismiss", {
-              gameId: invite.gameId,
-              by: invite.from,
-            });
-          }
-        } catch (_e) {}
-
-        const inviteData = {
-          from: invite.from,
-          name: invite.name,
-          avatar: invite.avatar,
-          cover: invite.cover,
-          gameId: invite.gameId,
-          reinvite: invite.reinvite === true,
-          inviteId: invite.inviteId,
-          ts: invite.ts || Date.now(),
-          autoAccept: true,
-          source: "notification-menu",
-        };
-        localStorage.setItem("chess_pending_invite", JSON.stringify(inviteData));
-        try {
-          window.dispatchEvent(
-            new CustomEvent("chess:pendingInviteUpdated", {
-              detail: inviteData,
-            }),
-          );
-        } catch (_e) {}
-        navigate("/chess-game");
-      } catch (error) {
-        console.error("[CHESS_INVITE] Error accepting invite:", error);
-      }
+      dismissInviteToast();
+      markChessInviteHandled(invite.gameId, invite.from);
+      removePendingInvite(invite.gameId);
+      resolveChessInviteNotifications(invite.gameId, invite.from);
+      navigate(`/chess-game/${encodeURIComponent(invite.gameId)}`, {
+        state: { acceptInvite: true },
+      });
     };
 
     const declineChessInvite = (invite) => {
       if (!invite?.gameId) return;
+      markChessInviteHandled(invite.gameId, invite.from);
+      removePendingInvite(invite.gameId);
+      resolveChessInviteNotifications(invite.gameId, invite.from);
+      dismissInviteToast();
       try {
-        markChessInviteHandled(invite.gameId, invite.from);
-        removePendingInvite(invite.gameId, invite.from);
-        resolveChessInviteNotifications(invite.gameId, invite.from);
-        if (socket && socket.connected) {
-          socket.emit("chess:invites:dismiss", {
-            gameId: invite.gameId,
-            by: invite.from,
-          });
-        }
-        if (currentChessInviteToastIdRef.current !== null) {
-          dismissInviteToast();
-        }
-      } catch (_e) {
-        console.error("[CHESS_INVITE] Error declining invite:", _e);
-      }
+        socket?.emit("chess:invites:dismiss", {
+          gameId: invite.gameId,
+          by: invite.from,
+        });
+      } catch (_e) {}
     };
 
     window.acceptChessInviteFromHeader = acceptChessInvite;
     window.declineChessInviteFromHeader = declineChessInvite;
 
-    const onInvite = (payload) => {
-      try {
-        if (!payload) return;
-        if (location.pathname.includes("/chess-game")) {
-          try {
-            const activeInvite = localStorage.getItem("chess_pending_invite");
-            const parsedInvite = activeInvite ? JSON.parse(activeInvite) : null;
-            const samePendingGame =
-              parsedInvite?.gameId &&
-              String(parsedInvite.gameId) === String(payload.gameId);
-            if (samePendingGame || isUserInChessGame(payload.gameId)) {
-              if (socket && socket.connected) {
-                socket.emit("chess:invites:dismiss", {
-                  gameId: payload.gameId,
-                  by: payload.by,
-                });
-              }
-              return;
-            }
-          } catch (_e) {}
-        }
-        if (payload.to && String(payload.to) !== String(myProfile._id)) return;
+    const onChessPage = () =>
+      window.location.pathname.startsWith("/chess-game");
 
-        if (!payload.reinvite && isUserInChessGame(payload.gameId)) {
-          try {
-            if (socket && socket.connected) {
-              socket.emit("chess:invites:dismiss", {
-                gameId: payload.gameId,
-                by: payload.by,
-              });
-            }
-          } catch (_e) {}
-          return;
-        }
-
-        if (!shouldShowChessInviteAlert(payload.gameId, payload.by, payload)) {
-          return;
-        }
-
-        const inviteKey = payload.inviteId || `${payload.gameId}:${payload.by}`;
-        const now = Date.now();
-        const lastShownTime = shownChessInviteToastsRef.current.get(inviteKey);
-        if (lastShownTime && now - lastShownTime < 30000) {
-          return;
-        }
-
-        shownChessInviteToastsRef.current.set(inviteKey, now);
-        for (const [key, timestamp] of shownChessInviteToastsRef.current.entries()) {
-          if (now - timestamp > 60000) {
-            shownChessInviteToastsRef.current.delete(key);
-          }
-        }
-
-        const invite = {
-          from: payload.by,
-          name: payload.name,
-          avatar: payload.avatar,
-          cover: payload.cover,
-          gameId: payload.gameId,
-          reinvite: payload.reinvite === true,
-          inviteId: payload.inviteId,
-          ts: payload.ts || now,
-        };
-
-        upsertPendingInvite(invite);
-        dismissInviteToast();
-
-        const toastId = showChessInviteToast(
-          payload.name || "A connect",
-          payload.avatar,
-          () => {
-            acceptChessInvite(invite);
-          },
-          () => {
-            declineChessInvite(invite);
-            if (currentChessInviteToastIdRef.current === toastId) {
-              currentChessInviteToastIdRef.current = null;
-            }
-          },
-        );
-        currentChessInviteToastIdRef.current = toastId;
-      } catch (error) {
-        console.error("[CHESS_INVITE] Error handling invite:", error);
+    const announce = (invite) => {
+      if (onChessPage()) return;
+      if (!shouldShowChessInviteAlert(invite.gameId, invite.from, invite)) return;
+      const inviteKey = invite.inviteId || `${invite.gameId}:${invite.from}`;
+      const now = Date.now();
+      const lastShown = shownChessInviteToastsRef.current.get(inviteKey);
+      if (lastShown && now - lastShown < 30000) return;
+      shownChessInviteToastsRef.current.set(inviteKey, now);
+      for (const [key, ts] of shownChessInviteToastsRef.current.entries()) {
+        if (now - ts > 60000) shownChessInviteToastsRef.current.delete(key);
       }
+      dismissInviteToast();
+      const toastId = showChessInviteToast(
+        invite.name || "A connect",
+        invite.avatar,
+        () => acceptChessInvite(invite),
+        () => {
+          declineChessInvite(invite);
+          if (currentChessInviteToastIdRef.current === toastId) {
+            currentChessInviteToastIdRef.current = null;
+          }
+        },
+      );
+      currentChessInviteToastIdRef.current = toastId;
+    };
+
+    const onInvite = (payload) => {
+      if (!payload?.gameId) return;
+      if (payload.to && String(payload.to) !== String(myProfile._id)) return;
+      const invite = normalize(payload);
+      setPendingChessInvites((prev) =>
+        [invite, ...prev.filter((i) => String(i.gameId) !== String(invite.gameId))].slice(0, 20),
+      );
+      announce(invite);
     };
 
     const onInvites = (payload) => {
-      try {
-        const arr = Array.isArray(payload?.invites) ? payload.invites : [];
-        const normalized = arr.map((x) => ({
-          from: x.by ?? x.from,
-          name: x.name,
-          avatar: x.avatar,
-          cover: x.cover,
-          gameId: x.gameId,
-          reinvite: x.reinvite === true,
-          inviteId: x.inviteId,
-          ts: x.ts || Date.now(),
-        }));
-
-        const filteredNormalized = normalized.filter((inv) => {
-          if (!inv.reinvite && isUserInChessGame(inv.gameId)) {
-            try {
-              if (socket && socket.connected) {
-                socket.emit("chess:invites:dismiss", {
-                  gameId: inv.gameId,
-                  by: inv.from,
-                });
-              }
-            } catch (_e) {}
-            return false;
-          }
-          if (location.pathname.includes("/chess-game")) {
-            try {
-              const activeInvite = localStorage.getItem("chess_pending_invite");
-              const parsedInvite = activeInvite
-                ? JSON.parse(activeInvite)
-                : null;
-              const samePendingGame =
-                parsedInvite?.gameId &&
-                String(parsedInvite.gameId) === String(inv.gameId);
-              if (samePendingGame) {
-                if (socket && socket.connected) {
-                  socket.emit("chess:invites:dismiss", {
-                    gameId: inv.gameId,
-                    by: inv.from,
-                  });
-                }
-                return false;
-              }
-            } catch (_e) {}
-          }
-          return shouldShowChessInviteAlert(inv.gameId, inv.from, inv);
-        });
-
-        filteredNormalized.forEach(upsertPendingInvite);
-
-        const now = Date.now();
-        const newInvites = filteredNormalized.filter((inv) => {
-          const inviteKey = inv.inviteId || `${inv.gameId}:${inv.from}`;
-          const lastShownTime = shownChessInviteToastsRef.current.get(inviteKey);
-          if (lastShownTime && now - lastShownTime < 30000) {
-            return false;
-          }
-          shownChessInviteToastsRef.current.set(inviteKey, now);
-          return true;
-        });
-
-        for (const [key, timestamp] of shownChessInviteToastsRef.current.entries()) {
-          if (now - timestamp > 60000) {
-            shownChessInviteToastsRef.current.delete(key);
-          }
-        }
-
-        dismissInviteToast();
-
-        if (newInvites.length > 0) {
-          const inv = newInvites[0];
-          const toastId = showChessInviteToast(
-            inv.name || "A connect",
-            inv.avatar,
-            () => {
-              acceptChessInvite(inv);
-            },
-            () => {
-              declineChessInvite(inv);
-              if (currentChessInviteToastIdRef.current === toastId) {
-                currentChessInviteToastIdRef.current = null;
-              }
-            },
-          );
-          currentChessInviteToastIdRef.current = toastId;
-        }
-      } catch (error) {
-        console.error("[CHESS_INVITES] Error handling invites:", error);
-      }
-    };
-
-    const onState = (payload) => {
-      try {
-        if (!payload?.gameId) return;
-        const pid = myProfile?._id ? String(myProfile._id) : "";
-        const isPlayer =
-          (payload.whitePlayer && String(payload.whitePlayer) === pid) ||
-          (payload.blackPlayer && String(payload.blackPlayer) === pid);
-        if (!isPlayer) return;
-
-        setActiveChessGameId(payload.gameId);
-        markChessInviteHandled(payload.gameId, payload.from);
-        resolveChessInviteNotifications(payload.gameId, payload.from);
-        setPendingChessInvites((prev) =>
-          prev.filter((inv) => String(inv.gameId) !== String(payload.gameId)),
-        );
-        dismissInviteToast();
-      } catch (error) {
-        console.error("[CHESS_STATE] Error handling state event:", error);
-      }
+      const list = (Array.isArray(payload?.invites) ? payload.invites : [])
+        .map(normalize)
+        .filter((inv) => inv.gameId);
+      setPendingChessInvites(list.slice(0, 20));
+      // An invite that is no longer open: drop its toast.
+      if (!list.length) dismissInviteToast();
+      if (list[0]) announce(list[0]);
     };
 
     if (socket) {
       socket.on("chess:invite", onInvite);
       socket.on("chess:invites", onInvites);
-      socket.on("chess:state", onState);
-
-      const requestInvites = () => {
+      if (socket.connected) {
         try {
           socket.emit("chess:invites:get", {});
         } catch (_e) {}
-      };
-      if (socket.connected) {
-        requestInvites();
       }
-      socket.on("connect", requestInvites);
-
-      return () => {
-        delete window.acceptChessInviteFromHeader;
-        delete window.declineChessInviteFromHeader;
-        socket.off("chess:invite", onInvite);
-        socket.off("chess:invites", onInvites);
-        socket.off("chess:state", onState);
-        socket.off("connect", requestInvites);
-      };
     }
 
     return () => {
       delete window.acceptChessInviteFromHeader;
       delete window.declineChessInviteFromHeader;
+      if (socket) {
+        socket.off("chess:invite", onInvite);
+        socket.off("chess:invites", onInvites);
+      }
     };
-  }, [
-    profileId,
-    myProfile?._id,
-    isAuthenticated,
-    navigate,
-    socket,
-    location.pathname,
-  ]);
+  }, [profileId, myProfile?._id, isAuthenticated, navigate]);
 
   useEffect(() => {
     dispatch(setBodyHeight(window.innerHeight));
@@ -2890,9 +2663,8 @@ const Main = () => {
 
             {/* /ludo-game is the Ludo menu; /ludo-game/:gameId opens a game. */}
             <Route path="/ludo-game/*" element={<LudoGame />} />
-            <Route path="/chess-game" element={<ChessGame />}>
-              {" "}
-            </Route>
+            {/* The same for chess: the menu, and one game under its id. */}
+            <Route path="/chess-game/*" element={<ChessGame />} />
             <Route
               path="/media-player"
               element={

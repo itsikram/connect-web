@@ -53,8 +53,7 @@ const ACCOUNT_KEYS = new Set([
   "notifiedMessageIds",
   "notifiedNotificationIds",
   "lastNotificationFetchTime",
-  "chess_game_state",
-  "chess_pending_invite",
+  "chess_last_setup",
 ]);
 const ACCOUNT_KEY_PREFIXES = ["connect.boot.v1:", "feedBoost:"];
 

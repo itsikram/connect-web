@@ -8,7 +8,7 @@ const routeLoaders = [
   { matches: (path) => path === "/downloads" || path.startsWith("/downloads/"), load: () => import("../pages/SavedVideos.js") },
   { matches: (path) => path === "/camera", load: () => import("../pages/Camera.js") },
   { matches: (path) => path === "/ludo-game" || path.startsWith("/ludo-game/"), load: () => import("../pages/ludo") },
-  { matches: (path) => path === "/chess-game", load: () => import("../pages/ChessGame") },
+  { matches: (path) => path === "/chess-game" || path.startsWith("/chess-game/"), load: () => import("../pages/chess") },
   { matches: (path) => path === "/notes", load: () => import("../pages/Notes.js") },
   { matches: (path) => path === "/tasks", load: () => import("../pages/Tasks.js") },
   { matches: (path) => path === "/timer", load: () => import("../pages/FocusTimer.js") },

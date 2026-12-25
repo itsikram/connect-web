@@ -62,20 +62,7 @@ export const clearHandledChessInvites = () => {
 
 export const isUserInChessGame = (gameId) => {
   if (!gameId) return false;
-  const activeId = getActiveChessGameId();
-  if (activeId && String(activeId) === String(gameId)) return true;
-
-  try {
-    const savedState = localStorage.getItem("chess_game_state");
-    if (savedState) {
-      const parsed = JSON.parse(savedState);
-      if (parsed?.gameId && String(parsed.gameId) === String(gameId)) {
-        return true;
-      }
-    }
-  } catch (_) {}
-
-  return false;
+  return getActiveChessGameId() === String(gameId);
 };
 
 export const shouldShowChessInviteAlert = (gameId, from, invite = null) => {

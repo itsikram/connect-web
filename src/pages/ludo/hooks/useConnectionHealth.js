@@ -5,14 +5,14 @@ const SLOW_AFTER_MS = 3500;
 const OFFLINE_GRACE_MS = 800;
 
 /**
- * Whether the online Ludo connection is usable: "offline" once the socket has
- * been down for a moment, "slow" when a ludo:ping round trip takes longer
- * than SLOW_AFTER_MS, otherwise "ok". Latency is only judged once the server
+ * Whether the online game's connection is usable (Ludo and chess): "offline"
+ * once the socket has been down for a moment, "slow" when a ping round trip
+ * takes longer than SLOW_AFTER_MS, otherwise "ok". Latency is only judged once the server
  * has answered a ping, so an older server without the handler never reads as
  * slow. With a gameId the ping is also the heartbeat that keeps this player's
  * seat marked as present on the server.
  */
-export const useConnectionHealth = (active, connected, socketRef, gameId = null) => {
+export const useConnectionHealth = (active, connected, socketRef, gameId = null, pingEvent = "ludo:ping") => {
   const [health, setHealth] = useState("ok");
   const pendingSinceRef = useRef(null);
   const serverAnswersPingRef = useRef(false);
@@ -34,7 +34,7 @@ export const useConnectionHealth = (active, connected, socketRef, gameId = null)
       if (!socket || !socket.connected || pendingSinceRef.current != null) return;
       const sentAt = Date.now();
       pendingSinceRef.current = sentAt;
-      socket.emit("ludo:ping", gameId ? { gameId } : {}, () => {
+      socket.emit(pingEvent, gameId ? { gameId } : {}, () => {
         serverAnswersPingRef.current = true;
         if (disposed || pendingSinceRef.current !== sentAt) return;
         pendingSinceRef.current = null;
@@ -55,7 +55,7 @@ export const useConnectionHealth = (active, connected, socketRef, gameId = null)
       clearInterval(watch);
       clearInterval(pinger);
     };
-  }, [active, connected, socketRef, gameId]);
+  }, [active, connected, socketRef, gameId, pingEvent]);
 
   return health;
 };

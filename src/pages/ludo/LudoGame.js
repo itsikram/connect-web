@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
-import api from "../../api/api";
 import siteConfig from "../../config/config.json";
 import { unlockAudio, resumeAudioFromGesture } from "../../utils/audioUnlock";
 import "./LudoGame.css";
@@ -33,6 +32,8 @@ import { useLudoVoice } from "./hooks/useLudoVoice";
 import { useConnectionHealth } from "./hooks/useConnectionHealth";
 import { useLudoSocket } from "./hooks/useLudoSocket";
 import { useServerGame } from "./hooks/useServerGame";
+import { useConnectSearch } from "./hooks/useConnectSearch";
+import { useBoardRoom } from "./hooks/useBoardRoom";
 import { showLudoInviteToast, dismissToast } from "../../utils/toastUtils";
 import {
   clearActiveLudoGameId,
@@ -104,14 +105,12 @@ const useBoardMetrics = () => {
   }, []);
   const compact = win.width <= 768;
   const padding = Math.min(20, Math.max(8, win.width * 0.04));
-  const availableWidth = Math.max(200, win.width - padding * 2);
-  const availableHeight = Math.max(200, win.height - (compact ? 210 : 230));
   const max = compact ? 520 : 600;
-  const min = compact ? 280 : 300;
-  const boardSize = Math.round(
-    Math.max(Math.min(min, availableWidth), Math.min(max, Math.min(availableWidth, availableHeight, max))),
-  );
+  // The page never scrolls: the board takes the room the page leaves for it.
+  const { pageRef, size } = useBoardRoom(".ludo-board-wrap", { max });
+  const boardSize = size ?? Math.round(Math.max(200, Math.min(max, win.width - padding * 2, win.height - 300)));
   return {
+    pageRef,
     boardSize,
     cellSize: boardSize / 15,
     padding,
@@ -268,65 +267,6 @@ const useInvites = ({ socket, connected, me, currentGameId, onAccept, playSound 
   useEffect(() => () => dismissToastNow(), [dismissToastNow]);
 
   return { invites, accept, decline };
-};
-
-// ------------------------------------------------------- connect search
-
-const useConnectSearch = (me, active) => {
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [list, setList] = useState([]);
-  const timerRef = useRef(null);
-
-  useEffect(() => {
-    if (!active || !me) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await api.get("/connects/getConnects", { params: { profile: me } });
-        const body = res?.data;
-        const users = Array.isArray(body) ? body : Array.isArray(body?.connects) ? body.connects : [];
-        if (!cancelled) setList(users.filter((u) => u?._id && String(u._id) !== String(me)));
-      } catch (_e) {
-        if (!cancelled) setList([]);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [active, me]);
-
-  useEffect(() => () => clearTimeout(timerRef.current), []);
-
-  const onChange = useCallback(
-    (text) => {
-      setQuery(text);
-      clearTimeout(timerRef.current);
-      const q = (text || "").trim();
-      if (q.length < 2) {
-        setResults([]);
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      timerRef.current = setTimeout(async () => {
-        try {
-          const res = await api.get(`/search?input=${encodeURIComponent(q)}`);
-          const body = res?.data;
-          const users = Array.isArray(body) ? body : Array.isArray(body?.users) ? body.users : [];
-          setResults(users.filter((u) => u?._id && String(u._id) !== String(me)));
-        } catch (_e) {
-          setResults([]);
-        } finally {
-          setLoading(false);
-        }
-      }, 300);
-    },
-    [me],
-  );
-
-  return { query, results, loading, list, onChange };
 };
 
 // ================================================================== menu
@@ -1406,45 +1346,14 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
 
       <div
         className="ludo-stage"
+        ref={metrics.pageRef}
         style={{ paddingLeft: metrics.padding, paddingRight: metrics.padding }}
       >
         {notice && (
-          <div className="ludo-notice" role="alert" style={{ maxWidth: BOARD_SIZE }}>
+          <div className="ludo-notice ludo-notice--over" role="alert">
             {notice}
           </div>
         )}
-        {!isMember && !showJoinPrompt && (
-          <div className="ludo-peer-banner" role="status" style={{ maxWidth: BOARD_SIZE }}>
-            <span className="ludo-peer-banner__text">You're watching this game.</span>
-          </div>
-        )}
-        {offlinePeers.length > 0 && (
-          <div
-            className="ludo-peer-banner"
-            data-testid="ludo-peer-offline"
-            role="status"
-            aria-live="polite"
-            style={{ maxWidth: BOARD_SIZE }}
-          >
-            <span className="ludo-spinner ludo-spinner--sm" aria-hidden="true" />
-            <span className="ludo-peer-banner__text">
-              {offlinePeers.map(({ seat }) => seat.name || "A player").join(", ")}{" "}
-              {offlinePeers.length === 1 ? "is" : "are"} away. Their turns are skipped until they're back.
-            </span>
-            {isHost &&
-              offlinePeers.map(({ index }) => (
-                <button
-                  key={`peer-bot-${index}`}
-                  type="button"
-                  className="ludo-btn ludo-btn--sm ludo-peer-banner__btn"
-                  onClick={() => replaceWithComputer(index)}
-                >
-                  Use computer
-                </button>
-              ))}
-          </div>
-        )}
-
         <div className={`ludo-board-wrap${fx.boardFx ? ` ${fx.boardFx}` : ""}`} style={{ width: BOARD_SIZE, height: BOARD_SIZE }}>
           <FunFxLayer bursts={fx.fxBursts} onDone={fx.removeFxBurst} />
           <PausedOverlay
@@ -1592,7 +1501,38 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
           </div>
         </div>
 
-        <div className="ludo-dock" style={{ maxWidth: BOARD_SIZE }}>
+        <div className="ludo-dock">
+          {!isMember && !showJoinPrompt && (
+            <div className="ludo-peer-banner" role="status">
+              <span className="ludo-peer-banner__text">You're watching this game.</span>
+            </div>
+          )}
+          {offlinePeers.length > 0 && (
+            <div
+              className="ludo-peer-banner"
+              data-testid="ludo-peer-offline"
+              role="status"
+              aria-live="polite"
+            >
+              <span className="ludo-spinner ludo-spinner--sm" aria-hidden="true" />
+              <span className="ludo-peer-banner__text">
+                {offlinePeers.map(({ seat }) => seat.name || "A player").join(", ")}{" "}
+                {offlinePeers.length === 1 ? "is" : "are"} away. Their turns are skipped
+              <span className="ludo-peer-banner__more"> until they're back</span>.
+              </span>
+              {isHost &&
+                offlinePeers.map(({ index }) => (
+                  <button
+                    key={`peer-bot-${index}`}
+                    type="button"
+                    className="ludo-btn ludo-btn--sm ludo-peer-banner__btn"
+                    onClick={() => replaceWithComputer(index)}
+                  >
+                    Use computer
+                  </button>
+                ))}
+            </div>
+          )}
           <div className="ludo-dock__label">Current Turn</div>
           <div className="ludo-turn" style={{ background: currentSeat?.color || "#2ec4b6" }}>
             {currentSeat?.avatar ? (
@@ -1686,7 +1626,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
             </button>
             <button
               type="button"
-              className="ludo-tool"
+              className="ludo-tool ludo-tool--spare"
               onClick={() => {
                 fx.playSound("buttonClick");
                 const s = conn.socketRef.current;

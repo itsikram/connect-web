@@ -119,7 +119,7 @@ export function getNotificationLink(notification) {
     if (notification?.type === 'chess_invite') {
         const gameId = data.gameId || notification?.gameId;
         return gameId
-            ? `/chess-game?gameId=${encodeURIComponent(String(gameId))}`
+            ? `/chess-game/${encodeURIComponent(String(gameId))}`
             : '/chess-game';
     }
 

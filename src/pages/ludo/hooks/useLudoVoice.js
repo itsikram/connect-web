@@ -24,19 +24,26 @@ const hashUid = (id) => {
   return Math.abs(hash) || 1;
 };
 
-const channelFromGameId = (gameId) => {
+const channelFromGameId = (gameId, prefix) => {
   const raw = String(gameId || "")
     .replace(/[^a-zA-Z0-9]/g, "")
     .slice(0, 48);
-  return `ludo${raw || "voice"}`;
+  return `${prefix}${raw || "voice"}`;
 };
 
+/**
+ * Voice chat between the players of one game (Ludo and chess). With
+ * `startMuted` a player only listens, and the browser asks for the microphone
+ * when they first turn it on.
+ */
 export const useLudoVoice = ({
   enabled = false,
   gameId,
   profileId,
+  channelPrefix = "ludo",
+  startMuted = false,
 }) => {
-  const [micOn, setMicOn] = useState(true);
+  const [micOn, setMicOn] = useState(!startMuted);
   const [voiceReady, setVoiceReady] = useState(false);
   const [voiceConnecting, setVoiceConnecting] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
@@ -48,11 +55,11 @@ export const useLudoVoice = ({
   const clientRef = useRef(null);
   const localTrackRef = useRef(null);
   const joinGenRef = useRef(0);
-  const micOnRef = useRef(true);
+  const micOnRef = useRef(!startMuted);
   const enabledRef = useRef(enabled);
 
   const numericUid = useMemo(() => hashUid(profileId), [profileId]);
-  const channelName = useMemo(() => channelFromGameId(gameId), [gameId]);
+  const channelName = useMemo(() => channelFromGameId(gameId, channelPrefix), [gameId, channelPrefix]);
 
   useEffect(() => {
     micOnRef.current = micOn;
@@ -172,7 +179,8 @@ export const useLudoVoice = ({
         return;
       }
 
-      try {
+      const listenOnly = startMuted && !micOnRef.current;
+      if (!listenOnly) try {
         const mic = await AgoraRTC.createMicrophoneAudioTrack({
           AEC: true,
           ANS: true,
@@ -224,6 +232,7 @@ export const useLudoVoice = ({
     numericUid,
     playRemoteUser,
     profileId,
+    startMuted,
     teardownClient,
   ]);
 

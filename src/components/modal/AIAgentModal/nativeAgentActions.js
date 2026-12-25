@@ -345,7 +345,7 @@ const KNOWN_CLEAN_PATHS = new Map(
   [...KNOWN_PATHS].filter((path) => path.startsWith("/")).map((path) => [cleanPath(path), path]),
 );
 // Pages whose own sub-pages may be opened directly.
-const OPEN_SECTIONS = /^\/(?:health|rehab|ludo-game|watch|post|story|message)\/[\w-]+(?:\/[\w-]+)?$/i;
+const OPEN_SECTIONS = /^\/(?:health|rehab|ludo-game|chess-game|watch|post|story|message)\/[\w-]+(?:\/[\w-]+)?$/i;
 
 /** A real page for a path the model wrote, or null. */
 const resolvePath = (path) => {
