@@ -51,7 +51,7 @@ const PrivacyPolicy = () => {
         <li>
           With service providers that help us run the Service, and only what they need for it: hosting and
           file storage (including Google Drive and Cloudinary), calls (Agora), push notifications (Google
-          Firebase and Expo), voice typing and AI answers (Google, OpenAI, Groq and Deepgram) and payments.
+          Firebase and Expo), voice typing and AI answers (Google, OpenAI, Anthropic, Groq and Deepgram) and payments.
         </li>
         <li>With advertising partners such as Google, which use cookies to show ads on public pages of our website and to measure how well our own ads work (see section 4). Our mobile apps show no ads and do not contain these tools.</li>
         <li>When required by law, or to protect the rights, safety and property of our users or others.</li>
