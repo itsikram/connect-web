@@ -36,7 +36,21 @@ export const markCallActive = (kind, channelName) => {
   if (!wasBusy) notifyBusyChange(true);
 };
 
+// Who I am calling while it still rings. When that person's own call to me
+// arrives at the same moment, they are not calling someone who is "busy": the
+// server closes my call and rings theirs here (`crossed`, see callingSocket).
+let calling = null; // { kind, peerId }
+export const markCalling = (kind, peerId) => {
+  calling = { kind, peerId: String(peerId) };
+};
+export const markCallAnswered = (kind) => {
+  if (calling?.kind === kind) calling = null;
+};
+export const isCallingPeer = (peerId) =>
+  !!calling && calling.peerId === String(peerId);
+
 export const markCallIdle = (kind) => {
+  markCallAnswered(kind);
   if (!activeCalls[kind]) return;
   activeCalls[kind] = null;
   if (!isCallBusy()) notifyBusyChange(false);
@@ -49,6 +63,31 @@ export const isOtherCallActive = (kind) =>
 export const onCallBusyChange = (listener) => {
   busyListeners.add(listener);
   return () => busyListeners.delete(listener);
+};
+
+// Calls that are over here (hung up, declined, answered, cancelled), by
+// channel. A push notification can arrive after its call has ended, and an old
+// one can be tapped much later: it must not ring that call again.
+const HANDLED_CALL_TTL_MS = 10 * 60 * 1000;
+const handledCalls = new Map();
+
+export const markCallHandled = (channelName) => {
+  if (!channelName) return;
+  const now = Date.now();
+  handledCalls.forEach((at, key) => {
+    if (now - at > HANDLED_CALL_TTL_MS) handledCalls.delete(key);
+  });
+  handledCalls.set(String(channelName), now);
+};
+
+export const wasCallHandled = (channelName) => {
+  const at = handledCalls.get(String(channelName || ""));
+  return at !== undefined && Date.now() - at <= HANDLED_CALL_TTL_MS;
+};
+
+/** The server rings this channel now (older apps use one channel per pair). */
+export const forgetHandledCall = (channelName) => {
+  handledCalls.delete(String(channelName || ""));
 };
 
 export const CALL_BUSY_MESSAGE =

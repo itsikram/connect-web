@@ -1,4 +1,6 @@
 export const normalizeRingtoneId = (ringtoneId) => {
     const id = Number(ringtoneId);
-    return Number.isFinite(id) && id > 0 ? id : 1;
+    // The ringtones that exist (config/ringtones.json; the server and the app
+    // have the same five). Anything else rings with the default.
+    return Number.isInteger(id) && id >= 1 && id <= 5 ? id : 1;
 };

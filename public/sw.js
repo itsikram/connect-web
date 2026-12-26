@@ -29,7 +29,8 @@ const CALL_ACTIONS = [
 ];
 
 const DEFAULT_CALL_RINGTONE = "/assets/audio/default-ringtone.mp3";
-const CALL_RING_DURATION_MS = 30 * 1000;
+// As long as the call itself rings (the server's CALL_RING_TIMEOUT_MS).
+const CALL_RING_DURATION_MS = 60 * 1000;
 
 function buildCallOpenUrl(data = {}, callAction = "") {
   const callerId = data.callerId || data.from || "";
@@ -52,12 +53,12 @@ async function focusOrOpenCallClient(urlToOpen, message) {
   });
   for (const client of clientList) {
     if (client.url.includes(self.location.origin) && "focus" in client) {
-      await client.focus();
-      if (message) {
-        try {
-          client.postMessage(message);
-        } catch (_) {}
-      }
+      try {
+        await client.focus();
+      } catch (_) {}
+      // An open page takes the call itself. Opening its address as well loaded
+      // the page again and ended the call that had just been answered.
+      if (message && (await askPage(client, message).catch(() => false))) return client;
       if (urlToOpen && client.navigate) {
         try {
           await client.navigate(urlToOpen);
@@ -136,6 +137,17 @@ async function openForAccount(account, path) {
     } catch (_) {}
   }
   return clients.openWindow ? clients.openWindow(target.href) : null;
+}
+
+/** The caller hung up or nobody answered: its "is calling" goes away. */
+async function closeCallNotifications(channelName) {
+  if (!channelName) return;
+  try {
+    const shown = await self.registration.getNotifications();
+    shown
+      .filter((n) => n.data?.type === "incoming_call" && n.data.channelName === channelName)
+      .forEach((n) => n.close());
+  } catch (_) {}
 }
 
 async function focusExistingCallClient() {
@@ -698,6 +710,9 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil(
     (async () => {
+      if (payloadData.type === "missed_call") {
+        await closeCallNotifications(payloadData.channelName);
+      }
       // For an account that is signed in here but not in use: the open pages
       // show someone else's account, so they don't handle it and it always
       // gets a notification that says who it is for.

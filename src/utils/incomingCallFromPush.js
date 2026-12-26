@@ -8,6 +8,24 @@
 const RECENT_KEY = "__connect_recent_call_push";
 const DEDUPE_MS = 8000;
 
+// A notification can open the page: the call then arrives before the call
+// components have loaded. It waits here until one of them takes it.
+const PENDING_MS = 60 * 1000;
+let pending = null; // { payload, at }
+
+/** The call waiting for the "audio" or "video" call component, once. */
+export function takePendingIncomingCall(kind) {
+  if (!pending) return null;
+  const { payload, at } = pending;
+  if (Date.now() - at > PENDING_MS) {
+    pending = null;
+    return null;
+  }
+  if (payload.isAudio !== (kind === "audio")) return null;
+  pending = null;
+  return payload;
+}
+
 export function tryFocusCurrentTab() {
   if (typeof window === "undefined") return false;
 
@@ -83,6 +101,7 @@ export function dispatchIncomingCallFromPush(raw, options = {}) {
   const payload = normalizePayload(raw);
 
   if (action === "reject" || action === "reject_call") {
+    pending = null;
     window.dispatchEvent(
       new CustomEvent("rejectCallFromPush", { detail: payload }),
     );
@@ -97,9 +116,11 @@ export function dispatchIncomingCallFromPush(raw, options = {}) {
 
   if (!shouldAccept(payload)) return false;
   tryFocusCurrentTab();
-  window.dispatchEvent(
-    new CustomEvent("incomingCallFromPush", { detail: payload }),
+  // The call component of this kind marks the event as taken.
+  const untaken = window.dispatchEvent(
+    new CustomEvent("incomingCallFromPush", { detail: payload, cancelable: true }),
   );
+  pending = untaken ? { payload, at: Date.now() } : null;
   return true;
 }
 
@@ -108,6 +129,11 @@ export function initIncomingCallPushBridge() {
 
   const onSwMessage = (event) => {
     const msg = event.data || {};
+    if (msg.type === "INCOMING_CALL_ACTION" || msg.type === "INCOMING_CALL_PUSH") {
+      // This page takes the call: the worker needn't open its address, which
+      // would load the page again and end the call that was just answered.
+      event.ports?.[0]?.postMessage({ ok: true });
+    }
     if (msg.type === "INCOMING_CALL_ACTION" && msg.data) {
       dispatchIncomingCallFromPush(msg.data, { action: msg.action });
       return;

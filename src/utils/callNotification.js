@@ -9,6 +9,11 @@ import config from '../config/config.json';
 import { CALL_RING_DURATION_MS } from './callRingtone';
 
 let activeCallNotification = null;
+let closeTimer = null;
+// Bumped whenever the notification has to go. Showing one takes a few steps
+// (permission, service worker); a call that ends meanwhile used to get its
+// "is calling you" after it was over.
+let notificationToken = 0;
 const CALL_NOTIFICATION_TAG = 'incoming-call-active';
 
 const CALL_ACTIONS = [
@@ -42,6 +47,11 @@ export const showCallNotification = async ({
         return null;
     }
 
+    const closing = closeCallNotification();
+    const token = notificationToken;
+    const isOver = () => token !== notificationToken;
+    await closing;
+
     let permission = Notification.permission;
 
     if (permission === 'default') {
@@ -57,8 +67,7 @@ export const showCallNotification = async ({
         console.warn('Notification permission not granted');
         return null;
     }
-
-    await closeCallNotification();
+    if (isOver()) return null;
 
     const callTypeText = callType === 'video' ? 'Video Call' : 'Audio Call';
     const icon = callerProfilePic || config?.logo || '/logo192.png';
@@ -98,8 +107,13 @@ export const showCallNotification = async ({
             (await navigator.serviceWorker?.ready?.catch?.(() => null)) ||
             (await navigator.serviceWorker?.getRegistration?.('/'));
 
+        if (isOver()) return null;
         if (registration?.showNotification) {
             await registration.showNotification(title, options);
+            if (isOver()) {
+                await closeShownCallNotifications(payloadData.channelName);
+                return null;
+            }
             activeCallNotification = { tag: CALL_NOTIFICATION_TAG, viaSw: true };
 
             if (typeof onClick === 'function') {
@@ -113,7 +127,7 @@ export const showCallNotification = async ({
                 navigator.serviceWorker?.addEventListener?.('message', onMsg, { once: true });
             }
 
-            setTimeout(() => {
+            closeTimer = setTimeout(() => {
                 closeCallNotification();
             }, CALL_RING_DURATION_MS);
 
@@ -146,7 +160,7 @@ export const showCallNotification = async ({
 
         activeCallNotification = notification;
 
-        setTimeout(() => {
+        closeTimer = setTimeout(() => {
             if (activeCallNotification === notification) {
                 notification.close();
                 activeCallNotification = null;
@@ -160,34 +174,34 @@ export const showCallNotification = async ({
     }
 };
 
+// Call notifications on screen: this page's own and those of a push. With a
+// channel, only that call's.
+const closeShownCallNotifications = async (channelName = '') => {
+    const registration =
+        (await navigator.serviceWorker?.ready?.catch?.(() => null)) ||
+        (await navigator.serviceWorker?.getRegistration?.('/'));
+    if (!registration?.getNotifications) return;
+    const shown = await registration.getNotifications();
+    shown.forEach((n) => {
+        const isCall =
+            n.data?.type === 'incoming_call' || String(n.tag || '').startsWith('incoming-call');
+        if (isCall && (!channelName || n.data?.channelName === channelName)) n.close();
+    });
+};
+
 /**
  * Close active call notification
  */
 export const closeCallNotification = async () => {
+    notificationToken += 1;
+    clearTimeout(closeTimer);
+    closeTimer = null;
+    const shown = activeCallNotification;
+    activeCallNotification = null;
     try {
-        if (activeCallNotification && !activeCallNotification.viaSw && activeCallNotification.close) {
-            activeCallNotification.close();
-        }
-        activeCallNotification = null;
-
-        const registration =
-            (await navigator.serviceWorker?.ready?.catch?.(() => null)) ||
-            (await navigator.serviceWorker?.getRegistration?.('/'));
-        if (registration?.getNotifications) {
-            const notes = await registration.getNotifications({ tag: CALL_NOTIFICATION_TAG });
-            notes.forEach((n) => n.close());
-            // Also close tagged push call notifications
-            const all = await registration.getNotifications();
-            all.forEach((n) => {
-                const t = n.data?.type || n.tag || '';
-                if (t === 'incoming_call' || String(n.tag || '').startsWith('incoming-call')) {
-                    n.close();
-                }
-            });
-        }
-    } catch (_) {
-        activeCallNotification = null;
-    }
+        if (shown && !shown.viaSw && shown.close) shown.close();
+        await closeShownCallNotifications();
+    } catch (_) {}
 };
 
 /**

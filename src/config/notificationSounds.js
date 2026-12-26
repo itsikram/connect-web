@@ -18,13 +18,8 @@ export const NOTIFICATION_SOUNDS = [
   { id: "none", name: "Silent", src: null },
 ];
 
-// Calling ringtones (ringtones.json lists id 1 twice; the first one is used).
-export const CONNECT_RINGTONES = ringtones.filter(
-  (tone, index, list) =>
-    tone.id >= 1 &&
-    tone.id <= 5 &&
-    list.findIndex((other) => other.id === tone.id) === index,
-);
+// Calling ringtones.
+export const CONNECT_RINGTONES = ringtones;
 
 /** 1-5, or null = use my default ringtone. */
 export const normalizeConnectRingtone = (value) => {

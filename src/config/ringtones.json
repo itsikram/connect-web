@@ -23,10 +23,5 @@
         "id": 5,
         "name": "Phone ringtone office",
         "src": "/assets/audio/phone-ringtone-office.mp3"
-    },
-    {
-        "id": 1,
-        "name": "Original phone ringtone",
-        "src": "/assets/audio/original-phone-ringtone.mp3"
     }
 ]

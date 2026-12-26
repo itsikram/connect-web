@@ -6,7 +6,7 @@ import path from "path";
 const source = fs.readFileSync(path.resolve(__dirname, "../../public/sw.js"), "utf8");
 const ORIGIN = "https://connect.test";
 
-const boot = ({ accounts, pages = [] } = {}) => {
+const boot = ({ accounts, pages = [], shown = [] } = {}) => {
   const handlers = {};
   const store = new Map();
   class FakeResponse {
@@ -27,7 +27,7 @@ const boot = ({ accounts, pages = [] } = {}) => {
     location: { origin: ORIGIN, hostname: "connect.test" },
     navigator: { userAgent: "Chrome" },
     crypto: { randomUUID: () => "ticket-1" },
-    registration: { showNotification, getNotifications: async () => [] },
+    registration: { showNotification, getNotifications: async () => shown },
   };
   class FakeChannel {
     constructor() {
@@ -139,4 +139,48 @@ it("tapping a notification of the account in use needs no ticket", async () => {
 
   await sw.click(call("ann").data, "reject_call");
   expect(open.postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "INCOMING_CALL_ACTION", action: "reject" }));
+});
+
+describe("a call for the account in use", () => {
+  const ringing = call("ann").data;
+
+  it.each([["accept_call", "accept"], ["", undefined]])(
+    "an open page takes it (%s) and is not loaded again",
+    async (action, passedOn) => {
+      const open = page();
+      const sw = boot({ accounts, pages: [open] });
+      await sw.click(ringing, action);
+      expect(open.focus).toHaveBeenCalled();
+      expect(open.postMessage.mock.calls[0][0].data).toEqual(ringing);
+      expect(open.postMessage.mock.calls[0][0].action).toBe(passedOn);
+      expect(open.navigate).not.toHaveBeenCalled();
+      expect(sw.clients.openWindow).not.toHaveBeenCalled();
+    },
+  );
+
+  it("a page that does not answer is sent to the call's address", async () => {
+    const silent = page(false);
+    const sw = boot({ accounts, pages: [silent] });
+    await sw.click(ringing, "accept_call");
+    const url = new URL(silent.navigate.mock.calls[0][0], ORIGIN);
+    expect(url.searchParams.get("incoming_call")).toBe("1");
+    expect(url.searchParams.get("call_action")).toBe("accept");
+    expect(url.searchParams.get("channelName")).toBe("room");
+  });
+
+  it("with no page open the app opens on the call", async () => {
+    const sw = boot({ accounts });
+    await sw.click(ringing, "accept_call");
+    expect(sw.clients.openWindow.mock.calls[0][0]).toContain("call_action=accept");
+  });
+
+  it("its notification closes when the call is missed, and only its own", async () => {
+    const mine = { data: ringing, close: jest.fn() };
+    const other = { data: { ...ringing, channelName: "another room" }, close: jest.fn() };
+    const sw = boot({ accounts, shown: [mine, other] });
+    await sw.push({ title: "Missed audio call", data: { type: "missed_call", channelName: "room", accountId: "ann" } });
+    expect(mine.close).toHaveBeenCalled();
+    expect(other.close).not.toHaveBeenCalled();
+    expect(sw.showNotification).toHaveBeenCalled();
+  });
 });

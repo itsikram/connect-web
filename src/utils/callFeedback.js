@@ -64,6 +64,10 @@ export const endedLabelFor = (reason) => {
       return "No answer";
     case "failed":
       return "Call failed";
+    case "not_connected":
+      return "Couldn't connect";
+    case "answered_elsewhere":
+      return "Answered on another device";
     default:
       return "Call ended";
   }

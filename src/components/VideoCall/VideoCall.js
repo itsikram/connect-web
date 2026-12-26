@@ -30,10 +30,19 @@ import {
 } from "../../utils/callFeedback";
 import {
   markCallActive,
+  markCallAnswered,
+  markCallHandled,
   markCallIdle,
+  markCalling,
+  forgetHandledCall,
+  isCallingPeer,
   isOtherCallActive,
+  wasCallHandled,
 } from "../../utils/callSession";
+import { takePendingIncomingCall } from "../../utils/incomingCallFromPush";
+import useCallGuard from "../../hooks/useCallGuard";
 import { joinWithRetry } from "../../rtc/agoraClient";
+import { releaseCall } from "../../rtc/releaseCall";
 import useScreenShare from "../../hooks/useScreenShare";
 import { answerAndWaitForConfirm } from "../../rtc/answerGate";
 import {
@@ -80,6 +89,9 @@ const stopMediaTracks = (mediaContainer) => {
     }
   });
 };
+
+const isSoundBlob = (blob) =>
+  !!blob && blob.size > 0 && /^(audio\/|application\/octet-stream|$)/.test(blob.type || "");
 
 const closeAgoraTrack = (track) => {
   try {
@@ -219,9 +231,11 @@ const VideoCall = ({ myId }) => {
   const isJoiningOrJoined = useRef(false);
   const hasBoundClientEvents = useRef(false);
   const remoteUserCheckInterval = useRef(null);
-  const isCleaningUpRef = useRef(false); // Track if cleanup is in progress
+  // Counts the calls joined or closed here: work started for an earlier call
+  // finds its number is old and stops, so it can't touch the call after it.
   const callAttemptRef = useRef(0);
   const cleanupVideoCallRef = useRef(null);
+  const askWhenShownRef = useRef(null);
   // The channel I (the caller) joined while it rang: my camera is already
   // in it, so the call connects the moment the other person joins.
   const earlyJoinRef = useRef(null);
@@ -316,7 +330,10 @@ const VideoCall = ({ myId }) => {
           const store = tx.objectStore(RINGTONE_STORE_NAME);
           const request = store.get(normalizedSrc);
 
-          request.onsuccess = () => resolve(request.result || null);
+          // Anything but sound (an error page saved while the site was being
+          // updated) would keep this ringtone silent for ever.
+          request.onsuccess = () =>
+            resolve(isSoundBlob(request.result) ? request.result : null);
           request.onerror = () => resolve(null);
         } catch (error) {
           resolve(null);
@@ -361,7 +378,7 @@ const VideoCall = ({ myId }) => {
         const response = await fetch(normalizedSrc, { cache: "force-cache" });
         if (!response.ok) return false;
         const blob = await response.blob();
-        if (!blob) return false;
+        if (!isSoundBlob(blob)) return false;
         return saveRingtoneBlob(normalizedSrc, blob);
       } catch (error) {
         console.warn("VideoCall: Failed to cache ringtone in IndexedDB", error);
@@ -371,25 +388,36 @@ const VideoCall = ({ myId }) => {
     [getCachedRingtoneBlob, saveRingtoneBlob],
   );
 
+  // The socket listeners below are set up once, when the page opens: read the
+  // settings as they are when the call comes in, not as they were then (a call
+  // used to ring with the default tone until its screen was drawn).
+  const ringSettingsRef = useRef({ myId, mySettings });
+  ringSettingsRef.current = { myId, mySettings };
+  // The tone chosen for the call that rings now.
+  const ringtoneSrcRef = useRef("");
+  const ringtoneRequestRef = useRef(0);
+
   // callerId: a ringtone picked for that connection (chat → User
   // information → Sounds) wins over my default.
   const resolveIncomingRingtoneSrc = useCallback((callerId) => {
     const ringtoneId = resolveRingtoneIdForCaller({
-      userId: myId,
+      userId: ringSettingsRef.current.myId,
       callerId,
-      settings: mySettings,
+      settings: ringSettingsRef.current.mySettings,
     });
     const ringtone = ringtones.find((r) => r.id === ringtoneId);
     return (
       ringtone?.src || config?.defaultRingtone || config?.callingBeep || ""
     );
-  }, [myId, mySettings?.ringtone, mySettings?.connectChatSettings]);
+  }, []);
 
   const ensureRingtoneSourceReady = useCallback(async (callerId) => {
     if (!ringtoneAudio?.current) return "";
 
     const sourceSrc = resolveIncomingRingtoneSrc(callerId);
     if (!sourceSrc) return "";
+    ringtoneSrcRef.current = sourceSrc;
+    const request = ++ringtoneRequestRef.current;
 
     const normalizedSourceSrc = normalizeAudioSrc(sourceSrc);
     const audio = ringtoneAudio.current;
@@ -398,6 +426,8 @@ const VideoCall = ({ myId }) => {
 
     try {
       const cachedBlob = await getCachedRingtoneBlob(normalizedSourceSrc);
+      // Another tone was asked for meanwhile: that one sets the player.
+      if (request !== ringtoneRequestRef.current) return "";
       if (cachedBlob) {
         if (
           !ringtoneObjectUrlRef.current ||
@@ -564,6 +594,7 @@ const VideoCall = ({ myId }) => {
     socket.emit("update-call-status", {
       to: String(to),
       status: "Call seen",
+      channelName: currentChannelRef.current,
     });
   }, []);
 
@@ -584,6 +615,7 @@ const VideoCall = ({ myId }) => {
     socket.emit("update-call-status", {
       to: String(to),
       status: "Call ignored",
+      channelName: currentChannelRef.current,
     });
   }, []);
 
@@ -645,7 +677,7 @@ const VideoCall = ({ myId }) => {
     const audio = ringtoneAudio.current;
 
     if (!audio.src || audio.src === window.location.href) {
-      await ensureRingtoneSourceReady();
+      await ensureRingtoneSourceReady(callerRef.current);
     }
 
     if (!isRingtoneCurrent(token)) return;
@@ -736,15 +768,15 @@ const VideoCall = ({ myId }) => {
   }, [ensureRingtoneSourceReady]);
 
   const cleanupVideoCall = useCallback(async () => {
-    // Prevent multiple simultaneous cleanups
-    if (isCleaningUpRef.current) {
-      console.log("Cleanup already in progress, skipping");
-      return;
-    }
-    isCleaningUpRef.current = true;
-    // Invalidate any in-flight join/publish sequence. A remote rejection can
-    // arrive while Agora is still connecting and cancel that sequence.
+    // Everything this call held is let go of at once and only then released:
+    // leaving the channel takes a moment, and a call that came in meanwhile
+    // used to be wiped when the leaving was done. The new number also stops a
+    // join or publish still under way.
     callAttemptRef.current += 1;
+    const client = clientRef.current;
+    const tracks = localTracks.current;
+    clientRef.current = null;
+    localTracks.current = [];
 
     stopRingtone();
     stopFlashingTitle();
@@ -760,78 +792,12 @@ const VideoCall = ({ myId }) => {
 
     // End minimized call if exists. Socket listeners reach this through a
     // ref, so read the channel from the ref rather than a stale closure.
-    const activeChannel = currentChannelRef.current || currentChannel;
+    const activeChannel = currentChannelRef.current;
     if (activeChannel) {
       endMinimizedCall(`video-${activeChannel}`);
+      markCallHandled(activeChannel);
     }
-
-    // Unpublish and leave Agora channel if connected, then dispose client
-    try {
-      if (
-        clientRef.current &&
-        clientRef.current.connectionState === "CONNECTED" &&
-        localTracks.current.length > 0
-      ) {
-        try {
-          console.log("VideoCall: Unpublishing local tracks...");
-          await clientRef.current.unpublish(localTracks.current);
-          console.log("VideoCall: Successfully unpublished tracks");
-        } catch (unpubError) {
-          console.log(
-            "VideoCall: Error unpublishing:",
-            unpubError?.message || unpubError,
-          );
-        }
-      }
-    } catch (e) {
-      console.log("VideoCall: Unpublish outer error:", e);
-    }
-
-    try {
-      if (clientRef.current) {
-        const connectionState = clientRef.current?.connectionState;
-        console.log(
-          "VideoCall: Client connection state before leave:",
-          connectionState,
-        );
-
-        // Only try to leave if we're actually connected
-        if (
-          connectionState === "CONNECTED" ||
-          connectionState === "CONNECTING"
-        ) {
-          try {
-            console.log("VideoCall: Attempting to leave channel...");
-            await clientRef.current.leave();
-            console.log("VideoCall: Successfully left channel");
-          } catch (leaveError) {
-            console.log(
-              "VideoCall: Error leaving channel:",
-              leaveError?.message || leaveError,
-            );
-          }
-        } else {
-          console.log("VideoCall: Client not connected, skipping leave()");
-        }
-
-        try {
-          clientRef.current.removeAllListeners();
-        } catch (e) {
-          console.log("VideoCall: Error removing listeners:", e);
-        }
-      }
-    } catch (error) {
-      console.log("VideoCall: Cleanup error:", error?.message || error);
-    }
-    clientRef.current = null;
-
-    // Close local tracks AFTER unpublishing
-    try {
-      localTracks.current.forEach(closeAgoraTrack);
-    } catch (e) {
-      console.log("VideoCall: Error closing tracks:", e);
-    }
-    localTracks.current = [];
+    pendingAutoAcceptRef.current = false;
 
     isJoiningOrJoined.current = false;
     hasBoundClientEvents.current = false;
@@ -908,12 +874,8 @@ const VideoCall = ({ myId }) => {
       clearInterval(minimizedDurationInterval.current);
       minimizedDurationInterval.current = null;
     }
-
-    // Reset cleanup flag after a short delay
-    setTimeout(() => {
-      isCleaningUpRef.current = false;
-    }, 300);
-  }, [currentChannel, endMinimizedCall]);
+    await releaseCall(client, tracks);
+  }, [endMinimizedCall]);
 
   useEffect(() => {
     cleanupVideoCallRef.current = cleanupVideoCall;
@@ -959,11 +921,8 @@ const VideoCall = ({ myId }) => {
 
   const endCall = useCallback(
     async (isCancelled = false) => {
-      // Prevent calling endCall multiple times
-      if (isCleaningUpRef.current) {
-        console.log("Already cleaning up, skipping endCall");
-        return;
-      }
+      // Closed already (a second tap, or the other side was faster).
+      if (currentChannel && currentChannelRef.current !== currentChannel) return;
 
       stopRingtone();
       stopFlashingTitle();
@@ -1149,7 +1108,7 @@ const VideoCall = ({ myId }) => {
   const startLocalPreview = (channelName) => {
     if (previewPromiseRef.current) return previewPromiseRef.current;
     const stillCurrent = () =>
-      currentChannelRef.current === channelName && !isCleaningUpRef.current;
+      currentChannelRef.current === channelName;
     const promise = (async () => {
       let tracks = null;
       try {
@@ -1244,6 +1203,7 @@ const VideoCall = ({ myId }) => {
         stopRingback();
         stopFlashingTitle();
         setOutgoingCallStatus("");
+        markCallAnswered("video");
         setCallAccepted(true);
         callAcceptedRef.current = true;
         beginCallTiming("caller", channelName);
@@ -1271,14 +1231,14 @@ const VideoCall = ({ myId }) => {
       isJoiningOrJoined.current = true;
       if (early) earlyJoinRef.current = channelName;
       const callAttempt = ++callAttemptRef.current;
-      const isStaleAttempt = () =>
-        callAttempt !== callAttemptRef.current || isCleaningUpRef.current;
+      const isStaleAttempt = () => callAttempt !== callAttemptRef.current;
 
       try {
         console.log(`Starting Agora call with channel${early ? " (early, while ringing)" : ""}:`, channelName);
         setCurrentChannel(channelName);
         currentChannelRef.current = channelName;
         if (!early) {
+          markCallAnswered("video");
           stopRingback();
           setCallAccepted(true);
           callAcceptedRef.current = true;
@@ -1299,6 +1259,7 @@ const VideoCall = ({ myId }) => {
           if (previewPromiseRef.current) {
             await previewPromiseRef.current.catch(() => {});
           }
+          if (isStaleAttempt()) return [];
           if (!localTracks.current || localTracks.current.length === 0) {
             // Ringing: no camera/mic cancels the call (the outgoing-call
             // handler reports it); do not ask for them a second time.
@@ -1311,17 +1272,6 @@ const VideoCall = ({ myId }) => {
         tracksReady.catch(() => {}); // awaited below; never unhandled
         const { appId, token } = await getToken(channelName);
         if (isStaleAttempt()) return;
-
-        // Ensure previous client is disposed
-        if (clientRef.current) {
-          try {
-            await clientRef.current.leave();
-          } catch (e) {}
-          try {
-            clientRef.current.removeAllListeners();
-          } catch (e) {}
-          clientRef.current = null;
-        }
 
         const client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
         clientRef.current = client;
@@ -1632,35 +1582,39 @@ const VideoCall = ({ myId }) => {
     if (selectedRingtoneSrc) {
       cacheRingtoneInIndexedDb(selectedRingtoneSrc).catch(() => {});
     }
-  }, [cacheRingtoneInIndexedDb, resolveIncomingRingtoneSrc]);
+  }, [
+    cacheRingtoneInIndexedDb,
+    resolveIncomingRingtoneSrc,
+    mySettings?.ringtone,
+    mySettings?.connectChatSettings,
+  ]);
 
-  useEffect(() => {
-    if (!ringtoneAudio?.current || !receivingCall || !incomingCall) return;
-
-    let isCancelled = false;
-
-    const prepareAndPlay = async () => {
+  const ringNow = useCallback(
+    async (from) => {
       try {
-        await ensureRingtoneSourceReady(incomingCall?.from);
-
-        if (
-          !isCancelled &&
-          receivingCallRef.current &&
-          !callAcceptedRef.current
-        ) {
-          await playRingtone();
-        }
+        if (await ensureRingtoneSourceReady(from)) await playRingtone();
       } catch (error) {
         console.warn("VideoCall: Failed to prepare/play ringtone", error);
       }
-    };
+    },
+    [ensureRingtoneSourceReady, playRingtone],
+  );
 
-    prepareAndPlay();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [receivingCall, incomingCall, ensureRingtoneSourceReady, playRingtone]);
+  // My settings arrived or changed while it rings (the page was opened by the
+  // call itself): go on with the right tone.
+  useEffect(() => {
+    if (!receivingCall || callAccepted || !incomingCall || !ringtoneAllowedRef.current) return;
+    if (resolveIncomingRingtoneSrc(incomingCall.from) === ringtoneSrcRef.current) return;
+    ringNow(incomingCall.from);
+  }, [
+    receivingCall,
+    callAccepted,
+    incomingCall,
+    mySettings?.ringtone,
+    mySettings?.connectChatSettings,
+    resolveIncomingRingtoneSrc,
+    ringNow,
+  ]);
 
   useEffect(() => {
     // Listen for video calls initiated by this user (chat header, sticky
@@ -1671,7 +1625,6 @@ const VideoCall = ({ myId }) => {
       if (!to || !channelName) return;
       // Never start a second call on top of one in progress.
       if (
-        isCleaningUpRef.current ||
         isJoiningOrJoined.current ||
         callAcceptedRef.current ||
         receivingCallRef.current ||
@@ -1682,6 +1635,7 @@ const VideoCall = ({ myId }) => {
         return;
       }
       markCallActive("video", channelName);
+      markCalling("video", to);
       console.log(
         "VideoCall - Starting outgoing video call to",
         to,
@@ -1738,11 +1692,17 @@ const VideoCall = ({ myId }) => {
       channelName,
       callerName,
       callerProfilePic,
+      fromPush = false,
+      autoAccept = false,
     }) => {
       if (!from || !channelName) return;
       // Don't process incoming calls if component is unmounting
-      if (!isMountedRef.current) {
-        console.log("VideoCall: Component unmounting, ignoring incoming call");
+      if (!isMountedRef.current) return;
+      if (!fromPush) {
+        forgetHandledCall(channelName);
+      } else if (wasCallHandled(channelName)) {
+        // Its push came after the call had ended (or was answered) here.
+        console.log("VideoCall: Ignoring a push for a call that is over", channelName);
         return;
       }
       // Don't process if already handling this same call (prevents duplicate from socket + push)
@@ -1750,9 +1710,14 @@ const VideoCall = ({ myId }) => {
         receivingCallRef.current &&
         currentChannelRef.current === channelName
       ) {
-        console.log(
-          "VideoCall: Already handling this call (from socket), ignoring duplicate from push",
-        );
+        // Accept pressed on the notification of the call ringing here.
+        if (autoAccept && !callAcceptedRef.current) answerCallRef.current?.();
+        return;
+      }
+      // We are calling each other at this very moment. The server closes my
+      // call and rings theirs here next.
+      if (isCallingPeer(from)) {
+        console.log("VideoCall: Calling each other; waiting for the server");
         return;
       }
       // Already in a call — auto-reject so we don't corrupt the active Agora session
@@ -1781,12 +1746,15 @@ const VideoCall = ({ myId }) => {
       markCallActive("video", channelName);
       // I asked this person to share their screen and they are calling to
       // do it: answer straight away.
-      if (consumeExpectedScreenShareCall(from)) pendingAutoAcceptRef.current = true;
+      pendingAutoAcceptRef.current = consumeExpectedScreenShareCall(from) || autoAccept;
+      // It may have ended before this page could hear about it.
+      if (fromPush) askWhenShownRef.current?.();
       prefetchToken(channelName);
       callerRef.current = String(from);
       socket.emit("update-call-status", {
         to: String(from),
         status: "Ringing...",
+        channelName,
       });
       console.log(
         "Incoming Agora video call from",
@@ -1814,19 +1782,13 @@ const VideoCall = ({ myId }) => {
       setCallerProfilePic(callerProfilePic || config?.defaultProfile);
       setCurrentChannel(channelName);
 
-      (async () => {
-        try {
-          await ensureRingtoneSourceReady(from);
-          await playRingtone();
-        } catch (error) {
-          console.warn("VideoCall: Failed immediate ringtone playback", error);
-        }
-      })();
-
-      startFlashingTitle(callerName || "Unknown Caller");
-
       // Show my camera behind the incoming-call screen, like WhatsApp.
       startLocalPreview(channelName).catch(() => {});
+
+      // About to be answered by itself: nothing to ring or announce.
+      if (pendingAutoAcceptRef.current) return;
+      ringNow(from);
+      startFlashingTitle(callerName || "Unknown Caller");
 
       showCallNotification({
         callerName: callerName || "Unknown Caller",
@@ -1845,6 +1807,7 @@ const VideoCall = ({ myId }) => {
       isAudio,
       callerName,
       callerProfilePic,
+      crossed,
     }) => {
       // Only handle video calls, ignore audio calls
       if (!isAudio) {
@@ -1854,6 +1817,8 @@ const VideoCall = ({ myId }) => {
             channelName,
             callerName,
             callerProfilePic,
+            // I was calling them as well: we both want this call.
+            autoAccept: crossed === true,
           });
         } catch (error) {
           console.error("Error handling incoming video call:", error);
@@ -1865,20 +1830,27 @@ const VideoCall = ({ myId }) => {
     // Web Push → open app while backgrounded (iOS Home Screen)
     const onPushIncoming = (event) => {
       const detail = event.detail || {};
-      if (!detail.isVideo) return;
+      if (detail.isAudio) return;
       console.log(
         "VideoCall: Push notification received for incoming call:",
         detail.channelName,
       );
-      if (detail.autoAccept) pendingAutoAcceptRef.current = true;
+      event.preventDefault(); // taken (see incomingCallFromPush)
       applyIncomingVideoCall({
         from: detail.from,
         channelName: detail.channelName,
         callerName: detail.callerName,
         callerProfilePic: detail.callerProfilePic,
+        fromPush: true,
+        autoAccept: detail.autoAccept,
       });
     };
     window.addEventListener("incomingCallFromPush", onPushIncoming);
+    // The call whose notification opened this page.
+    const waiting = takePendingIncomingCall("video");
+    if (waiting) {
+      onPushIncoming({ detail: waiting, preventDefault: () => {} });
+    }
 
     const onRejectFromPush = (event) => {
       const detail = event.detail || {};
@@ -1968,14 +1940,20 @@ const VideoCall = ({ myId }) => {
     };
     socket.on("video-call-ended", onVideoCallEnded);
 
-    const onVideoCallCancelled = async ({ channelName } = {}) => {
-      if (!isForActiveCall(channelName)) return;
+    const onVideoCallCancelled = async ({ channelName, reason } = {}) => {
+      if (!isForActiveCall(channelName)) {
+        // Over before it got here: its push may still be on the way.
+        markCallHandled(channelName);
+        return;
+      }
       console.log(
         "VideoCall: Received video-call-cancelled event from remote user",
       );
       stopRingtone();
       stopFlashingTitle();
       setOutgoingCallStatus("");
+      // I had already pressed Accept: say why there is no call.
+      if (callAcceptedRef.current) showEndedRef.current?.(endedLabelFor(reason));
       await cleanupVideoCallRef.current?.();
     };
     socket.on("video-call-cancelled", onVideoCallCancelled);
@@ -2047,6 +2025,7 @@ const VideoCall = ({ myId }) => {
       stopRingtone(); // Stop ringtone on cleanup
       stopFlashingTitle();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // No dependencies - setup listeners once on mount only
 
   // Auto-answer when user pressed Accept on the system notification
@@ -2373,6 +2352,27 @@ const VideoCall = ({ myId }) => {
   if (phase === "incoming") statusText = "Incoming video call";
   else if (phase === "connecting") statusText = "Connecting…";
   else if (phase === "connected") statusText = formatCallDuration(callDuration);
+
+  // Closes this call if the message that should close it never arrives.
+  askWhenShownRef.current = useCallGuard({
+    channelName: currentChannel,
+    peerId: caller,
+    phase: currentChannel ? phase : null,
+    onAnswered: () => startCallRef.current?.(currentChannelRef.current),
+    onOver: (reason) => {
+      const peer = callerRef.current;
+      const channelName = currentChannelRef.current;
+      if (reason === "not_connected") {
+        socket.emit("video-call-end", { to: String(peer), channelName });
+      } else if (reason === "no_answer" && !receivingCallRef.current) {
+        socket.emit("video-call-cancel", { to: String(peer), channelName });
+      }
+      if (reason === "not_connected" || !receivingCallRef.current) {
+        showEndedRef.current?.(endedLabelFor(reason));
+      }
+      cleanupVideoCallRef.current?.();
+    },
+  });
 
   const showEnded = !!endedInfo && !isVideoCall;
   const screenOpen = (isVideoCall && !isMinimized) || showEnded;

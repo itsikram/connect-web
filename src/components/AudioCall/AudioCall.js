@@ -40,10 +40,19 @@ import {
 } from "../../utils/callFeedback";
 import {
   markCallActive,
+  markCallAnswered,
+  markCallHandled,
   markCallIdle,
+  markCalling,
+  forgetHandledCall,
+  isCallingPeer,
   isOtherCallActive,
+  wasCallHandled,
 } from "../../utils/callSession";
+import { takePendingIncomingCall } from "../../utils/incomingCallFromPush";
+import useCallGuard from "../../hooks/useCallGuard";
 import { joinWithRetry } from "../../rtc/agoraClient";
+import { releaseCall } from "../../rtc/releaseCall";
 import useScreenShare from "../../hooks/useScreenShare";
 import { answerAndWaitForConfirm } from "../../rtc/answerGate";
 import {
@@ -59,6 +68,9 @@ import {
 const RINGTONE_DB_NAME = "connect-audio-cache";
 const RINGTONE_DB_VERSION = 1;
 const RINGTONE_STORE_NAME = "ringtones";
+
+const isSoundBlob = (blob) =>
+  !!blob && blob.size > 0 && /^(audio\/|application\/octet-stream|$)/.test(blob.type || "");
 
 const closeAgoraTrack = (track) => {
   try {
@@ -147,7 +159,9 @@ const AudioCall = ({ myId }) => {
   const ringtoneObjectUrlSourceRef = useRef("");
   // Cancels a pending "start ringtone on next interaction" listener.
   const ringtoneGestureRetryRef = useRef(null);
-  const isTerminating = useRef(false);
+  // Counts the calls joined or closed here: work started for an earlier call
+  // finds its number is old and stops, so it can't touch the call after it.
+  const callAttemptRef = useRef(0);
   const isMountedRef = useRef(true);
   const receivingCallRef = useRef(receivingCall);
   const callAcceptedRef = useRef(callAccepted);
@@ -163,9 +177,9 @@ const AudioCall = ({ myId }) => {
   const localTracks = useRef([]);
   const isJoiningOrJoined = useRef(false);
   const hasBoundClientEvents = useRef(false);
-  const acceptedChannelRef = useRef(null);
   const remoteUserCheckInterval = useRef(null);
   const cleanupAudioCallRef = useRef(null);
+  const askWhenShownRef = useRef(null);
 
   const { minimizeCall, endMinimizedCall } = useCallMinimize();
 
@@ -229,7 +243,10 @@ const AudioCall = ({ myId }) => {
           const store = tx.objectStore(RINGTONE_STORE_NAME);
           const request = store.get(normalizedSrc);
 
-          request.onsuccess = () => resolve(request.result || null);
+          // Anything but sound (an error page saved while the site was being
+          // updated) would keep this ringtone silent for ever.
+          request.onsuccess = () =>
+            resolve(isSoundBlob(request.result) ? request.result : null);
           request.onerror = () => resolve(null);
         } catch (error) {
           resolve(null);
@@ -274,7 +291,7 @@ const AudioCall = ({ myId }) => {
         const response = await fetch(normalizedSrc, { cache: "force-cache" });
         if (!response.ok) return false;
         const blob = await response.blob();
-        if (!blob) return false;
+        if (!isSoundBlob(blob)) return false;
         return saveRingtoneBlob(normalizedSrc, blob);
       } catch (error) {
         console.warn("AudioCall: Failed to cache ringtone in IndexedDB", error);
@@ -284,25 +301,36 @@ const AudioCall = ({ myId }) => {
     [getCachedRingtoneBlob, saveRingtoneBlob],
   );
 
+  // The socket listeners below are set up once, when the page opens: read the
+  // settings as they are when the call comes in, not as they were then (a call
+  // used to ring with the default tone until its screen was drawn).
+  const ringSettingsRef = useRef({ myId, mySettings });
+  ringSettingsRef.current = { myId, mySettings };
+  // The tone chosen for the call that rings now.
+  const ringtoneSrcRef = useRef("");
+  const ringtoneRequestRef = useRef(0);
+
   // callerId: a ringtone picked for that connection (chat → User
   // information → Sounds) wins over my default.
   const resolveIncomingRingtoneSrc = useCallback((callerId) => {
     const ringtoneId = resolveRingtoneIdForCaller({
-      userId: myId,
+      userId: ringSettingsRef.current.myId,
       callerId,
-      settings: mySettings,
+      settings: ringSettingsRef.current.mySettings,
     });
     const ringtone = ringtones.find((r) => r.id === ringtoneId);
     return (
       ringtone?.src || config?.defaultRingtone || config?.callingBeep || ""
     );
-  }, [myId, mySettings?.ringtone, mySettings?.connectChatSettings]);
+  }, []);
 
   const ensureRingtoneSourceReady = useCallback(async (callerId) => {
     if (!ringtoneAudio?.current) return "";
 
     const sourceSrc = resolveIncomingRingtoneSrc(callerId);
     if (!sourceSrc) return "";
+    ringtoneSrcRef.current = sourceSrc;
+    const request = ++ringtoneRequestRef.current;
 
     const normalizedSourceSrc = normalizeAudioSrc(sourceSrc);
     const audio = ringtoneAudio.current;
@@ -311,6 +339,8 @@ const AudioCall = ({ myId }) => {
 
     try {
       const cachedBlob = await getCachedRingtoneBlob(normalizedSourceSrc);
+      // Another tone was asked for meanwhile: that one sets the player.
+      if (request !== ringtoneRequestRef.current) return "";
       if (cachedBlob) {
         if (
           !ringtoneObjectUrlRef.current ||
@@ -478,6 +508,7 @@ const AudioCall = ({ myId }) => {
     socket.emit("update-call-status", {
       to: String(to),
       status: "Call seen",
+      channelName: currentChannelRef.current,
     });
   }, []);
 
@@ -498,6 +529,7 @@ const AudioCall = ({ myId }) => {
     socket.emit("update-call-status", {
       to: String(to),
       status: "Call ignored",
+      channelName: currentChannelRef.current,
     });
   }, []);
 
@@ -528,7 +560,7 @@ const AudioCall = ({ myId }) => {
     const audio = ringtoneAudio.current;
 
     if (!audio.src || audio.src === window.location.href) {
-      await ensureRingtoneSourceReady();
+      await ensureRingtoneSourceReady(callerRef.current);
     }
 
     if (!isRingtoneCurrent(playbackToken)) return;
@@ -699,55 +731,41 @@ const AudioCall = ({ myId }) => {
   // Start an audio call (join & publish)
   const startCall = useCallback(
     async (channelName, { answered = null } = {}) => {
+      // Prevent double join attempts (race-safe)
+      if (isJoiningOrJoined.current) {
+        console.warn("Audio join skipped: client already joining/joined");
+        return;
+      }
+      isJoiningOrJoined.current = true;
+      const attempt = ++callAttemptRef.current;
+      const isStale = () => attempt !== callAttemptRef.current;
       try {
-        // Unlock browser audio while the call is still associated with the
-        // user's accept/start gesture. Remote tracks arrive asynchronously.
-        await unlockAudio();
         console.log("Starting Agora audio call with channel:", channelName);
-        if (isTerminating.current) {
-          console.warn("Start skipped: call is terminating");
-          return;
-        }
+        markCallAnswered("audio");
         setCallAccepted(true);
         setCurrentChannel(channelName);
         // Mark the channel synchronously so a late reject/cancel event cannot
         // tear down a call whose acceptance is already being processed.
         callAcceptedRef.current = true;
-        acceptedChannelRef.current = channelName;
+        currentChannelRef.current = channelName;
 
         stopRingback();
-
-        // Prevent double join attempts (race-safe)
-        if (isJoiningOrJoined.current) {
-          console.warn("Audio join skipped: client already joining/joined");
-          return;
-        }
-        isJoiningOrJoined.current = true;
+        // Unlock browser audio while the call is still associated with the
+        // user's accept/start gesture. Remote tracks arrive asynchronously.
+        await unlockAudio();
+        if (isStale()) return;
 
         const { appId, token } = await getToken(channelName);
+        // Hung up while the token was fetched.
+        if (isStale()) return;
         console.log("Got Agora token for audio channel:", channelName);
 
-        // Ensure previous client is disposed
-        if (clientRef.current) {
-          try {
-            await clientRef.current.leave();
-          } catch (e) {
-            // Ignore leave errors
-          }
-          try {
-            clientRef.current.removeAllListeners();
-          } catch (e) {
-            // Ignore remove listeners errors
-          }
-          clientRef.current = null;
-        }
-
         // Create a fresh client and join
-        clientRef.current = AgoraRTC.createClient({
+        const client = AgoraRTC.createClient({
           mode: "rtc",
           codec: "vp8",
         });
-        const client = clientRef.current;
+        clientRef.current = client;
         AgoraRTC.onAudioAutoplayFailed = () => {
           for (const user of client.remoteUsers || []) {
             playRemoteAudioTrack(user.audioTrack);
@@ -837,6 +855,7 @@ const AudioCall = ({ myId }) => {
           if (micPromiseRef.current) {
             await micPromiseRef.current.catch(() => {});
           }
+          if (isStale()) return [];
           if (localTracks.current && localTracks.current.length > 0) {
             return localTracks.current;
           }
@@ -845,34 +864,35 @@ const AudioCall = ({ myId }) => {
             ANS: true,
             AGC: true,
           });
-          return [track];
+          // The call closed while the browser asked for the microphone.
+          if (isStale()) {
+            closeAgoraTrack(track);
+            return [];
+          }
+          localTracks.current = [track];
+          return localTracks.current;
         })();
+        micReady.catch(() => {}); // awaited below; never unhandled
         // Answering: join only once the server says this device's answer
         // won (see rtc/answerGate); the microphone opens meanwhile.
         const joinWhenAnswered = async () => {
           if (answered && (await answered) === "cancelled") return false;
-          if (isTerminating.current || clientRef.current !== client) return false;
+          if (isStale()) return false;
           await joinWithRetry(
             client,
             { appId, channel: channelName, token, uid: numericUid },
-            { isCancelled: () => isTerminating.current || clientRef.current !== client },
+            { isCancelled: isStale },
           );
           return true;
         };
-        const [joinedChannel, micTracks] = await Promise.all([
-          joinWhenAnswered(),
-          micReady,
-        ]);
+        const [joinedChannel] = await Promise.all([joinWhenAnswered(), micReady]);
+        if (isStale()) return;
         if (!joinedChannel) {
           // Answered on another device: the cancel listener closes this
-          // screen. Release the microphone opened for nothing.
+          // screen and releases the microphone.
           console.log("AudioCall: answered on another device; not joining", channelName);
-          (micTracks || []).forEach((t) => {
-            try { t.close(); } catch (e) {}
-          });
           return;
         }
-        localTracks.current = micTracks;
         console.log("Joined Agora audio channel successfully");
         if ((client.remoteUsers || []).some((u) => !screenRef.current.isScreenUser(u))) {
           setMediaConnected(true);
@@ -880,45 +900,25 @@ const AudioCall = ({ myId }) => {
 
         // Publish with one retry if needed
         try {
-          if (isTerminating.current) {
-            console.warn("Publish skipped: call is terminating");
-            return;
-          }
           await client.publish(localTracks.current);
-          console.log("Published local audio track");
-          // A screen picked while the call rang goes out now.
-          screenRef.current.setJoined(true);
         } catch (pubErr) {
-          if (
-            (pubErr && String(pubErr.message || pubErr)).includes(
-              "haven't joined yet",
-            )
-          ) {
-            console.warn(
-              "Publish raced join; waiting briefly then retrying...",
-            );
-            if (!isTerminating.current) {
-              await client.publish(localTracks.current);
-              console.log("Published local audio track on retry");
-              screenRef.current.setJoined(true);
-            }
-          } else {
-            if (
-              String(pubErr.message || pubErr).includes(
-                "PeerConnection already disconnected",
-              )
-            ) {
-              console.warn(
-                "Publish failed after disconnect; ignoring during teardown",
-              );
-              return;
-            }
-            throw pubErr;
-          }
+          if (isStale()) return;
+          console.warn("AudioCall: publish failed, retrying", pubErr);
+          await new Promise((resolve) => setTimeout(resolve, 300));
+          if (isStale()) return;
+          const missing = localTracks.current.filter(
+            (t) => !(client.localTracks || []).includes(t),
+          );
+          if (missing.length) await client.publish(missing);
         }
+        if (isStale()) return;
+        console.log("Published local audio track");
+        // A screen picked while the call rang goes out now.
+        screenRef.current.setJoined(true);
 
         // Check for existing remote users who may have already published before we joined
         setTimeout(async () => {
+          if (isStale()) return;
           try {
             const remoteUsers = client.remoteUsers;
             console.log(
@@ -961,7 +961,7 @@ const AudioCall = ({ myId }) => {
         let checkCount = 0;
         const maxChecks = 3;
         remoteUserCheckInterval.current = setInterval(async () => {
-          if (checkCount >= maxChecks || isTerminating.current) {
+          if (checkCount >= maxChecks || isStale()) {
             clearInterval(remoteUserCheckInterval.current);
             remoteUserCheckInterval.current = null;
             return;
@@ -990,27 +990,21 @@ const AudioCall = ({ myId }) => {
           checkCount++;
         }, 2000);
       } catch (error) {
+        // The call was closed meanwhile; another one may be on screen by now.
+        if (isStale()) return;
         console.error("Failed to start audio call:", error);
-        const isTeardown =
-          isTerminating.current || String(error?.message || error).includes("LEAVE");
-        // Only show alert for certain errors
-        if (!isTeardown) {
-          // Say what is wrong with the microphone: a busy one (another app
-          // or tab has it) used to be reported as "needs microphone access".
-          if (isMediaAccessProblem(error)) reportMediaFailure(error, "microphone");
-          else alert("Failed to start audio call. Please try again.");
-          // The other side already accepted/placed the call and is waiting in
-          // the channel; end it for them instead of leaving them connected
-          // to nobody.
-          const peer = callerRef.current;
-          if (peer) {
-            socket.emit("audio-call-end", { to: String(peer), channelName });
-          }
+        // The other side already accepted/placed the call and is waiting in
+        // the channel; end it for them instead of leaving them connected
+        // to nobody.
+        const peer = callerRef.current;
+        if (peer) {
+          socket.emit("audio-call-end", { to: String(peer), channelName });
         }
-        setIsAudioCall(false);
-        setCallAccepted(false);
-        isJoiningOrJoined.current = false;
-        if (!isTeardown) cleanupAudioCallRef.current?.();
+        cleanupAudioCallRef.current?.();
+        // Say what is wrong with the microphone: a busy one (another app
+        // or tab has it) used to be reported as "needs microphone access".
+        if (isMediaAccessProblem(error)) reportMediaFailure(error, "microphone");
+        else alert("Failed to start audio call. Please try again.");
       }
     },
     [myId, getToken],
@@ -1029,122 +1023,70 @@ const AudioCall = ({ myId }) => {
     if (selectedRingtoneSrc) {
       cacheRingtoneInIndexedDb(selectedRingtoneSrc).catch(() => {});
     }
-  }, [cacheRingtoneInIndexedDb, resolveIncomingRingtoneSrc]);
+  }, [
+    cacheRingtoneInIndexedDb,
+    resolveIncomingRingtoneSrc,
+    mySettings?.ringtone,
+    mySettings?.connectChatSettings,
+  ]);
 
-  useEffect(() => {
-    if (!ringtoneAudio?.current || !receivingCall || !incomingCall) return;
-
-    let isCancelled = false;
-    const prepareAndPlay = async () => {
+  const ringNow = useCallback(
+    async (from) => {
       try {
-        await ensureRingtoneSourceReady(incomingCall?.from);
-
-        if (
-          !isCancelled &&
-          receivingCallRef.current &&
-          !callAcceptedRef.current
-        ) {
-          await playRingtone();
-        }
+        if (await ensureRingtoneSourceReady(from)) await playRingtone();
       } catch (error) {
         console.warn("AudioCall: Failed to prepare/play ringtone", error);
       }
-    };
+    },
+    [ensureRingtoneSourceReady, playRingtone],
+  );
 
-    prepareAndPlay();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [receivingCall, incomingCall, ensureRingtoneSourceReady, playRingtone]);
+  // My settings arrived or changed while it rings (the page was opened by the
+  // call itself): go on with the right tone.
+  useEffect(() => {
+    if (!receivingCall || callAccepted || !incomingCall || !ringtoneAllowedRef.current) return;
+    if (resolveIncomingRingtoneSrc(incomingCall.from) === ringtoneSrcRef.current) return;
+    ringNow(incomingCall.from);
+  }, [
+    receivingCall,
+    callAccepted,
+    incomingCall,
+    mySettings?.ringtone,
+    mySettings?.connectChatSettings,
+    resolveIncomingRingtoneSrc,
+    ringNow,
+  ]);
 
   // Local cleanup without emitting to server
   // IMPORTANT: Define this BEFORE the useEffect that uses it
   const cleanupAudioCall = useCallback(async () => {
     console.log("AudioCall: cleanupAudioCall - doing local cleanup only");
 
+    // Everything this call held is let go of at once and only then released:
+    // leaving the channel takes a moment, and a call that came in meanwhile
+    // used to be ignored, or wiped when the leaving was done.
+    callAttemptRef.current += 1;
+    const client = clientRef.current;
+    const tracks = localTracks.current;
+    clientRef.current = null;
+    localTracks.current = [];
+
     stopRingtone();
     stopRingback();
     markCallIdle("audio");
-    isTerminating.current = true;
 
     // End minimized call if exists. Read the ref: socket listeners call this
     // through a ref, and the channel in an older closure may be stale.
-    const activeChannel = currentChannelRef.current || currentChannel;
+    const activeChannel = currentChannelRef.current;
     if (activeChannel) {
       endMinimizedCall(`audio-${activeChannel}`);
+      markCallHandled(activeChannel);
     }
-
-    // Unpublish and close local tracks
-    try {
-      if (clientRef.current && localTracks.current.length > 0) {
-        try {
-          console.log("AudioCall: Unpublishing local tracks...");
-          await clientRef.current.unpublish(localTracks.current);
-          console.log("AudioCall: Successfully unpublished tracks");
-        } catch (unpubError) {
-          console.log(
-            "AudioCall: Error unpublishing:",
-            unpubError?.message || unpubError,
-          );
-        }
-      }
-    } catch (e) {
-      console.log("AudioCall: Unpublish outer error:", e);
-    }
-
-    // Close local tracks
-    try {
-      localTracks.current.forEach(closeAgoraTrack);
-    } catch (e) {
-      console.log("AudioCall: Error closing tracks:", e);
-    }
-    localTracks.current = [];
-
-    // Leave Agora channel if connected and dispose client
-    try {
-      if (clientRef.current) {
-        const connectionState = clientRef.current?.connectionState;
-        console.log(
-          "AudioCall: Client connection state before leave:",
-          connectionState,
-        );
-
-        // Only try to leave if we're actually connected
-        if (
-          connectionState === "CONNECTED" ||
-          connectionState === "CONNECTING"
-        ) {
-          try {
-            console.log("AudioCall: Attempting to leave channel...");
-            await clientRef.current.leave();
-            console.log("AudioCall: Successfully left channel");
-          } catch (leaveError) {
-            console.log(
-              "AudioCall: Error leaving channel:",
-              leaveError?.message || leaveError,
-            );
-          }
-        } else {
-          console.log("AudioCall: Client not connected, skipping leave()");
-        }
-
-        try {
-          clientRef.current.removeAllListeners();
-        } catch (e) {
-          console.log("AudioCall: Error removing listeners:", e);
-        }
-      }
-    } catch (error) {
-      console.log("AudioCall: Cleanup error:", error?.message || error);
-    }
-    clientRef.current = null;
 
     isJoiningOrJoined.current = false;
     hasBoundClientEvents.current = false;
-    acceptedChannelRef.current = null;
     callStartTime.current = null;
-    console.log("AudioCall: Cleanup - reset call flags");
+    pendingAutoAcceptRef.current = false;
 
     // Clear remote user check interval
     if (remoteUserCheckInterval.current) {
@@ -1179,9 +1121,8 @@ const AudioCall = ({ myId }) => {
     micPromiseRef.current = null;
     callSeenStatusSentRef.current = false;
     callIgnoredStatusSentRef.current = false;
-    isTerminating.current = false;
-    console.log("AudioCall: Cleanup - reset state variables");
-  }, [currentChannel, endMinimizedCall, isTerminating]);
+    await releaseCall(client, tracks);
+  }, [endMinimizedCall]);
 
   useEffect(() => {
     cleanupAudioCallRef.current = cleanupAudioCall;
@@ -1248,13 +1189,17 @@ const AudioCall = ({ myId }) => {
       channelName,
       callerName,
       callerProfilePic,
+      fromPush = false,
+      autoAccept = false,
     }) => {
       if (!from || !channelName) return;
       // Don't process incoming calls if component is unmounting
-      if (!isMountedRef.current || isTerminating.current) {
-        console.log(
-          "AudioCall: Component unmounting or terminating, ignoring incoming call",
-        );
+      if (!isMountedRef.current) return;
+      if (!fromPush) {
+        forgetHandledCall(channelName);
+      } else if (wasCallHandled(channelName)) {
+        // Its push came after the call had ended (or was answered) here.
+        console.log("AudioCall: Ignoring a push for a call that is over", channelName);
         return;
       }
       // Don't process if already handling this same call (prevents duplicate from socket + push)
@@ -1262,9 +1207,14 @@ const AudioCall = ({ myId }) => {
         receivingCallRef.current &&
         currentChannelRef.current === channelName
       ) {
-        console.log(
-          "AudioCall: Already handling this call (from socket), ignoring duplicate from push",
-        );
+        // Accept pressed on the notification of the call ringing here.
+        if (autoAccept && !callAcceptedRef.current) answerCallRef.current?.();
+        return;
+      }
+      // We are calling each other at this very moment. The server closes my
+      // call and rings theirs here next.
+      if (isCallingPeer(from)) {
+        console.log("AudioCall: Calling each other; waiting for the server");
         return;
       }
       // Already in a call — auto-reject
@@ -1293,11 +1243,14 @@ const AudioCall = ({ myId }) => {
       markCallActive("audio", channelName);
       // I asked this person to share their screen and they are calling to
       // do it: answer straight away.
-      if (consumeExpectedScreenShareCall(from)) pendingAutoAcceptRef.current = true;
+      pendingAutoAcceptRef.current = consumeExpectedScreenShareCall(from) || autoAccept;
+      // It may have ended before this page could hear about it.
+      if (fromPush) askWhenShownRef.current?.();
       prefetchToken(channelName);
       socket.emit("update-call-status", {
         to: String(from),
         status: "Ringing...",
+        channelName,
       });
       console.log(
         "AudioCall: Accepting incoming call from",
@@ -1309,6 +1262,7 @@ const AudioCall = ({ myId }) => {
       callAcceptedRef.current = false;
       ringtoneAllowedRef.current = true;
       currentChannelRef.current = channelName;
+      callerRef.current = String(from);
       callSeenStatusSentRef.current = false;
       callIgnoredStatusSentRef.current = false;
 
@@ -1325,14 +1279,9 @@ const AudioCall = ({ myId }) => {
       setCallerProfilePic(callerProfilePic || config?.defaultProfile);
       setCurrentChannel(channelName);
 
-      (async () => {
-        try {
-          await ensureRingtoneSourceReady(from);
-          await playRingtone();
-        } catch (error) {
-          console.warn("AudioCall: Failed immediate ringtone playback", error);
-        }
-      })();
+      // About to be answered by itself: nothing to ring or announce.
+      if (pendingAutoAcceptRef.current) return;
+      ringNow(from);
 
       showCallNotification({
         callerName: callerName || "Unknown Caller",
@@ -1351,6 +1300,7 @@ const AudioCall = ({ myId }) => {
       isAudio,
       callerName,
       callerProfilePic,
+      crossed,
     }) => {
       console.log(
         "AudioCall - Received incoming-audio-call event from socket:",
@@ -1362,6 +1312,8 @@ const AudioCall = ({ myId }) => {
           channelName,
           callerName,
           callerProfilePic,
+          // I was calling them as well: we both want this call.
+          autoAccept: crossed === true,
         });
       } else {
         console.log("AudioCall - Ignoring video call (isAudio: false)");
@@ -1377,15 +1329,22 @@ const AudioCall = ({ myId }) => {
         "AudioCall: Push notification received for incoming call:",
         detail.channelName,
       );
-      if (detail.autoAccept) pendingAutoAcceptRef.current = true;
+      event.preventDefault(); // taken (see incomingCallFromPush)
       applyIncomingAudioCall({
         from: detail.from,
         channelName: detail.channelName,
         callerName: detail.callerName,
         callerProfilePic: detail.callerProfilePic,
+        fromPush: true,
+        autoAccept: detail.autoAccept,
       });
     };
     window.addEventListener("incomingCallFromPush", onPushIncoming);
+    // The call whose notification opened this page.
+    const waiting = takePendingIncomingCall("audio");
+    if (waiting) {
+      onPushIncoming({ detail: waiting, preventDefault: () => {} });
+    }
 
     const onRejectFromPush = (event) => {
       const detail = event.detail || {};
@@ -1433,6 +1392,7 @@ const AudioCall = ({ myId }) => {
       }
       clearEnded();
       markCallActive("audio", channelName);
+      markCalling("audio", to);
       // Place the call from here (not from the chat header) so the other
       // side never rings for a call this tab refused to start.
       socket.emit("audio-call", { to: String(to), channelName, isAudio: true });
@@ -1453,7 +1413,6 @@ const AudioCall = ({ myId }) => {
           .then((track) => {
             const stillCalling =
               currentChannelRef.current === channelName &&
-              !isTerminating.current &&
               (!localTracks.current || localTracks.current.length === 0);
             if (stillCalling) {
               localTracks.current = [track];
@@ -1477,8 +1436,7 @@ const AudioCall = ({ myId }) => {
       callSeenStatusSentRef.current = false;
       callIgnoredStatusSentRef.current = false;
       callAcceptedRef.current = false;
-      acceptedChannelRef.current = null;
-      setIsAudioCall(true);
+        setIsAudioCall(true);
       setReceivingCall(false);
       setCaller(to);
       setCallerName(callerName || "Connect");
@@ -1524,8 +1482,7 @@ const AudioCall = ({ myId }) => {
           setOutgoingCallStatus("");
           stopRingback();
           callAcceptedRef.current = true;
-          acceptedChannelRef.current = channelName;
-          startCallRef.current?.(channelName);
+            startCallRef.current?.(channelName);
         } else {
           console.log(
             "AudioCall: Call accepted but we are the receiver (receivingCall=true), already joined",
@@ -1551,10 +1508,16 @@ const AudioCall = ({ myId }) => {
     };
     socket.on("audio-call-ended", onAudioCallEnded);
 
-    const onAudioCallCancelled = async ({ channelName } = {}) => {
-      if (!isForActiveCall(channelName)) return;
+    const onAudioCallCancelled = async ({ channelName, reason } = {}) => {
+      if (!isForActiveCall(channelName)) {
+        // Over before it got here: its push may still be on the way.
+        markCallHandled(channelName);
+        return;
+      }
       console.log("AudioCall: Received audio-call-cancelled event from server");
       stopRingtone();
+      // I had already pressed Accept: say why there is no call.
+      if (callAcceptedRef.current) showEndedRef.current?.(endedLabelFor(reason));
       await cleanupAudioCallRef.current?.();
     };
     socket.on("audio-call-cancelled", onAudioCallCancelled);
@@ -1630,6 +1593,7 @@ const AudioCall = ({ myId }) => {
       stopRingtone();
       socket.off("updated-call-status", handleUpdatedCallStatus);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // No dependencies - setup listeners once on mount only
 
   // Auto-answer when user pressed Accept on the system notification
@@ -1719,7 +1683,6 @@ const AudioCall = ({ myId }) => {
     // not answer again: the caller would get call-accepted twice.
     if (callAcceptedRef.current || isJoiningOrJoined.current) return;
     callAcceptedRef.current = true;
-    acceptedChannelRef.current = incomingCall.channelName;
 
     console.log("Answering Agora audio call");
     // Tell the caller first so both sides join the channel in parallel; the
@@ -1746,6 +1709,8 @@ const AudioCall = ({ myId }) => {
   const endCall = useCallback(async () => {
     // Explicitly stop ringtone first
     stopRingtone();
+    // Closed already (a second tap, or the other side was faster).
+    if (currentChannel && currentChannelRef.current !== currentChannel) return;
 
     // Determine the connect ID to notify
     // If we have incomingCall, use incomingCall.from (the person who called us)
@@ -1879,6 +1844,27 @@ const AudioCall = ({ myId }) => {
   if (phase === "incoming") statusText = "Incoming voice call";
   else if (phase === "connecting") statusText = "Connecting…";
   else if (phase === "connected") statusText = formatCallDuration(callDuration);
+
+  // Closes this call if the message that should close it never arrives.
+  askWhenShownRef.current = useCallGuard({
+    channelName: currentChannel,
+    peerId: caller,
+    phase: currentChannel ? phase : null,
+    onAnswered: () => startCallRef.current?.(currentChannelRef.current),
+    onOver: (reason) => {
+      const peer = callerRef.current;
+      const channelName = currentChannelRef.current;
+      if (reason === "not_connected") {
+        socket.emit("audio-call-end", { to: String(peer), channelName });
+      } else if (reason === "no_answer" && !receivingCallRef.current) {
+        socket.emit("audio-call-cancel", { to: String(peer), channelName });
+      }
+      if (reason === "not_connected" || !receivingCallRef.current) {
+        showEndedRef.current?.(endedLabelFor(reason));
+      }
+      cleanupAudioCallRef.current?.();
+    },
+  });
 
   const showEnded = !!endedInfo && !isAudioCall;
   const screenOpen = (isAudioCall && !isMinimized) || showEnded;
