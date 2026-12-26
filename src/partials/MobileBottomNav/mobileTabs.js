@@ -1,7 +1,8 @@
 import { MENU_APPS } from "../../constants/menuApps";
 
 // Same tabs as the Connect mobile app's bottom bar. `say`/`sayBn` are what
-// "hold to hear" reads out (see utils/voiceHelp.js).
+// "hold to hear" reads out (see utils/voiceHelp.js). With `barStays` the bar
+// does not slide away while that page scrolls.
 export const MOBILE_TABS = [
   {
     to: "/",
@@ -23,6 +24,7 @@ export const MOBILE_TABS = [
     label: "Videos",
     icon: "fa-play-circle",
     end: true,
+    barStays: true,
     say: "Videos. Watch videos.",
     sayBn: "ভিডিও। ভিডিও দেখুন।",
   },

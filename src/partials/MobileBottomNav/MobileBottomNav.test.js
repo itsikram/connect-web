@@ -89,6 +89,21 @@ describe("MobileBottomNav", () => {
     expect(isHidden()).toBe(true);
   });
 
+  it("stays put on Videos", () => {
+    open("/watch");
+    scroll(page, 200);
+    scroll(page, 900);
+    expect(isHidden()).toBe(false);
+    act(() => go("/"));
+    scroll(page, 1000);
+    scroll(page, 1400);
+    expect(isHidden()).toBe(true);
+    act(() => go("/watch"));
+    scroll(page, 1500);
+    scroll(page, 2000);
+    expect(isHidden()).toBe(false);
+  });
+
   it("comes back on another tab and when a page has no bar", () => {
     open("/");
     scroll(page, 200);

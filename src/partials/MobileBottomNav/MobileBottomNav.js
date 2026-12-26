@@ -12,6 +12,8 @@ const MobileBottomNav = () => {
   const { pathname } = useLocation();
   const unreadMessages = useSelector(selectUnreadMessageCount);
   const visible = isTabRoute(pathname);
+  const active = activeTabIndex(pathname);
+  const slides = visible && !MOBILE_TABS[active]?.barStays;
   const navRef = useRef(null);
 
   useEffect(() => {
@@ -21,9 +23,9 @@ const MobileBottomNav = () => {
 
   // Reading down slides the bar away, scrolling up brings it back. The state
   // is a body class, so scrolling does not re-render the bar. A new page
-  // always starts with the bar in view.
+  // always starts with the bar in view, and on Videos it stays there.
   useEffect(() => {
-    if (!visible) return undefined;
+    if (!slides) return undefined;
     const { classList } = document.body;
     const scrollHide = createScrollHide();
     let scroller = null;
@@ -67,11 +69,9 @@ const MobileBottomNav = () => {
       if (frame) window.cancelAnimationFrame(frame);
       classList.remove(HIDDEN_CLASS);
     };
-  }, [pathname, visible]);
+  }, [pathname, slides]);
 
   if (!visible) return null;
-
-  const active = activeTabIndex(pathname);
 
   return (
     <nav
