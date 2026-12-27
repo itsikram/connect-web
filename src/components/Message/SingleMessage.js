@@ -19,7 +19,8 @@ import {
   getProfileDisplayName,
 } from "../../utils/messageMedia";
 import { QUICK_REACTION_PRESETS } from "../../utils/chatThemes";
-import { getReactIcon, reactOfEmoji } from "../../utils/reactTypes";
+import { getLiveReactIcon, getReactIcon, reactOfEmoji } from "../../utils/reactTypes";
+import { ReactBurstImg } from "../post/ReactPicker";
 import { SecureMessageBubble, isSecureMessage } from "./SecureMessage";
 import { applyMessageEdit, canEditMessage } from "../../utils/optimisticMessage";
 import { showErrorToast, showSuccessToast } from "../../utils/toastUtils";
@@ -49,7 +50,29 @@ const resizeEditInput = (input) => {
 
 const messageTokenPattern = /(^|[^\p{L}\p{N}_])#([\p{L}\p{N}_]{1,50})/giu;
 
-const MessageText = ({ children }) => {
+// One emoji as people see it: a picture, its skin tone and joined pictures, or a flag.
+const emojiPattern =
+  /(\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*|\p{Regional_Indicator}{2})/gu;
+
+// In a message that just came or was just sent, each emoji pops once. The text
+// stays exactly what was typed; the emoji only sit in their own <span>.
+const popEmoji = (parts) => {
+  let count = 0;
+  return parts.flatMap((part, partIndex) => {
+    if (typeof part !== "string") return [part];
+    return part.split(emojiPattern).map((piece, index) => {
+      if (index % 2 === 0) return piece;
+      count += 1;
+      return (
+        <span key={`emoji-${partIndex}-${index}`} className="message-emoji" style={{ "--i": Math.min(count - 1, 7) }}>
+          {piece}
+        </span>
+      );
+    });
+  });
+};
+
+const MessageText = ({ children, pop = false }) => {
   const value = String(children || "");
   const parts = [];
   let lastIndex = 0;
@@ -81,7 +104,8 @@ const MessageText = ({ children }) => {
   }
 
   if (lastIndex < value.length) parts.push(value.slice(lastIndex));
-  return <span className="message-text">{parts.length ? parts : value}</span>;
+  const shown = parts.length ? parts : [value];
+  return <span className="message-text">{pop ? popEmoji(shown) : parts.length ? parts : value}</span>;
 };
 
 const normalizeReactions = (reacts) =>
@@ -95,9 +119,13 @@ const normalizeReactions = (reacts) =>
     return result;
   }, []);
 
-const reactionPicture = (emoji) => {
+// live: the face moves while shown (the picker). fresh: a reaction that just
+// came bounces and moves for one round.
+const reactionPicture = (emoji, { live = false, fresh = false } = {}) => {
   const type = reactOfEmoji(emoji);
-  return type ? <img className="message-react-icon" src={getReactIcon(type)} alt={emoji} draggable={false} /> : emoji;
+  if (!type) return emoji;
+  if (fresh) return <ReactBurstImg className="message-react-icon" type={type} fresh alt={emoji} />;
+  return <img className="message-react-icon" src={live ? getLiveReactIcon(type) : getReactIcon(type)} alt={emoji} draggable={false} />;
 };
 
 const reactionProfileId = (reaction) =>
@@ -241,6 +269,17 @@ const SingleMessage = ({
   const [audioCurrent, setAudioCurrent] = useState(0);
   const [showOptions, setShowOptions] = useState(true);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
+  // Reactions and emoji that come while the message is on screen move once;
+  // the ones it already had when it showed stay still.
+  const firstReactions = useRef(null);
+  if (firstReactions.current === null) {
+    firstReactions.current = new Set(
+      normalizeReactions(msg.reacts).map((reaction) => `${reactionProfileId(reaction)}-${reaction.type}`),
+    );
+  }
+  const isNewMessage = useRef(
+    Boolean(msg.isOptimistic) || Date.now() - new Date(msg.timestamp || 0).getTime() < 15000,
+  ).current;
   const [showLinkPicker, setShowLinkPicker] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState("");
@@ -874,10 +913,11 @@ const SingleMessage = ({
           </button>
           {showReactionPicker && (
             <div className="message-reaction-picker" role="menu" aria-label="Message reactions">
-              {QUICK_REACTION_PRESETS.slice(0, 8).map((emoji) => (
+              {QUICK_REACTION_PRESETS.slice(0, 8).map((emoji, index) => (
                 <button
                   key={emoji}
                   type="button"
+                  style={{ "--i": index }}
                   className={`message-reaction-choice ${
                     normalizeReactions(msg.reacts).some(
                       (reaction) =>
@@ -890,7 +930,7 @@ const SingleMessage = ({
                   onClick={() => handleReaction(emoji)}
                   aria-label={`React with ${emoji}`}
                 >
-                  {reactionPicture(emoji)}
+                  {reactionPicture(emoji, { live: true })}
                 </button>
               ))}
             </div>
@@ -1030,7 +1070,7 @@ const SingleMessage = ({
         renderEditor()
       ) : hasCaption ? (
         <div className="message-container mb-0">
-          <MessageText>{captionText}</MessageText>
+          <MessageText pop={isNewMessage}>{captionText}</MessageText>
         </div>
       ) : null}
 
@@ -1056,15 +1096,19 @@ const SingleMessage = ({
           ) : null}
         </span>
         <span className="message-react" aria-label="Message reactions">
-          {normalizeReactions(msg.reacts).map((reaction) => (
-            <span
-              key={`${reactionProfileId(reaction)}-${reaction.type}`}
-              className="message-react-item"
-              title={reactionProfileId(reaction) === String(myId) ? "Your reaction" : "Reaction"}
-            >
-              {reactionPicture(reaction.type)}
-            </span>
-          ))}
+          {normalizeReactions(msg.reacts).map((reaction) => {
+            const key = `${reactionProfileId(reaction)}-${reaction.type}`;
+            const fresh = !firstReactions.current.has(key);
+            return (
+              <span
+                key={key}
+                className={`message-react-item${fresh ? " is-new" : ""}`}
+                title={reactionProfileId(reaction) === String(myId) ? "Your reaction" : "Reaction"}
+              >
+                {reactionPicture(reaction.type, { fresh })}
+              </span>
+            );
+          })}
         </span>
         {isSent &&
           (msg.sendFailed ? (

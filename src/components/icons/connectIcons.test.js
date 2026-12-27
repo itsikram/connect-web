@@ -64,3 +64,45 @@ test("chat reactions we have a drawing for show it, other emoji stay", () => {
   ]);
   expect(reactOfEmoji("🙏")).toBeNull();
 });
+
+describe("icon motion", () => {
+  const { MOTIONS, motionOf } = require("../../../scripts/icons/motions");
+  const { MOTION_VARS } = require("./iconMotions");
+  const motionCss = fs.readFileSync(path.join(SRC, "assets/css/connect-icons-motion.css"), "utf8");
+
+  test("every drawing moves in a way that exists, or is still on purpose", () => {
+    Object.keys(ICONS).forEach((name) => {
+      const motion = motionOf(name);
+      if (motion !== null) expect(`${name}: ${motion}`).toBe(`${name}: ${MOTIONS[motion] ? motion : "?"}`);
+    });
+    expect(motionOf("spinner")).toBeNull();
+  });
+
+  test("every motion starts and ends at rest and is short", () => {
+    Object.entries(MOTIONS).forEach(([name, { dur, frames }]) => {
+      expect(`${name} ${dur}`).toMatch(/ \d+$/);
+      expect(dur).toBeLessThanOrEqual(800);
+      expect(frames[0]).toEqual([0, {}]);
+      const [t, end] = frames[frames.length - 1];
+      expect(t).toBe(1);
+      // A full turn ends where it began.
+      Object.entries(end).forEach(([key, v]) => expect(`${name} ${key} ${key === "r" ? v % 90 : v}`).toBe(`${name} ${key} 0`));
+    });
+  });
+
+  test("the stylesheet moves icons only once, and not when less motion is asked for", () => {
+    expect(motionCss.startsWith("/* Made by scripts/icons/build.js")).toBe(true);
+    expect(motionCss).toContain("@media (prefers-reduced-motion:no-preference){");
+    expect(motionCss).not.toMatch(/infinite/);
+    Object.keys(MOTIONS).forEach((name) => expect(motionCss).toContain(`@keyframes ci-${name}{`));
+    // Hover only where there is a pointer, so taps do not leave icons moving.
+    expect(motionCss).toContain("@media (hover:hover){");
+  });
+
+  test("an inline icon carries its motion", () => {
+    render(<ConnectIcon name="search" data-testid="icon" />);
+    const svg = screen.getByTestId("icon");
+    expect(svg).toHaveClass("connect-icon");
+    expect(svg.style.getPropertyValue("--ci-motion")).toBe(MOTION_VARS.search["--ci-motion"]);
+  });
+});

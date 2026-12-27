@@ -4,6 +4,8 @@ import './App.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './assets/fontawesome/css/all.min.css';
 import './assets/css/connect-icons.css';
+import './assets/css/connect-icons-motion.css';
+import './assets/css/reaction-motion.css';
 import './assets/css/style.scss';
 import './assets/css/auth.css';
 import './assets/css/video-call.css';

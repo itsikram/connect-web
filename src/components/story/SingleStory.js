@@ -10,6 +10,7 @@ import SingleStorySkeleton from '../../skletons/story/SingleStorySkeleton';
 import { confirmAlert } from 'react-confirm-alert';
 import $ from 'jquery';
 import { REACT_LIST } from '../../utils/reactTypes';
+import { ReactBurstImg } from '../post/ReactPicker';
 import '../post/CommentStyles.css';
 import './StoryComments.css';
 
@@ -228,14 +229,19 @@ const SingleStory = () => {
 
                     <div className="single-story-meta-container">
                         <div className="single-story-reacts-buttons">
-                            {REACT_LIST.map((react) => (
+                            {REACT_LIST.map((react, index) => (
                                 <div
                                     key={react.key}
                                     className={`single-story-react-button ${reactType === react.key ? 'reacted' : ''}`}
                                     onClick={() => clickStoryReact(react.key)}
                                     title={react.label}
+                                    style={{ '--i': index }}
                                 >
-                                    <img src={react.icon} alt={react.label} />
+                                    <ReactBurstImg
+                                        type={react.key}
+                                        chosen={reactType === react.key ? react.key : null}
+                                        alt={react.label}
+                                    />
                                 </div>
                             ))}
                         </div>

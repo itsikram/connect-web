@@ -1,0 +1,90 @@
+/*
+ * Reactions and emoji in motion. Hand-written (not made by a script).
+ *
+ * - A picker opens with its reactions popping in one after another; inside the
+ *   pictures the faces move (a heart beats, a face laughs: utils/reactLive.js).
+ * - The reaction a person picks bounces once (.react-burst, ReactPicker.js).
+ * - Reactions that come while a post or message is on screen pop in.
+ * - Emoji in a message that just came pop once (.message-emoji).
+ * Only transform and opacity change, so the browser moves them without redrawing
+ * the page. Nothing here moves for people who ask their device for less motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes cr-in {
+    0% { transform: translateY(10px) scale(0.3); opacity: 0; }
+    60% { transform: translateY(-2px) scale(1.12); opacity: 1; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes cr-burst {
+    0% { transform: none; }
+    25% { transform: scale(1.45) rotate(-10deg); }
+    50% { transform: scale(0.9) rotate(6deg); }
+    72% { transform: scale(1.1) rotate(-2deg); }
+    100% { transform: none; }
+  }
+  @keyframes cr-pop {
+    0% { transform: scale(0); }
+    60% { transform: scale(1.25); }
+    100% { transform: none; }
+  }
+  @keyframes cr-hop {
+    0%, 100% { transform: none; }
+    40% { transform: translateY(-3px) scale(1.12); }
+    70% { transform: scale(0.96); }
+  }
+
+  /* Pickers: posts, videos, comments (.react-picker), chat messages, stories. */
+  .react-picker .react img,
+  .message-reaction-picker .message-reaction-choice > *,
+  .single-story-reacts-buttons .single-story-react-button img {
+    animation: cr-in 0.34s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 35ms);
+    transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .message-reaction-picker .message-reaction-choice > * {
+    display: inline-block;
+  }
+  @media (hover: hover) {
+    .react-picker .react:hover img,
+    .message-reaction-picker .message-reaction-choice:hover > *,
+    .single-story-reacts-buttons .single-story-react-button:hover img {
+      transform: translateY(-5px) scale(1.3);
+    }
+  }
+  .react-picker .react:active img,
+  .message-reaction-picker .message-reaction-choice:active > *,
+  .single-story-reacts-buttons .single-story-react-button:active img {
+    transform: scale(1.05);
+    transition-duration: 0.08s;
+  }
+
+  /* The one just picked; also when it is picked straight from the Like button. */
+  img.react-burst,
+  .react-picker .react img.react-burst,
+  .single-story-reacts-buttons .single-story-react-button img.react-burst {
+    animation: cr-burst 0.55s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+
+  /* New on screen: a reaction under a post, on a message. */
+  .react.react-new img,
+  .message-react-item.is-new {
+    animation: cr-pop 0.36s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+
+  /* Notifications: reaction badges of new ones pop as the list opens and hop on hover. */
+  .notif-item.unread:nth-child(-n + 8) .notif-type-badge {
+    animation: cr-pop 0.36s cubic-bezier(0.3, 1.5, 0.5, 1) 0.12s backwards;
+  }
+  @media (hover: hover) {
+    .notif-item-main:hover .notif-type-badge.is-react img {
+      animation: cr-hop 0.5s ease-in-out;
+    }
+  }
+
+  /* Emoji in a message that just came. */
+  .message-emoji {
+    display: inline-block;
+    animation: cr-pop 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+}
