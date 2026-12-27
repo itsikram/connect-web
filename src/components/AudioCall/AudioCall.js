@@ -64,6 +64,7 @@ import {
   isMediaAccessProblem,
   reportMediaFailure,
 } from "../../utils/mediaPermissions";
+import { devicesAllowed, SLOW_DEVICE_MS } from "../../rtc/callDevices";
 
 const RINGTONE_DB_NAME = "connect-audio-cache";
 const RINGTONE_DB_VERSION = 1;
@@ -126,6 +127,8 @@ const AudioCall = ({ myId }) => {
   const [isMinimized, setIsMinimized] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
   const [outgoingCallStatus, setOutgoingCallStatus] = useState("");
+  // My microphone takes too long: shown next to the call time.
+  const [deviceNote, setDeviceNote] = useState("");
   // True once the other person is actually in the media channel; the call
   // timer starts from here (like WhatsApp), not from the socket "accept".
   const [mediaConnected, setMediaConnected] = useState(false);
@@ -494,7 +497,8 @@ const AudioCall = ({ myId }) => {
 
   const markCallSeenIfNeeded = useCallback(() => {
     if (
-      callSeenStatusSentRef.current ||
+      // Seen once more after "Call ignored": they came back to the call.
+      (callSeenStatusSentRef.current && !callIgnoredStatusSentRef.current) ||
       !receivingCallRef.current ||
       callAcceptedRef.current
     ) {
@@ -505,6 +509,7 @@ const AudioCall = ({ myId }) => {
     if (!to) return;
 
     callSeenStatusSentRef.current = true;
+    callIgnoredStatusSentRef.current = false;
     socket.emit("update-call-status", {
       to: String(to),
       status: "Call seen",
@@ -873,6 +878,16 @@ const AudioCall = ({ myId }) => {
           return localTracks.current;
         })();
         micReady.catch(() => {}); // awaited below; never unhandled
+        // A microphone that hangs leaves them hearing nothing: say so.
+        const slowMic = setTimeout(async () => {
+          if (isStale() || !(await devicesAllowed(["microphone"])) || isStale()) return;
+          if (!localTracks.current?.length) setDeviceNote("Your microphone is not starting yet");
+        }, SLOW_DEVICE_MS);
+        const micSettled = () => {
+          clearTimeout(slowMic);
+          if (!isStale()) setDeviceNote("");
+        };
+        micReady.then(micSettled, micSettled);
         // Answering: join only once the server says this device's answer
         // won (see rtc/answerGate); the microphone opens meanwhile.
         const joinWhenAnswered = async () => {
@@ -1119,6 +1134,7 @@ const AudioCall = ({ myId }) => {
     callerRef.current = "";
     tokenRequestRef.current = null;
     micPromiseRef.current = null;
+    setDeviceNote("");
     callSeenStatusSentRef.current = false;
     callIgnoredStatusSentRef.current = false;
     await releaseCall(client, tracks);
@@ -1843,7 +1859,10 @@ const AudioCall = ({ myId }) => {
   let statusText = outgoingCallStatus || "Calling…";
   if (phase === "incoming") statusText = "Incoming voice call";
   else if (phase === "connecting") statusText = "Connecting…";
-  else if (phase === "connected") statusText = formatCallDuration(callDuration);
+  else if (phase === "connected") {
+    statusText = formatCallDuration(callDuration);
+    if (deviceNote) statusText += ` · ${deviceNote}`;
+  }
 
   // Closes this call if the message that should close it never arrives.
   askWhenShownRef.current = useCallGuard({

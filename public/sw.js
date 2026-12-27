@@ -753,7 +753,8 @@ self.addEventListener("push", (event) => {
       // in-app toast (or nothing, if that chat is open), so a second OS
       // notification is a duplicate. Safari / iOS require every push to show
       // a notification (or they revoke the subscription), so always show there.
-      if (!otherAccount && (payloadData.type === "message" || payloadData.type === "chat")) {
+      // The same for a missed call: the page showed the call itself.
+      if (!otherAccount && ["message", "chat", "missed_call"].includes(payloadData.type)) {
         const ua = (self.navigator && self.navigator.userAgent) || "";
         const mustAlwaysShow =
           /iPhone|iPad|iPod/i.test(ua) ||

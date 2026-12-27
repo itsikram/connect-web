@@ -96,6 +96,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
   const [copied, setCopied] = useState(false);
   const leavingRef = useRef(false);
   const autoAcceptRef = useRef(false);
+  const [acceptFailed, setAcceptFailed] = useState(false);
   const live = useRef({});
 
   const { snapshot, joinInfo, actions } = useChessGame({
@@ -104,6 +105,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
     request: conn.request,
     gameId,
     onEvent: (kind, detail) => {
+      if (live.current.gone) return; // the game goes on without this player, or not at all
       if (kind === "end") {
         onEnd(detail, live.current.outcomeOf?.(detail));
         later(detail?.winner ? RESULT_AFTER_FALL_MS : RESULT_AFTER_MS, () => setShowResult(true));
@@ -119,6 +121,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
   });
 
   const { state, review } = snapshot;
+  const gone = Boolean(removed) || joinInfo.status === "not_found";
   const players = state?.players || [];
   const mySeat = players.findIndex((p) => p.kind === "human" && String(p.profileId) === String(me));
   const isMember = mySeat >= 0;
@@ -137,19 +140,19 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
     if (mode === "local" || !isMember) return "won";
     return result.winner === myColor ? "won" : "lost";
   };
-  live.current = { outcomeOf, mySeat };
+  live.current = { gone, outcomeOf, mySeat };
 
-  const health = useConnectionHealth(Boolean(gameId), conn.connected, conn.socketRef, isMember ? gameId : null, "chess:ping");
+  const health = useConnectionHealth(Boolean(gameId), conn.connected, conn.socketRef, isMember && !gone ? gameId : null, "chess:ping");
   const ready = health === "ok" && conn.connected;
 
   const turnSeat = state?.turnSeat ?? 0;
   const iMoveNow = isMember && (turnSeat === mySeat || (mode === "local" && isHost));
   const movable = playing && !paused && ready && review == null && !snapshot.sending && iMoveNow ? state.turn : null;
 
-  const computerThinks = useComputerPlayer({ state, active: isHost && ready && !snapshot.sending, play: actions.move });
+  const computerThinks = useComputerPlayer({ state, active: isHost && ready && !gone && !snapshot.sending, play: actions.move });
 
   const voice = useLudoVoice({
-    enabled: Boolean(state && withPerson && !ended && me),
+    enabled: Boolean(state && withPerson && !ended && !gone && me),
     gameId,
     profileId: me,
     channelPrefix: "chess",
@@ -225,7 +228,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
     }
     markChessInviteHandled(gameId, joinInfo.invite?.from || state.hostId);
     resolveChessInviteNotifications(gameId, state.hostId);
-    actions.accept().then(report);
+    actions.accept().then((result) => setAcceptFailed(!report(result)?.ok));
   }, [acceptInvite, joinInfo, state, isMember, lobby, gameId, actions, report, setNotice]);
 
   const toMenu = useCallback(() => navigate("/chess-game"), [navigate]);
@@ -281,7 +284,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
 
   // ------------------------------------------------------------- screens
 
-  if (removed || joinInfo.status === "not_found") {
+  if (gone) {
     const [title, text] = GONE[removed || "not_found"] || GONE.default;
     return (
       <>
@@ -376,7 +379,9 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
           ? "You win!"
           : "You lost";
   const canUndo = playing && !paused && ready && isMember && state.ply > 0;
-  const showJoin = !isMember && joinInfo.canJoin && !acceptInvite;
+  // Read from the game as it is now: somebody else may have taken the seat.
+  const seatFree = lobby && players.some((p) => p.kind === "open" && (!p.invited || String(p.invited.profileId) === String(me)));
+  const showJoin = !isMember && joinInfo.status === "ready" && seatFree && (!acceptInvite || acceptFailed);
   const peerAway = withPerson && playing && other.isOffline;
 
   const banner = theirOffer ? (

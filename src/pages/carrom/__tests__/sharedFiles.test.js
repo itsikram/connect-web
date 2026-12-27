@@ -1,4 +1,3 @@
-/** @jest-environment node */
 // The files shared with the server and the app are CommonJS. When the website's
 // build has to add an import to one (for {...spread} of an object, say), webpack
 // takes it for an ES module: its module.exports is lost and the whole site

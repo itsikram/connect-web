@@ -49,6 +49,7 @@ jest.setTimeout(60 * 1000);
 const SERVER_DIR = path.resolve(__dirname, "../../../../../server");
 let server;
 let friend;
+let refuseNextAccept = false;
 
 const $ = (selector) => document.querySelector(selector);
 const testId = (id) => $(`[data-testid="${id}"]`);
@@ -101,6 +102,11 @@ beforeAll(() => {
   server = new Server(PORT, { cors: { origin: "*" } });
   server.on("connection", (socket) => {
     socket.join(`user_${socket.handshake.query?.profile}`);
+    socket.use(([event, , answer], next) => {
+      if (event !== "chess:accept" || !refuseNextAccept) return next();
+      refuseNextAccept = false;
+      return answer({ ok: false, error: "server", message: "Try that again." });
+    });
     chessSocket(server, socket, socket.handshake.query?.profile);
   });
 });
@@ -234,6 +240,29 @@ test("a link to a friend's game asks first, then joins", async () => {
   await until(() => friend.latest?.gameId === second.gameId && friend.latest.status === "playing", "the second game to start");
 });
 
+test("the question about a free seat goes away when somebody else takes it", async () => {
+  const { gameId } = await friend.ask("chess:create", { opponent: { kind: "open" }, color: "w", host: { name: "Bo Friend" } });
+  open(`/chess-game/${gameId}`);
+  await until(() => testId("chess-join"), "the question");
+  const { io } = jest.requireActual("socket.io-client");
+  const third = io(URL, { query: { profile: "c".repeat(24) }, transports: ["websocket"], forceNew: true });
+  const taken = await new Promise((resolve) => third.emit("chess:accept", { gameId, connect: { name: "Cat" } }, resolve));
+  expect(taken.ok).toBe(true);
+  await until(() => !testId("chess-join"), "the question to go");
+  third.close();
+});
+
+test("taking the seat of an invitation can be tried again when it fails", async () => {
+  const { gameId } = await friend.ask("chess:create", { opponent: { kind: "invite", profileId: ME }, color: "w", host: { name: "Bo Friend" } });
+  refuseNextAccept = true;
+  open(`/chess-game/${gameId}`, { acceptInvite: true });
+  await until(() => testId("chess-join"), "the question");
+  expect(document.body.textContent).toContain("Try that again.");
+  await click($(".chess-dialog .chess-btn--main"));
+  await until(() => friend.latest?.gameId === gameId && friend.latest.status === "playing", "the game to start");
+  await until(() => !testId("chess-join"), "the question to go");
+});
+
 test("two people on one device: the board turns, moves can be looked back at, and mate ends it", async () => {
   open();
   await press(/^Pass & play/);
@@ -248,7 +277,7 @@ test("two people on one device: the board turns, moves can be looked back at, an
   await play("d8", "h4");
   await until(() => testId("chess-result"), "the result");
   expect(testId("chess-result").textContent).toMatch(/Player 2 wins!.*by checkmate/);
-  await press(/^Look at the board/);
+  await press(/^See the board/);
   expect($(".chess-piece__body.is-fallen")).toBeTruthy();
 });
 
