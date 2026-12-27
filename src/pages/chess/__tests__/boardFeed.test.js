@@ -187,3 +187,18 @@ test("where a piece can go", () => {
   );
   expect(placementOf(START_FEN)).toHaveLength(32);
 });
+
+test("a game that ended while this player was away still says so, once", () => {
+  const result = { winner: "w", seat: 0, reason: "resign" };
+  const over = (chess, extra) => stateOf(chess, { status: "ended", result, ...extra });
+
+  const offered = setup(); // the end was followed by an offer
+  offered.feed.push(over(offered.chess, { lastAction: { id: 900, type: "rematch_offer", seat: 1 } }));
+  expect(offered.events).toEqual(["offer", "end"]);
+  offered.feed.push(over(offered.chess, { lastAction: { id: 901, type: "rematch_declined", seat: 1 } }));
+  expect(offered.events).toEqual(["offer", "end"]);
+
+  const restarted = setup(); // the server loaded the game again meanwhile
+  restarted.feed.push(over(restarted.chess, { epoch: "e2", lastAction: { id: 1, type: "end", end: result } }));
+  expect(restarted.events).toEqual(["end"]);
+});

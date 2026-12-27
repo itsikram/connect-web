@@ -37,7 +37,7 @@ const ResultCard = ({ title, reason, outcome, winner, players, score, rematch, b
         )}
         <div className="chess-result__row">
           <button type="button" className="chess-btn" onClick={onClose}>
-            Look at the board
+            See the board
           </button>
           {onShare ? (
             <button type="button" className="chess-btn" onClick={onShare}>
