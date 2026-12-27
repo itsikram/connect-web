@@ -116,6 +116,11 @@ const ChatArea = ({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.08 }}
             >
+              {msg.newSession ? (
+                <div className="xa-session-divider" role="separator">
+                  <span>{bn ? "নতুন বিষয়" : "New topic"}</span>
+                </div>
+              ) : null}
               <MessageBubble
                 message={msg}
                 userProfilePic={userProfilePic}

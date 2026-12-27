@@ -60,6 +60,11 @@ import {
 import api from "../../../api/api";
 import { fetchLatestAIChat, saveAIChat, deleteAIChat } from "../../../services/aiChatService";
 import {
+  currentSessionMessages,
+  decideSessionChange,
+  splitNewTopicRequest,
+} from "./agentSession";
+import {
   getResolvedAgentSettings,
   subscribeAgentSettings,
 } from "../../../services/aiAgentSettings";
@@ -812,6 +817,27 @@ const AIAgentModal = ({
       }
       streamPendingRef.current = null;
       cancelSpeech();
+      // A new topic gets a new session: the agent stops carrying the earlier
+      // conversation along (see agentSession.js). The chat stays on screen.
+      // App commands ("open messages") and suggested actions are not topics.
+      const shownBefore = messagesRef.current;
+      const sessionSoFar = currentSessionMessages(shownBefore).filter(
+        (item) => !isWelcomeMessage(item) && !item?.streaming,
+      );
+      const newTopic = presetIntent
+        ? { asked: false, rest: "" }
+        : splitNewTopicRequest(text);
+      const sessionChange = presetIntent
+        ? null
+        : newTopic.asked
+          ? "asked"
+          : parseFastCommand(text.trim())
+            ? null
+            : decideSessionChange({
+                text,
+                session: sessionSoFar,
+                awaitingAnswer: Boolean(pendingIntentRef.current),
+              });
       setMessages((prev) => [
         ...prev
           .filter((msg) => !(msg.streaming && !String(msg.content || "").trim()))
@@ -826,6 +852,7 @@ const AIAgentModal = ({
                 timestamp: new Date(),
                 type: "user",
                 content: text,
+                ...(sessionChange ? { newSession: true } : null),
               },
             ]),
       ]);
@@ -833,11 +860,18 @@ const AIAgentModal = ({
       setIsLoading(true);
       const generation = ++sendGenerationRef.current;
       const originalText = text.trim();
+      // Asked for, or back after a long pause: who and what was being talked
+      // about is forgotten too. A drift to another topic keeps it, so
+      // "message him" still works a moment later.
+      if (sessionChange === "asked" || sessionChange === "idle") {
+        clearAgentMemory(myProfile?._id);
+      }
       if (!presetIntent) rememberUserText(myProfile?._id, originalText);
       const stillCurrent = () => generation === sendGenerationRef.current;
 
-      // The app sends the last eight turns in full.
-      const history = toLlmHistory(messagesRef.current, 8, 2000);
+      // The app sends the last eight turns in full; only those of this
+      // session (none when it has just begun).
+      const history = sessionChange ? [] : toLlmHistory(sessionSoFar, 8, 2000);
 
       let streamPrimed = 0;
       const flushStreamMessage = (id, content, streaming) => {
@@ -1050,6 +1084,21 @@ const AIAgentModal = ({
         setLiveTalkOn(false);
         addMessage({ type: "agent", content: goodbye, skipSpeech: true });
         speakText(goodbye, { lang: bangla ? "bn" : "en" });
+        setIsLoading(false);
+        return;
+      }
+
+      // Only "new topic" / "start over": nothing to ask the model.
+      if (newTopic.asked && !newTopic.rest) {
+        const bangla = detectAgentLanguage(originalText) !== "en";
+        pendingIntentRef.current = null;
+        setPendingActions([]);
+        addMessage({
+          type: "agent",
+          content: bangla
+            ? "ঠিক আছে, নতুন করে শুরু করছি। কী নিয়ে কথা বলবেন?"
+            : "Okay, starting fresh. What would you like to talk about?",
+        });
         setIsLoading(false);
         return;
       }
