@@ -474,7 +474,7 @@ describe.each(["video", "audio"])("%s call", (kind) => {
       await push(kind, channel, { action: "accept" });
       await wait(500);
       expect(sent("answer-call")).toEqual([
-        { to: PEER, channelName: channel, isAudio: kind === "audio" },
+        { to: PEER, channelName: channel, isAudio: kind === "audio", pushToken: "" },
       ]);
     });
 
@@ -485,7 +485,7 @@ describe.each(["video", "audio"])("%s call", (kind) => {
       view = render(<App />);
       await wait(500);
       expect(sent("answer-call")).toEqual([
-        { to: PEER, channelName: channel, isAudio: kind === "audio" },
+        { to: PEER, channelName: channel, isAudio: kind === "audio", pushToken: "" },
       ]);
     });
 
@@ -524,7 +524,7 @@ describe.each(["video", "audio"])("%s call", (kind) => {
       await ring(kind, theirs, { crossed: true });
       await wait(500);
       expect(sent("answer-call")).toEqual([
-        { to: PEER, channelName: theirs, isAudio: kind === "audio" },
+        { to: PEER, channelName: theirs, isAudio: kind === "audio", pushToken: "" },
       ]);
       expect(ringingTones()).toEqual([]);
     });
@@ -549,7 +549,7 @@ describe.each(["video", "audio"])("%s call", (kind) => {
       await placeCall(kind, newChannel());
       await ring(kind, "third-channel", { from: "third0000000000000000c" });
       expect(sent(`${kind}-call-reject`)).toEqual([
-        { to: "third0000000000000000c", channelName: "third-channel", reason: "busy" },
+        { to: "third0000000000000000c", channelName: "third-channel", reason: "busy", pushToken: "" },
       ]);
     });
   });
