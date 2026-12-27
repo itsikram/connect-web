@@ -100,6 +100,28 @@ test("our own move shows at once and is not repeated when the server confirms it
   expect(events).toEqual(["move", "move"]);
 });
 
+test("only the pieces that changed are new objects, so the board redraws nothing else", () => {
+  const chess = new Chess();
+  const feed = createBoardFeed();
+  feed.push(stateOf(chess));
+  const changed = (action) => {
+    const before = new Set(feed.snapshot().pieces);
+    action();
+    return feed.snapshot().pieces.filter((piece) => !before.has(piece)).map((piece) => piece.square);
+  };
+  const play = (from, to) => {
+    chess.move({ from, to });
+    return changed(() => feed.push(moveState(chess)));
+  };
+  expect(changed(() => feed.playLocal({ from: "e2", to: "e4" }))).toEqual(["e4"]);
+  // The server's answer to our own move changes nothing on the board.
+  expect(play("e2", "e4")).toEqual([]);
+  expect(play("d7", "d5")).toEqual(["d5"]);
+  // The pawn that takes, and the taken one on its way out.
+  expect(play("e4", "d5")).toHaveLength(2);
+  feed.dispose();
+});
+
 test("a refused move goes back", () => {
   const { feed } = setup();
   feed.playLocal({ from: "e2", to: "e4" });
