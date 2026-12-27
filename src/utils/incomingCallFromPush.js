@@ -90,6 +90,7 @@ async function rejectViaApi(payload) {
       callerId: payload.from,
       channelName: payload.channelName,
       isAudio: payload.isAudio ? "true" : "false",
+      pushToken: "", // declined on a website: every phone stops ringing
     });
   } catch (err) {
     console.warn("rejectViaApi failed:", err?.message || err);

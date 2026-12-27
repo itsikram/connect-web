@@ -9,6 +9,11 @@
 
 export const ANSWER_CONFIRM_TIMEOUT_MS = 4000;
 
+// Goes with every answer and decline: this device is a website, not one of my
+// phones, so the server tells all of them to stop ringing. (A phone sends its
+// own push address here, and is left out.)
+export const FROM_WEBSITE = { pushToken: "" };
+
 /**
  * Sends `answer-call` and resolves with:
  * - "confirmed": this device answered the call;
@@ -53,6 +58,6 @@ export function answerAndWaitForConfirm(
   // Listen before sending, so a fast reply is never missed.
   events.forEach(([event, handler]) => socket.on(event, handler));
   timer = setTimeout(() => finish("timeout"), timeoutMs);
-  socket.emit("answer-call", { to: String(to), channelName, isAudio: !!isAudio });
+  socket.emit("answer-call", { to: String(to), channelName, isAudio: !!isAudio, ...FROM_WEBSITE });
   return result;
 }

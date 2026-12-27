@@ -54,7 +54,7 @@ import useCallGuard from "../../hooks/useCallGuard";
 import { joinWithRetry } from "../../rtc/agoraClient";
 import { releaseCall } from "../../rtc/releaseCall";
 import useScreenShare from "../../hooks/useScreenShare";
-import { answerAndWaitForConfirm } from "../../rtc/answerGate";
+import { answerAndWaitForConfirm, FROM_WEBSITE } from "../../rtc/answerGate";
 import {
   consumeExpectedScreenShareCall,
   requestScreenShare,
@@ -64,7 +64,13 @@ import {
   isMediaAccessProblem,
   reportMediaFailure,
 } from "../../utils/mediaPermissions";
-import { devicesAllowed, SLOW_DEVICE_MS } from "../../rtc/callDevices";
+import {
+  devicesAllowed,
+  MIC_SLOW_NOTE,
+  MIC_STUCK_NOTE,
+  SLOW_DEVICE_MS,
+  STUCK_DEVICE_MS,
+} from "../../rtc/callDevices";
 
 const RINGTONE_DB_NAME = "connect-audio-cache";
 const RINGTONE_DB_VERSION = 1;
@@ -879,12 +885,15 @@ const AudioCall = ({ myId }) => {
         })();
         micReady.catch(() => {}); // awaited below; never unhandled
         // A microphone that hangs leaves them hearing nothing: say so.
-        const slowMic = setTimeout(async () => {
+        const sayMicIsSlow = async (note) => {
           if (isStale() || !(await devicesAllowed(["microphone"])) || isStale()) return;
-          if (!localTracks.current?.length) setDeviceNote("Your microphone is not starting yet");
-        }, SLOW_DEVICE_MS);
+          if (!localTracks.current?.length) setDeviceNote(note);
+        };
+        const slowMic = setTimeout(() => sayMicIsSlow(MIC_SLOW_NOTE), SLOW_DEVICE_MS);
+        const stuckMic = setTimeout(() => sayMicIsSlow(MIC_STUCK_NOTE), STUCK_DEVICE_MS);
         const micSettled = () => {
           clearTimeout(slowMic);
+          clearTimeout(stuckMic);
           if (!isStale()) setDeviceNote("");
         };
         micReady.then(micSettled, micSettled);
@@ -1249,6 +1258,7 @@ const AudioCall = ({ myId }) => {
           alreadyReceiving: receivingCallRef.current,
         });
         socket.emit("audio-call-reject", {
+          ...FROM_WEBSITE,
           to: String(from),
           channelName,
           reason: "busy",
@@ -1369,7 +1379,7 @@ const AudioCall = ({ myId }) => {
       const channelName = detail.channelName;
       // The server ignores a decline for a call that was already answered.
       if (to && channelName) {
-        socket.emit("audio-call-reject", { to: String(to), channelName });
+        socket.emit("audio-call-reject", { to: String(to), channelName, ...FROM_WEBSITE });
       }
       // A Reject pressed on an old notification must not close the call on
       // screen: only the call that is ringing here, and only before answering.
@@ -1737,6 +1747,7 @@ const AudioCall = ({ myId }) => {
       connectIdToNotify = incomingCall.from;
       if (!callAccepted) {
         socket.emit("audio-call-reject", {
+          ...FROM_WEBSITE,
           to: String(connectIdToNotify),
           channelName: currentChannel,
         });

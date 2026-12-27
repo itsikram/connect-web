@@ -7,6 +7,11 @@
 import { queryPermission } from "../utils/mediaPermissions";
 
 export const SLOW_DEVICE_MS = 5000;
+// After this long it will not start by itself: seen when the computer had run
+// out of memory; every page of the browser then waits until it is restarted.
+export const STUCK_DEVICE_MS = 20000;
+export const MIC_SLOW_NOTE = "Your microphone is not starting yet";
+export const MIC_STUCK_NOTE = "Your microphone is not answering. Restart your browser to fix it";
 
 const LATE = Symbol("late");
 const lateAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(LATE), ms));

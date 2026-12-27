@@ -49,6 +49,7 @@ import { getProfilePath } from "../../utils/profilePath";
 import { canShareScreen, requestScreenShare } from "../../rtc/screenShare";
 import { openWalkieTalkie } from "../../walkie/walkieOpen";
 import { shareScreenWith } from "../../rtc/shareScreenWith";
+import { FROM_WEBSITE } from "../../rtc/answerGate";
 import {
   deleteConversation,
   getDeleteConversationError,
@@ -851,6 +852,7 @@ const ChatHeader = ({
       socket.emit("answer-call", {
         to: data.from,
         channelName: data.channelName,
+        ...FROM_WEBSITE,
       });
       await startCall(data.channelName);
     },
