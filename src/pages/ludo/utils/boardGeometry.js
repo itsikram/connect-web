@@ -36,7 +36,7 @@ export const yardCellFor = (playerIndex, pieceIndex, playerCount) =>
 
 // Spreads tokens that share a square so each stays visible and tappable.
 export const tokenOffset = (index, count, cellSize) => {
-  const delta = Math.round(cellSize * 0.35);
+  const delta = Math.round(cellSize * 0.44);
   if (count <= 1) return { dx: 0, dy: 0 };
   if (count === 2) return { dx: Math.round(index === 0 ? -delta / 2 : delta / 2), dy: 0 };
   const layout =

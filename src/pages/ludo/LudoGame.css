@@ -448,11 +448,28 @@ html:has(.ludo-root) body {
     pointer-events: auto;
 }
 
-.ludo-tokens img {
-    image-rendering: -webkit-optimize-contrast;
-    image-rendering: crisp-edges;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+/* Not laid out as a letter in a line, which put small tokens too low. */
+.ludo-token {
+    display: block;
+}
+
+/* A token that cannot move now is not a faded one: its photo stays clear. */
+.ludo-root .ludo-token:disabled {
+    opacity: 1;
+}
+
+.ludo-token__photo {
+    position: absolute;
+    display: block;
+    max-width: none;
+    box-sizing: border-box;
+    border: 1.5px solid #fff;
+    border-radius: 50%;
+    background: #fff;
+    object-fit: cover;
+    /* Smooth: a photo made this small gets jagged with crisp edges. */
+    image-rendering: auto;
+    pointer-events: none;
 }
 
 /* ---------- Overlays on board ---------- */
