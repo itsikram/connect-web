@@ -234,6 +234,20 @@
   border-color: rgba(238, 238, 210, 0.55);
 }
 
+/* The carrom board's rosewood frame and birch. */
+.ludo-invite-toast--carrom {
+  background: linear-gradient(135deg, #7e4429 0%, #0f172a 100%);
+  border-color: rgba(245, 223, 180, 0.35);
+}
+
+.ludo-invite-toast--carrom .ludo-invite-toast__title {
+  color: #f5dfb4;
+}
+
+.ludo-invite-toast--carrom .ludo-invite-toast__avatar {
+  border-color: rgba(245, 223, 180, 0.55);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ludo-invite-toast {
     animation: none;

@@ -352,7 +352,7 @@ export const alreadyInCallResult = () => ({
   } call. End it first, then ask me again.`,
 });
 
-// The server hosts Ludo and chess games: create one with the invitees' seats
+// The server hosts the games: create one with the invitees' seats
 // and open it. The server also sends the invitations.
 const createGameOnServer = (event, payload) =>
   new Promise((resolve) => {
@@ -414,10 +414,17 @@ const startOnlineLudo = async ({ invitees = [], myProfile, go }) => {
   };
 };
 
-const startOnlineChess = async ({ connect, myProfile, go }) => {
-  const result = await createGameOnServer("chess:create", {
+// The games for two. `options` is what the server wants beside the opponent.
+const MATCH_GAMES = {
+  chess: { name: "Chess", path: "/chess-game", emoji: "♟️", options: { color: "w" } },
+  carrom: { name: "Carrom", path: "/carrom-game", emoji: "🎯", options: { variant: "classic", color: "w" } },
+};
+
+const startOnlineMatch = async (game, { connect, myProfile, go }) => {
+  const { name: gameName, path, emoji, options } = MATCH_GAMES[game];
+  const result = await createGameOnServer(`${game}:create`, {
     opponent: { kind: "invite", profileId: connect._id },
-    color: "w",
+    ...options,
     host: {
       name: myProfile?.fullName,
       avatar: myProfile?.profilePic,
@@ -427,14 +434,14 @@ const startOnlineChess = async ({ connect, myProfile, go }) => {
   if (!result?.ok) {
     return {
       success: false,
-      message: `Couldn't start Chess: ${result?.message || "try again in a moment."}`,
+      message: `Couldn't start ${gameName}: ${result?.message || "try again in a moment."}`,
     };
   }
-  go(`/chess-game/${encodeURIComponent(result.gameId)}`);
+  go(`${path}/${encodeURIComponent(result.gameId)}`);
   const name = getConnectDisplayName(connect);
   return {
     success: true,
-    message: `♟️ Chess started and invitation sent to ${name}.`,
+    message: `${emoji} ${gameName} started and invitation sent to ${name}.`,
     memory: { lastConnectName: name },
   };
 };
@@ -1077,7 +1084,10 @@ export const executeAction = async ({
       }
 
       case "INVITE_CHESS":
-        return startOnlineChess({ connect, myProfile, go });
+        return startOnlineMatch("chess", { connect, myProfile, go });
+
+      case "INVITE_CARROM":
+        return startOnlineMatch("carrom", { connect, myProfile, go });
 
       // ── Block ──────────────────────────────────────────────────────────────
       case "BLOCK": {
@@ -1309,6 +1319,11 @@ export const executeAction = async ({
       case "CREATE_CHESS": {
         go("/chess-game");
         return { success: true, message: "♟️ Opening Chess…" };
+      }
+
+      case "CREATE_CARROM": {
+        go("/carrom-game");
+        return { success: true, message: "🎯 Opening Carrom…" };
       }
 
       case "OPEN_SEARCH": {
@@ -2457,8 +2472,10 @@ export const getActionMeta = (action) => {
     BUMP: { label: "Bump", icon: "fa-hand-rock", color: "#12c8ea" },
     INVITE_LUDO: { label: "Invite to Ludo", icon: "fa-dice", color: "#06acce" },
     INVITE_CHESS: { label: "Invite to Chess", icon: "fa-chess", color: "#12c8ea" },
+    INVITE_CARROM: { label: "Invite to Carrom", icon: "fa-carrom", color: "#12c8ea" },
     CREATE_LUDO: { label: "Play Ludo", icon: "fa-gamepad", color: "#06acce" },
     CREATE_CHESS: { label: "Play Chess", icon: "fa-chess", color: "#06acce" },
+    CREATE_CARROM: { label: "Play Carrom", icon: "fa-carrom", color: "#06acce" },
     CREATE_POST: { label: "Create Post", icon: "fa-pen", color: "#12c8ea" },
     DELETE_POST: { label: "Delete Post", icon: "fa-trash", color: "#ef4444" },
     DOWNLOAD_YOUTUBE: {

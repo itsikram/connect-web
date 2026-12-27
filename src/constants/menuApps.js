@@ -72,6 +72,18 @@ export const MENU_APPS = [
     href: "/chess-game",
   },
   {
+    key: "carrom",
+    name: "Carrom Game",
+    short: "Carrom",
+    bn: "ক্যারম",
+    desc: "Flick, bounce and pocket the pieces",
+    say: "Carrom. Play carrom.",
+    sayBn: "ক্যারম। ক্যারম খেলুন।",
+    icon: "🎯",
+    faIcon: "fa-carrom",
+    href: "/carrom-game",
+  },
+  {
     key: "video-player", // kept: saved app-menu orders reference this key
     name: "Media Player",
     short: "Media Player",

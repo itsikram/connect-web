@@ -61,8 +61,7 @@ const HeaderNotificationPanel = memo(function HeaderNotificationPanel({
   profileId,
   dispatch,
   onClose,
-  pendingLudoInvites,
-  pendingChessInvites,
+  gameInvites,
 }) {
   const notificationData = useSelector(selectNotifications);
   const headerNotifications = useMemo(
@@ -76,8 +75,7 @@ const HeaderNotificationPanel = memo(function HeaderNotificationPanel({
       profileId={profileId}
       dispatch={dispatch}
       onClose={onClose}
-      pendingLudoInvites={pendingLudoInvites}
-      pendingChessInvites={pendingChessInvites}
+      gameInvites={gameInvites}
     />
   );
 });
@@ -130,8 +128,7 @@ const Badge = ({ count }) =>
 const withCount = (label, count) => (count > 0 ? `${label}, ${count} unread` : label);
 
 const HeaderRight = ({
-  pendingLudoInvites = EMPTY_LIST,
-  pendingChessInvites = EMPTY_LIST,
+  gameInvites,
   onAIAgentOpen,
 }) => {
   const dispatch = useDispatch();
@@ -303,8 +300,7 @@ const HeaderRight = ({
               profileId={profileData?._id}
               dispatch={dispatch}
               onClose={closeMenu}
-              pendingLudoInvites={pendingLudoInvites}
-              pendingChessInvites={pendingChessInvites}
+              gameInvites={gameInvites}
             />
           </div>
         )}

@@ -20,20 +20,7 @@ import {
 import NProgress from "nprogress";
 import {
   showMessageToast,
-  showLudoInviteToast,
-  showChessInviteToast,
-  dismissToast,
 } from "../utils/toastUtils";
-import {
-  markInviteHandled,
-  shouldShowLudoInviteAlert,
-  resolveLudoInviteNotifications,
-} from "../utils/ludoInviteUtils";
-import {
-  markChessInviteHandled,
-  shouldShowChessInviteAlert,
-  resolveChessInviteNotifications,
-} from "../utils/chessInviteUtils";
 import { getNotificationLink } from "../utils/notificationUtils";
 import {
   chatMessagePreview,
@@ -121,6 +108,7 @@ import { otherUsableAccounts, updateAccount, activeUserId } from "../utils/accou
 import MobileBottomNav from "../partials/MobileBottomNav/MobileBottomNav";
 import OfflineBanner from "../components/OfflineBanner/OfflineBanner";
 import useOnlineStatus from "../hooks/useOnlineStatus";
+import useGameInvites from "../hooks/useGameInvites";
 import { startPresence } from "../utils/presence";
 import ContactCacheManager from "../utils/contactCacheManager";
 import { applyRelationshipToContacts } from "../utils/requestContacts";
@@ -195,6 +183,7 @@ const PermissionsSetting = lazy(() => import("../components/setting/PermissionsS
 const Youtebe = lazy(() => import("./Youtebe.js"));
 const LudoGame = lazy(() => import("./ludo"));
 const ChessGame = lazy(() => import("./chess"));
+const CarromGame = lazy(() => import("./carrom"));
 const MediaPlayer = lazy(() => import("./MediaPlayer.js"));
 
 // The Media Player used to live at /video-player. Old links (bookmarks, the
@@ -714,14 +703,6 @@ const Main = () => {
   const [isTabActive, setIsTabActive] = useState(!document.hidden);
   const isTabActiveRef = useRef(isTabActive);
   const notificationIntervalRef = useRef(null);
-  const [pendingLudoInvites, setPendingLudoInvites] = useState([]);
-  // Track shown ludo invite toasts to prevent duplicates
-  const shownLudoInviteToastsRef = useRef(new Map()); // inviteKey -> timestamp
-  // Track current active ludo invite toast ID (only one toast at a time)
-  const currentLudoInviteToastIdRef = useRef(null);
-  const [pendingChessInvites, setPendingChessInvites] = useState([]);
-  const shownChessInviteToastsRef = useRef(new Map());
-  const currentChessInviteToastIdRef = useRef(null);
 
   const profileId = user?.profile;
 
@@ -1788,265 +1769,12 @@ const Main = () => {
     return () => socket.off("connectCacheUpdate", handleConnectCacheUpdate);
   }, [profileId, isAuthenticated]);
 
-  // Global Ludo invites. The server hosts every game and keeps each player's
-  // open invites (until accepted, declined or withdrawn): `ludo:invites` is
-  // the full list, `ludo:invite` a new one. The Ludo page handles its own
-  // invites, so no toasts while it is open.
-  useEffect(() => {
-    if (!profileId || !myProfile?._id || !isAuthenticated) return;
-
-    const dismissInviteToast = () => {
-      if (currentLudoInviteToastIdRef.current !== null) {
-        try {
-          dismissToast(currentLudoInviteToastIdRef.current);
-        } catch (_e) {}
-        currentLudoInviteToastIdRef.current = null;
-      }
-    };
-
-    const normalize = (x) => ({
-      from: x.by ?? x.from,
-      name: x.name,
-      avatar: x.avatar,
-      cover: x.cover,
-      gameId: x.gameId,
-      slotIndex: x.slotIndex,
-      playerCount: x.playerCount,
-      reinvite: x.reinvite === true,
-      inviteId: x.inviteId,
-      ts: x.ts || Date.now(),
-    });
-
-    const removePendingInvite = (gameId) => {
-      setPendingLudoInvites((prev) =>
-        prev.filter((inv) => String(inv.gameId) !== String(gameId)),
-      );
-    };
-
-    const acceptLudoInvite = (invite) => {
-      if (!invite?.gameId) return;
-      dismissInviteToast();
-      markInviteHandled(invite.gameId, invite.from);
-      removePendingInvite(invite.gameId);
-      resolveLudoInviteNotifications(invite.gameId, invite.from);
-      navigate(`/ludo-game/${encodeURIComponent(invite.gameId)}`, {
-        state: { acceptInvite: { slotIndex: invite.slotIndex } },
-      });
-    };
-
-    const declineLudoInvite = (invite) => {
-      if (!invite?.gameId) return;
-      markInviteHandled(invite.gameId, invite.from);
-      removePendingInvite(invite.gameId);
-      resolveLudoInviteNotifications(invite.gameId, invite.from);
-      dismissInviteToast();
-      try {
-        socket?.emit("ludo:invites:dismiss", {
-          gameId: invite.gameId,
-          by: invite.from,
-        });
-      } catch (_e) {}
-    };
-
-    window.acceptLudoInviteFromHeader = acceptLudoInvite;
-    window.declineLudoInviteFromHeader = declineLudoInvite;
-
-    const onLudoPage = () =>
-      window.location.pathname.startsWith("/ludo-game");
-
-    const announce = (invite) => {
-      if (onLudoPage()) return;
-      if (!shouldShowLudoInviteAlert(invite.gameId, invite.from, invite)) return;
-      const inviteKey = invite.inviteId || `${invite.gameId}:${invite.from}`;
-      const now = Date.now();
-      const lastShown = shownLudoInviteToastsRef.current.get(inviteKey);
-      if (lastShown && now - lastShown < 30000) return;
-      shownLudoInviteToastsRef.current.set(inviteKey, now);
-      for (const [key, ts] of shownLudoInviteToastsRef.current.entries()) {
-        if (now - ts > 60000) shownLudoInviteToastsRef.current.delete(key);
-      }
-      dismissInviteToast();
-      const toastId = showLudoInviteToast(
-        invite.name || "A connect",
-        invite.avatar,
-        () => acceptLudoInvite(invite),
-        () => {
-          declineLudoInvite(invite);
-          if (currentLudoInviteToastIdRef.current === toastId) {
-            currentLudoInviteToastIdRef.current = null;
-          }
-        },
-      );
-      currentLudoInviteToastIdRef.current = toastId;
-    };
-
-    const onInvite = (payload) => {
-      if (!payload?.gameId) return;
-      if (payload.to && String(payload.to) !== String(myProfile._id)) return;
-      const invite = normalize(payload);
-      setPendingLudoInvites((prev) =>
-        [invite, ...prev.filter((i) => String(i.gameId) !== String(invite.gameId))].slice(0, 20),
-      );
-      announce(invite);
-    };
-
-    const onInvites = (payload) => {
-      const list = (Array.isArray(payload?.invites) ? payload.invites : [])
-        .map(normalize)
-        .filter((inv) => inv.gameId);
-      setPendingLudoInvites(list.slice(0, 20));
-      // An invite that is no longer open: drop its toast.
-      if (!list.length) dismissInviteToast();
-      if (list[0]) announce(list[0]);
-    };
-
-    if (socket) {
-      socket.on("ludo:invite", onInvite);
-      socket.on("ludo:invites", onInvites);
-      if (socket.connected) {
-        try {
-          socket.emit("ludo:invites:get", {});
-        } catch (_e) {}
-      }
-    }
-
-    return () => {
-      delete window.acceptLudoInviteFromHeader;
-      delete window.declineLudoInviteFromHeader;
-      if (socket) {
-        socket.off("ludo:invite", onInvite);
-        socket.off("ludo:invites", onInvites);
-      }
-    };
-  }, [profileId, myProfile?._id, isAuthenticated, navigate]);
-
-  // Global chess invites, the same way as Ludo's above. The chess page handles
-  // its own, so no toasts while it is open.
-  useEffect(() => {
-    if (!profileId || !myProfile?._id || !isAuthenticated) return;
-
-    const dismissInviteToast = () => {
-      if (currentChessInviteToastIdRef.current !== null) {
-        try {
-          dismissToast(currentChessInviteToastIdRef.current);
-        } catch (_e) {}
-        currentChessInviteToastIdRef.current = null;
-      }
-    };
-
-    const normalize = (x) => ({
-      from: x.by ?? x.from,
-      name: x.name,
-      avatar: x.avatar,
-      cover: x.cover,
-      gameId: x.gameId,
-      reinvite: x.reinvite === true,
-      inviteId: x.inviteId,
-      ts: x.ts || Date.now(),
-    });
-
-    const removePendingInvite = (gameId) => {
-      setPendingChessInvites((prev) =>
-        prev.filter((inv) => String(inv.gameId) !== String(gameId)),
-      );
-    };
-
-    const acceptChessInvite = (invite) => {
-      if (!invite?.gameId) return;
-      dismissInviteToast();
-      markChessInviteHandled(invite.gameId, invite.from);
-      removePendingInvite(invite.gameId);
-      resolveChessInviteNotifications(invite.gameId, invite.from);
-      navigate(`/chess-game/${encodeURIComponent(invite.gameId)}`, {
-        state: { acceptInvite: true },
-      });
-    };
-
-    const declineChessInvite = (invite) => {
-      if (!invite?.gameId) return;
-      markChessInviteHandled(invite.gameId, invite.from);
-      removePendingInvite(invite.gameId);
-      resolveChessInviteNotifications(invite.gameId, invite.from);
-      dismissInviteToast();
-      try {
-        socket?.emit("chess:invites:dismiss", {
-          gameId: invite.gameId,
-          by: invite.from,
-        });
-      } catch (_e) {}
-    };
-
-    window.acceptChessInviteFromHeader = acceptChessInvite;
-    window.declineChessInviteFromHeader = declineChessInvite;
-
-    const onChessPage = () =>
-      window.location.pathname.startsWith("/chess-game");
-
-    const announce = (invite) => {
-      if (onChessPage()) return;
-      if (!shouldShowChessInviteAlert(invite.gameId, invite.from, invite)) return;
-      const inviteKey = invite.inviteId || `${invite.gameId}:${invite.from}`;
-      const now = Date.now();
-      const lastShown = shownChessInviteToastsRef.current.get(inviteKey);
-      if (lastShown && now - lastShown < 30000) return;
-      shownChessInviteToastsRef.current.set(inviteKey, now);
-      for (const [key, ts] of shownChessInviteToastsRef.current.entries()) {
-        if (now - ts > 60000) shownChessInviteToastsRef.current.delete(key);
-      }
-      dismissInviteToast();
-      const toastId = showChessInviteToast(
-        invite.name || "A connect",
-        invite.avatar,
-        () => acceptChessInvite(invite),
-        () => {
-          declineChessInvite(invite);
-          if (currentChessInviteToastIdRef.current === toastId) {
-            currentChessInviteToastIdRef.current = null;
-          }
-        },
-      );
-      currentChessInviteToastIdRef.current = toastId;
-    };
-
-    const onInvite = (payload) => {
-      if (!payload?.gameId) return;
-      if (payload.to && String(payload.to) !== String(myProfile._id)) return;
-      const invite = normalize(payload);
-      setPendingChessInvites((prev) =>
-        [invite, ...prev.filter((i) => String(i.gameId) !== String(invite.gameId))].slice(0, 20),
-      );
-      announce(invite);
-    };
-
-    const onInvites = (payload) => {
-      const list = (Array.isArray(payload?.invites) ? payload.invites : [])
-        .map(normalize)
-        .filter((inv) => inv.gameId);
-      setPendingChessInvites(list.slice(0, 20));
-      // An invite that is no longer open: drop its toast.
-      if (!list.length) dismissInviteToast();
-      if (list[0]) announce(list[0]);
-    };
-
-    if (socket) {
-      socket.on("chess:invite", onInvite);
-      socket.on("chess:invites", onInvites);
-      if (socket.connected) {
-        try {
-          socket.emit("chess:invites:get", {});
-        } catch (_e) {}
-      }
-    }
-
-    return () => {
-      delete window.acceptChessInviteFromHeader;
-      delete window.declineChessInviteFromHeader;
-      if (socket) {
-        socket.off("chess:invite", onInvite);
-        socket.off("chess:invites", onInvites);
-      }
-    };
-  }, [profileId, myProfile?._id, isAuthenticated, navigate]);
+  const gameInvites = useGameInvites({
+    profileId,
+    myId: myProfile?._id,
+    isAuthenticated,
+    navigate,
+  });
 
   useEffect(() => {
     dispatch(setBodyHeight(window.innerHeight));
@@ -2477,8 +2205,7 @@ const Main = () => {
 
       {!isHeaderHiddenRoute && !isMobileChatRoute && isAuthenticated && (
         <Header
-          pendingLudoInvites={pendingLudoInvites}
-          pendingChessInvites={pendingChessInvites}
+          gameInvites={gameInvites}
           onAIAgentOpen={openAIAgent}
           onAIAgentVoice={openAIAgentVoice}
         />
@@ -2663,8 +2390,9 @@ const Main = () => {
 
             {/* /ludo-game is the Ludo menu; /ludo-game/:gameId opens a game. */}
             <Route path="/ludo-game/*" element={<LudoGame />} />
-            {/* The same for chess: the menu, and one game under its id. */}
+            {/* The same for chess and carrom: the menu, and one game under its id. */}
             <Route path="/chess-game/*" element={<ChessGame />} />
+            <Route path="/carrom-game/*" element={<CarromGame />} />
             <Route
               path="/media-player"
               element={

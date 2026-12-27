@@ -74,6 +74,7 @@ export const MENU_SECTIONS = [
       app("camera", { icon: "fas fa-camera", colors: BRAND_TILES.deep }),
       app("ludo", { icon: "fas fa-dice", colors: BRAND_TILES.dark }),
       app("chess", { icon: "fas fa-chess-knight", colors: BRAND_TILES.mid }),
+      app("carrom", { icon: "fas fa-carrom", colors: BRAND_TILES.deep }),
       app("yt-download", { icon: "fab fa-youtube", colors: ["#EF4444", "#B91C1C"] }),
     ],
   },

@@ -53,6 +53,8 @@ export const ACTION_RESPONSE_MODE = {
   CREATE_LUDO: "navigate",
   INVITE_LUDO: "confirm",
   INVITE_CHESS: "confirm",
+  CREATE_CARROM: "navigate",
+  INVITE_CARROM: "confirm",
   BLOCK: "confirm",
   UNBLOCK: "confirm",
   ADD_CONNECT: "confirm",
@@ -246,6 +248,11 @@ const STATIC_ROUTE_MAP = [
     keys: ["chess game", "chess", "play chess"],
     route: "/chess-game",
     label: "Chess Game",
+  },
+  {
+    keys: ["carrom game", "carrom board", "carrom", "play carrom", "carom", "karom", "caram"],
+    route: "/carrom-game",
+    label: "Carrom Game",
   },
 
   // ── Other pages ───────────────────────────────────────────────────────────
@@ -696,6 +703,10 @@ const parseDirectSendMessageIntent = (message) => {
 
 // ── Primary intent patterns ───────────────────────────────────────────────────
 
+// Carrom is spelled in many ways.
+const carromPattern = (source) =>
+  new RegExp(source.replace(/CARROM/g, "\\b(?:carr?[ao]m|k[ae]rr?om)\\b"), "i");
+
 const INTENT_PATTERNS = [
   // ── Create Post ───────────────────────────────────────────────────────────
   {
@@ -931,6 +942,25 @@ const INTENT_PATTERNS = [
       /play\s+chess\s+with\s+(.+)/i,
       /chess\s+(?:with|and)\s+(.+)/i,
       /(?:ask|tell)\s+(.+?)\s+to\s+(?:play\s+)?chess/i,
+    ],
+  },
+
+  // ── Carrom: invite a connect, or just open it ──────────────────────────────
+  {
+    action: "INVITE_CARROM",
+    patterns: [
+      carromPattern("(?:ask|tell|challenge)\\s+(.+?)\\s+to\\s+(?:play\\s+)?(?:a\\s+(?:game\\s+of\\s+)?)?CARROM"),
+      carromPattern("(?:create|start|new|begin|open|launch|play)\\s+(?:a\\s+)?(?:game\\s+of\\s+)?CARROM(?:\\s+game)?\\s+(?:with|and\\s+invite)\\s+(.+)"),
+      carromPattern("^CARROM\\s+with\\s+(.+)"),
+    ],
+  },
+  {
+    action: "CREATE_CARROM",
+    noCapture: true,
+    patterns: [
+      carromPattern("^(?:create|start|new|begin|open|launch)\\s+(?:a\\s+)?(?:new\\s+)?(?:game\\s+of\\s+)?CARROM\\b"),
+      // “play carrom highlights” is a video search.
+      carromPattern("^(?:play\\s+(?:a\\s+game\\s+of\\s+)?CARROM(?:\\s+game)?|CARROM\\s+game)[\\s.!]*$"),
     ],
   },
 
@@ -1250,7 +1280,11 @@ const detectProfileSubNav = (message) => {
 
 // ── Main parser ────────────────────────────────────────────────────────────────
 
-const parseCombinedLudoIntent = (message) => {
+// Invited by no name: everyone, my connects.
+const ANYONE =
+  /^(?:(?:invite\s+)?(?:my\s+)?connects?|everyone|all(?:\s+connects?)?)$/i;
+
+const parseCombinedGameIntent = (message) => {
   const patterns = [
     {
       action: "CREATE_LUDO",
@@ -1262,13 +1296,22 @@ const parseCombinedLudoIntent = (message) => {
       regex:
         /(?:invite|send\s+(?:an?\s+)?invitation\s+to)\s+(.+?)\s+to\s+(?:play\s+)?ludo(?:\s+game)?/i,
     },
+    {
+      action: "INVITE_CARROM",
+      regex: carromPattern(
+        "(?:invite|send\\s+(?:an?\\s+)?invitation\\s+to)\\s+(.+?)\\s+(?:(?:to|for)\\s+(?:play\\s+)?|and\\s+(?:start|create|play)\\s+)(?:a\\s+(?:game\\s+of\\s+)?)?CARROM",
+      ),
+    },
   ];
   for (const { action, regex } of patterns) {
     const match = message.match(regex);
     if (!match) continue;
+    const targetName = cleanCapturedSegment(match[1]);
+    // Carrom is for two: without one name it only opens.
+    const open = action === "INVITE_CARROM" && ANYONE.test(targetName);
     return {
-      action,
-      targetName: cleanCapturedSegment(match[1]),
+      action: open ? "CREATE_CARROM" : action,
+      targetName: open ? null : targetName,
       messageText: null,
       searchQuery: null,
       targetRoute: null,
@@ -1313,9 +1356,9 @@ const parseIntentOnce = (trimmed) => {
       return { action: "FITNESS_DASHBOARD", params: {}, sourceText: trimmed };
     }
   }
-  const combinedLudoIntent = parseCombinedLudoIntent(trimmed);
-  if (combinedLudoIntent) {
-    return combinedLudoIntent;
+  const combinedGameIntent = parseCombinedGameIntent(trimmed);
+  if (combinedGameIntent) {
+    return combinedGameIntent;
   }
 
   const directSendMessageIntent = parseDirectSendMessageIntent(trimmed);
@@ -1382,14 +1425,12 @@ const parseIntentOnce = (trimmed) => {
           if (!targetName) targetName = null;
         }
         if (
-          (action === "INVITE_LUDO" || action === "CREATE_LUDO") &&
+          ["INVITE_LUDO", "CREATE_LUDO", "INVITE_CARROM"].includes(action) &&
           targetName &&
-          /^(?:(?:invite\s+)?(?:my\s+)?connects?|everyone|all(?:\s+connects?)?)$/i.test(
-            targetName,
-          )
+          ANYONE.test(targetName)
         ) {
           return {
-            action: "CREATE_LUDO",
+            action: action === "INVITE_CARROM" ? "CREATE_CARROM" : "CREATE_LUDO",
             targetName: null,
             messageText: null,
             searchQuery: null,

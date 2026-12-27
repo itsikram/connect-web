@@ -101,6 +101,11 @@ const DESTINATION_ALIASES = {
   notific: "notifications",
   ludu: "ludo",
   luddu: "ludo",
+  carom: "carrom",
+  karom: "carrom",
+  karrom: "carrom",
+  caram: "carrom",
+  kerom: "carrom",
   note: "notes",
   notes: "notes",
   task: "tasks",
@@ -261,6 +266,18 @@ const COMMAND_REWRITES = [
   [
     /^(?:ludo(?:\s+khela)?|ludu)\s+kor(?:o|un)?$/i,
     () => "create ludo game",
+  ],
+  [
+    /^(.+?)\s+ke\s+(?:carr?[ao]m|k[ae]rr?om)(?:\s+(?:khela|board))?(?:\s+(?:te|e))?(?:\s+khelte)?\s+(?:invite\s+)?kor(?:o|un)?$/i,
+    (match) => `invite ${trimName(match[1])} to carrom`,
+  ],
+  [
+    /^(.+?)(?:\s+e?r)?\s+(?:sathe|sathei|niye|nia)\s+(?:carr?[ao]m|k[ae]rr?om)(?:\s+(?:khela|board))?\s+(?:khel(?:o|un|bo)|kor(?:o|un)?)$/i,
+    (match) => `play carrom with ${trimName(match[1])}`,
+  ],
+  [
+    /^(?:carr?[ao]m|k[ae]rr?om)(?:\s+(?:khela|board))?\s+(?:(?:shuru|suru|start|create)\s*)?kor(?:o|un)?$/i,
+    () => "create carrom game",
   ],
   [
     /^(.+?)(?:\s+er|\s+r|'s)\s+profile(?:\s+e)?(?:\s+(?:jao|jan|dekho|dekhen|open|kholo))?$/i,

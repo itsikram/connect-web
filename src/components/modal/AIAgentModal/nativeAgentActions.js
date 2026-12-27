@@ -64,6 +64,7 @@ const ACTIONS = [
   ["RECOVERY_HELP", "Crisis help & helplines"],
   ["OPEN_LUDO", "Open Ludo"],
   ["INVITE_LUDO_PLAYER", "Invite Ludo player", true, false, "userName | userId"],
+  ["INVITE_CARROM_PLAYER", "Invite carrom player", true, false, "userName | userId"],
   ["navigate_home", "Open Home"],
   ["navigate_connects", "Open Connects"],
   ["navigate_videos", "Open Videos"],
@@ -95,6 +96,7 @@ const ACTIONS = [
   ["navigate_youtube", "Open YouTube"],
   ["start_ludo", "Start Ludo"],
   ["start_chess", "Start Chess"],
+  ["start_carrom", "Start Carrom"],
   ["speak_text", "Read text aloud", false, false, "messageText"],
   ["logout", "Log out", true, true],
   ["clear_agent_chat", "Clear agent chat", true, true],
@@ -156,6 +158,9 @@ const ACTION_ALIASES = {
   INVITE_LUDO: "INVITE_LUDO_PLAYER",
   INVITE_LUDO_FRIEND: "INVITE_LUDO_PLAYER",
   INVITE_FRIEND_TO_LUDO: "INVITE_LUDO_PLAYER",
+  INVITE_CARROM: "INVITE_CARROM_PLAYER",
+  INVITE_CARROM_FRIEND: "INVITE_CARROM_PLAYER",
+  INVITE_FRIEND_TO_CARROM: "INVITE_CARROM_PLAYER",
   ADD_NOTE: "CREATE_NOTE",
   NEW_NOTE: "CREATE_NOTE",
   WRITE_NOTE: "CREATE_NOTE",
@@ -194,6 +199,8 @@ const ACTION_ALIASES = {
   OPEN_CALENDAR: "navigate_calendar",
   OPEN_CHESS: "start_chess",
   PLAY_CHESS: "start_chess",
+  OPEN_CARROM: "start_carrom",
+  PLAY_CARROM: "start_carrom",
   PLAY_LUDO: "start_ludo",
   FITNESS_DASHBOARD: "FITNESS_SUMMARY",
   FITNESS_RECOMMENDATIONS: "FOOD_RECOMMENDATIONS",
@@ -296,6 +303,7 @@ const SCREEN_ROUTES = {
   wallet: "/wallet",
   ludo: "/ludo-game",
   chess: "/chess-game",
+  carrom: "/carrom-game",
   youtube: "/youtube",
   mediaplayer: "/media-player",
   downloads: "/downloads",
@@ -345,7 +353,7 @@ const KNOWN_CLEAN_PATHS = new Map(
   [...KNOWN_PATHS].filter((path) => path.startsWith("/")).map((path) => [cleanPath(path), path]),
 );
 // Pages whose own sub-pages may be opened directly.
-const OPEN_SECTIONS = /^\/(?:health|rehab|ludo-game|chess-game|watch|post|story|message)\/[\w-]+(?:\/[\w-]+)?$/i;
+const OPEN_SECTIONS = /^\/(?:health|rehab|ludo-game|chess-game|carrom-game|watch|post|story|message)\/[\w-]+(?:\/[\w-]+)?$/i;
 
 /** A real page for a path the model wrote, or null. */
 const resolvePath = (path) => {
@@ -612,6 +620,10 @@ export const nativeActionToWebIntent = (raw = {}) => {
       return intent("INVITE_LUDO", { targetName: person, targetId: personId, ...nativeAction });
     case "start_chess":
       return intent("CREATE_CHESS", { ...nativeAction });
+    case "INVITE_CARROM_PLAYER":
+      return intent("INVITE_CARROM", { targetName: person, targetId: personId, ...nativeAction });
+    case "start_carrom":
+      return intent("CREATE_CARROM", { ...nativeAction });
     case "speak_text":
       return intent("SPEAK_TEXT", {
         messageText: text(parameters.messageText, parameters.text, raw.messageText),

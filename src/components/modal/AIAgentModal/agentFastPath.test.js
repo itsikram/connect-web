@@ -45,6 +45,8 @@ describe("agent fast path", () => {
     expect(normalizeBanglaCommand("আতিককে কল করো")).toBe("call আতিক");
     expect(normalizeBanglaCommand("সেটিংসে যাও")).toBe("go to settings");
     expect(normalizeBanglaCommand("লুডো খেলা শুরু করো")).toBe("create ludo game");
+    expect(normalizeBanglaCommand("ক্যারম খেলা শুরু করো")).toBe("create carrom game");
+    expect(normalizeBanglaCommand("আতিককে ক্যারামে ইনভাইট করো")).toBe("invite আতিক to carrom");
   });
 
   test("describes upcoming actions in the user's language", () => {
@@ -66,6 +68,10 @@ describe("agent fast path", () => {
         { lang: "banglish" },
       ),
     ).toMatch(/Ludo/i);
+    expect(
+      describeUpcomingAction({ action: "INVITE_CARROM", targetName: "Atik" }, { lang: "en" }),
+    ).toBe("Inviting Atik to Carrom.");
+    expect(describeUpcomingAction({ action: "CREATE_CARROM" }, { lang: "bn" })).toMatch(/ক্যারম/);
     expect(
       describeUpcomingAction(
         { action: "PLAY_VIDEO", searchQuery: "music" },

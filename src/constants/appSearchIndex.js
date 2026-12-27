@@ -30,6 +30,7 @@ const TILE_EXTRAS = {
   camera: { words: "photo picture selfie filter" },
   ludo: { words: "ludu play dice board games" },
   chess: { words: "play board games computer online with a friend pass and play" },
+  carrom: { words: "carom karom caram striker board games play friend computer ক্যারাম" },
   "yt-download": { words: "yt save video mp3 mp4" },
   notes: { words: "note write memo ideas" },
   tasks: { words: "todo to-do list work plan" },

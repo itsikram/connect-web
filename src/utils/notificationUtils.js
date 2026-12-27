@@ -1,5 +1,6 @@
 import api from '../api/api';
 import { getReactIcon } from './reactTypes';
+import { GAMES } from '../constants/games';
 
 // Send notification to specific browser IDs
 export const sendNotificationToBrowsers = async (profileId, browserIds, notificationData) => {
@@ -116,18 +117,12 @@ export function getNotificationLink(notification) {
         return `/${senderId}`;
     }
 
-    if (notification?.type === 'chess_invite') {
+    const game = GAMES.find(({ inviteType }) => inviteType === notification?.type);
+    if (game) {
         const gameId = data.gameId || notification?.gameId;
         return gameId
-            ? `/chess-game/${encodeURIComponent(String(gameId))}`
-            : '/chess-game';
-    }
-
-    if (notification?.type === 'ludo_invite') {
-        const gameId = data.gameId || notification?.gameId;
-        return gameId
-            ? `/ludo-game/${encodeURIComponent(String(gameId))}`
-            : '/ludo-game';
+            ? `${game.path}/${encodeURIComponent(String(gameId))}`
+            : game.path;
     }
 
     return link || '/';
@@ -146,8 +141,13 @@ const TYPE_META = {
     message: { label: 'Message', icon: 'fas fa-comment-alt', color: '#0790B0' },
     general: { label: 'Update', icon: 'fas fa-bell', color: '#0A465A' },
     test: { label: 'Update', icon: 'fas fa-bell', color: '#0A465A' },
-    ludo_invite: { label: 'Ludo Invite', icon: 'fas fa-dice', color: '#0A465A' },
-    chess_invite: { label: 'Chess Invite', icon: 'fas fa-chess', color: '#0A465A' },
+    // ludo_invite, chess_invite, carrom_invite
+    ...Object.fromEntries(
+        GAMES.map(({ inviteType, name, icon }) => [
+            inviteType,
+            { label: `${name} Invite`, icon, color: '#0A465A' },
+        ]),
+    ),
 };
 
 const REACT_ICONS = {

@@ -54,6 +54,8 @@ const ACCOUNT_KEYS = new Set([
   "notifiedNotificationIds",
   "lastNotificationFetchTime",
   "chess_last_setup",
+  "carrom_last_setup",
+  "carrom_hint_seen",
 ]);
 const ACCOUNT_KEY_PREFIXES = ["connect.boot.v1:", "feedBoost:"];
 
@@ -63,6 +65,8 @@ const SESSION_KEYS = [
   "ludo_active_game_id",
   "chess_handled_invites",
   "chess_active_game_id",
+  "carrom_handled_invites",
+  "carrom_active_game_id",
   "__connect_recent_call_push",
 ];
 
