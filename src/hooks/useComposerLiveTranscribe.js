@@ -3,6 +3,7 @@ import { mergeTranscriptChunk } from "./transcriptText";
 import store from "../store";
 import { getServerAddress } from "../utils/offlineUtils";
 import { isCallBusy, onCallBusyChange } from "../utils/callSession";
+import { isWalkieActive } from "../walkie/walkieSession";
 import { isMediaAccessProblem } from "../utils/mediaPermissions";
 
 const TARGET_SAMPLE_RATE = 16000;
@@ -20,6 +21,20 @@ const canUseDeepgram = () =>
   !!window.WebSocket &&
   !!navigator?.mediaDevices?.getUserMedia &&
   !!(window.AudioContext || window.webkitAudioContext);
+
+// One live transcription at a time (the AI agent, voice typing in a chat, a
+// name field). On iPhone Safari a second microphone capture mutes the first
+// one, which went on showing "Listening…" without hearing anything.
+let activeListener = null; // { token, stop }
+
+// The microphone is checked while it listens: a track the browser muted or
+// ended, or audio that stopped arriving, is taken back; if that keeps
+// failing, listening stops instead of pretending.
+const MIC_HEALTH_TICK_MS = 1000;
+const MIC_STALL_MS = 3000;
+const MIC_TROUBLE_MS = 2500;
+const MAX_MIC_REVIVALS = 2;
+const MIC_REVIVE_WINDOW_MS = 20000;
 
 const START_ERRORS = new Set([
   "not-allowed",
@@ -307,6 +322,9 @@ export default function useComposerLiveTranscribe({
   }, []);
   const startBrowserRef = useRef(null);
   const startDeepgramRef = useRef(null);
+  const ownerTokenRef = useRef({});
+  const healthTimerRef = useRef(null);
+  const reviveRef = useRef({ count: 0, at: 0, busy: false });
 
   const haltBrowserRec = useCallback(() => {
     const rec = recRef.current;
@@ -337,6 +355,10 @@ export default function useComposerLiveTranscribe({
   }, [haltBrowserRec]);
 
   const stopDeepgramHardware = useCallback(() => {
+    if (healthTimerRef.current) {
+      clearInterval(healthTimerRef.current);
+      healthTimerRef.current = null;
+    }
     try {
       audioProcessorRef.current?.disconnect();
     } catch {
@@ -390,6 +412,7 @@ export default function useComposerLiveTranscribe({
 
   const stop = useCallback(() => {
     sessionRef.current += 1;
+    if (activeListener?.token === ownerTokenRef.current) activeListener = null;
     const ws = wsRef.current;
     const drain =
       wantListenRef.current &&
@@ -617,6 +640,92 @@ export default function useComposerLiveTranscribe({
     }
   }, [closeSocket, emitFinal, stopDeepgramHardware]);
 
+  /**
+   * The microphone stopped under us (iPhone Safari mutes or ends the track
+   * when something else captures, or after an interruption): open it again.
+   */
+  const reviveDeepgram = useCallback(
+    async (language, session) => {
+      const state = reviveRef.current;
+      if (state.busy) return;
+      if (
+        !wantListenRef.current ||
+        sessionRef.current !== session ||
+        engineRef.current !== "deepgram"
+      )
+        return;
+      const now = Date.now();
+      if (now - state.at > MIC_REVIVE_WINDOW_MS) state.count = 0;
+      if (state.count >= MAX_MIC_REVIVALS) {
+        stop();
+        return;
+      }
+      state.count += 1;
+      state.at = now;
+      state.busy = true;
+      const ws = wsRef.current;
+      if (ws) {
+        ws.onclose = null;
+        ws.onerror = null;
+      }
+      stopDeepgramHardware();
+      closeSocket();
+      try {
+        const ok = await startDeepgramRef.current(language, session);
+        if (!ok && sessionRef.current === session) stop();
+      } catch {
+        if (sessionRef.current === session) stop();
+      } finally {
+        state.busy = false;
+      }
+    },
+    [closeSocket, stop, stopDeepgramHardware],
+  );
+
+  const watchMicHealth = useCallback(
+    ({ stream, micTrack, session, language, hasPcm, heardAt }) => {
+      if (healthTimerRef.current) clearInterval(healthTimerRef.current);
+      const mine = () =>
+        wantListenRef.current &&
+        sessionRef.current === session &&
+        mediaStreamRef.current === stream;
+      micTrack?.addEventListener?.("ended", () => {
+        if (mine()) reviveDeepgram(language, session);
+      });
+      let troubleSince = 0;
+      healthTimerRef.current = setInterval(() => {
+        if (!mine()) return;
+        // A hidden tab is throttled by the browser; judge it when it is back.
+        if (typeof document !== "undefined" && document.hidden) {
+          troubleSince = 0;
+          return;
+        }
+        const context = audioContextRef.current;
+        const ended = micTrack?.readyState === "ended";
+        const muted = micTrack?.muted === true;
+        const paused = hasPcm && !!context && context.state !== "running";
+        const silent = hasPcm && Date.now() - heardAt() > MIC_STALL_MS;
+        if (paused) {
+          try {
+            context.resume?.()?.catch?.(() => {});
+          } catch {
+            /* ignore */
+          }
+        }
+        if (!ended && !muted && !paused && !silent) {
+          troubleSince = 0;
+          return;
+        }
+        if (!troubleSince) troubleSince = Date.now();
+        if (ended || Date.now() - troubleSince >= MIC_TROUBLE_MS) {
+          troubleSince = 0;
+          reviveDeepgram(language, session);
+        }
+      }, MIC_HEALTH_TICK_MS);
+    },
+    [reviveDeepgram],
+  );
+
   const startDeepgram = useCallback(
     async (language, session = sessionRef.current) => {
       if (blockedByCall()) throw new Error("call-in-progress");
@@ -657,6 +766,9 @@ export default function useComposerLiveTranscribe({
       }
       mediaStreamRef.current = stream;
       wantListenRef.current = true;
+      const micTrack =
+        stream.getAudioTracks?.()[0] || stream.getTracks?.()[0] || null;
+      let lastAudioAt = Date.now();
 
       const earlyChunks = [];
       let earlyBytes = 0;
@@ -680,6 +792,7 @@ export default function useComposerLiveTranscribe({
         const silence = audioContext.createGain();
         silence.gain.value = 0;
         processor.onaudioprocess = (audioEvent) => {
+          lastAudioAt = Date.now();
           if (!wantListenRef.current) return;
           const input = audioEvent.inputBuffer.getChannelData(0);
           const pcm = floatTo16BitPcm(
@@ -791,9 +904,24 @@ export default function useComposerLiveTranscribe({
       }
       engineRef.current = "deepgram";
       setListening(true);
+      watchMicHealth({
+        stream,
+        micTrack,
+        session,
+        language,
+        hasPcm: pcmReady,
+        heardAt: () => lastAudioAt,
+      });
       return true;
     },
-    [blockedByCall, closeSocket, handleSocketMessage, stop, stopDeepgramHardware],
+    [
+      blockedByCall,
+      closeSocket,
+      handleSocketMessage,
+      stop,
+      stopDeepgramHardware,
+      watchMicHealth,
+    ],
   );
 
   startDeepgramRef.current = startDeepgram;
@@ -805,10 +933,29 @@ export default function useComposerLiveTranscribe({
         stop();
         return false;
       }
+      // Never beside the walkie-talkie (as in the app): a second capture
+      // silences its microphone on iPhone, and the friend's voice would be
+      // typed.
+      if (isWalkieActive()) {
+        stop();
+        return false;
+      }
       startErrorRef.current = null;
       try {
         stop();
         const session = sessionRef.current;
+        // Whoever was listening before (the agent's pill, voice typing in a
+        // chat) lets go: two captures at once silence each other on iPhone.
+        const other = activeListener;
+        if (other && other.token !== ownerTokenRef.current) {
+          try {
+            other.stop();
+          } catch {
+            /* ignore */
+          }
+        }
+        activeListener = { token: ownerTokenRef.current, stop };
+        reviveRef.current = { count: 0, at: 0, busy: false };
         lastPartialRef.current = "";
         const requested = String(
           langCode ||
@@ -873,6 +1020,7 @@ export default function useComposerLiveTranscribe({
           }
         }
 
+        if (activeListener?.token === ownerTokenRef.current) activeListener = null;
         return false;
       } catch (error) {
         // Stopped by the user while starting: not a failure to report.
