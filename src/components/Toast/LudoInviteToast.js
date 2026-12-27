@@ -41,7 +41,7 @@ const LudoInviteToast = ({
   };
 
   return (
-    <div className={`ludo-invite-toast${variant === 'chess' ? ' ludo-invite-toast--chess' : ''}`}>
+    <div className={`ludo-invite-toast${variant === 'ludo' ? '' : ` ludo-invite-toast--${variant}`}`}>
       <button
         type="button"
         className="ludo-invite-toast__close-btn" 

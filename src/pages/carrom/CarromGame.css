@@ -1,0 +1,1281 @@
+/* Carrom: chess's dark room (../chess/ChessGame.css) with a wooden table in it. */
+
+.carrom-root {
+  /* Until useBoardRoom has measured. Never nothing: it can't measure a board without a size. */
+  --board: max(120px, min(calc(100vw - 20px), calc(100dvh - 370px), 720px));
+}
+
+@media (min-width: 960px) {
+  .carrom-root {
+    --board: max(120px, min(calc(100vw - 420px), calc(100dvh - 330px), 760px));
+  }
+}
+
+.carrom-root h3 {
+  margin: 0;
+  padding: 0;
+}
+
+.carrom-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ----------------------------------------------------------------- board */
+
+.carrom-frame {
+  position: relative;
+  container-type: size;
+  align-self: center;
+  width: var(--board);
+  aspect-ratio: 1;
+  border-radius: 4.8%;
+}
+
+.carrom-frame::before {
+  position: absolute;
+  inset: 1.5%;
+  border-radius: 4.8%;
+  box-shadow:
+    0 26px 44px -8px rgba(0, 0, 0, 0.7),
+    0 8px 16px rgba(0, 0, 0, 0.42);
+  content: "";
+}
+
+/* A pull starts anywhere on the board, and never scrolls or zooms the page. */
+.carrom-board {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.carrom-board.is-active {
+  cursor: grab;
+}
+
+.carrom-board.is-active:active {
+  cursor: grabbing;
+}
+
+.carrom-board:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+.carrom-wood {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The playing surface: 1000 of the board's 1124 units. */
+.carrom-surface {
+  position: absolute;
+  inset: 5.516%;
+}
+
+.carrom-pieces,
+.carrom-rings,
+.carrom-aim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- pieces */
+
+.carrom-piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4.4%;
+  height: 4.4%;
+  will-change: transform;
+}
+
+.carrom-piece.is-s {
+  width: 5.6%;
+  height: 5.6%;
+}
+
+.carrom-piece.is-down {
+  visibility: hidden;
+}
+
+.carrom-piece__body {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.carrom-piece.is-sunk .carrom-piece__body {
+  animation: carrom-sink 160ms ease-in both;
+}
+
+.carrom-piece.is-returning {
+  z-index: 1;
+}
+
+.carrom-piece.is-returning .carrom-piece__body {
+  animation: carrom-drop 480ms var(--ease) both;
+}
+
+.carrom-piece.is-waiting .carrom-piece__body {
+  animation: carrom-arrive 260ms var(--pop) both;
+}
+
+/* ------------------------------------------------- rings at the pockets */
+
+.carrom-ring {
+  --ring: #f6e7c6;
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.carrom-ring.is-b {
+  --ring: #9aa3b2;
+}
+
+.carrom-ring.is-q {
+  --ring: #ff6b76;
+}
+
+.carrom-ring.is-s {
+  --ring: #f0616d;
+}
+
+.carrom-ring span {
+  position: absolute;
+  width: calc(var(--board) * 0.082);
+  height: calc(var(--board) * 0.082);
+  margin: calc(var(--board) * -0.041);
+  border: calc(var(--board) * 0.007) solid var(--ring);
+  border-radius: 50%;
+  animation: carrom-ring 560ms ease-out both;
+}
+
+.carrom-ring span + span {
+  animation-delay: 110ms;
+}
+
+/* ------------------------------------------------------------------- aim */
+
+.carrom-aim {
+  --power: #12c8ea;
+}
+
+.carrom-aim.is-middle {
+  --power: #f5b81f;
+}
+
+.carrom-aim.is-high {
+  --power: #f0616d;
+}
+
+.carrom-aim svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.carrom-dots line {
+  stroke: #fff;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 25;
+}
+
+.carrom-dots .carrom-dots__edge {
+  stroke: rgba(28, 13, 5, 0.62);
+  stroke-width: 15;
+}
+
+.carrom-dots.is-faint {
+  opacity: 0.55;
+}
+
+.carrom-ghost {
+  fill: rgba(18, 200, 234, 0.3);
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+.carrom-arrow path {
+  fill: #fff;
+  stroke: #fff;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.carrom-arrow .carrom-arrow__edge {
+  fill: rgba(28, 13, 5, 0.62);
+  stroke: rgba(28, 13, 5, 0.62);
+  stroke-width: 14;
+}
+
+.carrom-power__track,
+.carrom-power__fill {
+  fill: none;
+  stroke: rgba(28, 13, 5, 0.42);
+  stroke-width: 11;
+}
+
+.carrom-power__fill {
+  stroke: var(--power);
+}
+
+.carrom-power {
+  position: absolute;
+  min-width: 3.1em;
+  padding: 0.12em 0.5em;
+  border-radius: 1em;
+  background: rgba(11, 17, 26, 0.86);
+  color: var(--power);
+  font-size: clamp(12px, calc(var(--board) / 36), 18px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+/* ------------------------------------------- words and hints on the board */
+
+.carrom-root .carrom-said {
+  position: absolute;
+  top: 27%;
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: 86%;
+  padding: 0.5em 1.1em;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 1.6em;
+  background: rgba(11, 17, 26, 0.88);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  color: var(--text);
+  font-size: clamp(14px, calc(var(--board) / 30), 21px);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: carrom-said 1600ms ease-out both;
+}
+
+.carrom-said.is-good {
+  color: #7ff0c5;
+}
+
+.carrom-said.is-bad {
+  color: #ffb3ba;
+}
+
+.carrom-tag {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  z-index: 3;
+  padding: 2px 12px;
+  border-radius: 12px;
+  background: rgba(11, 17, 26, 0.8);
+  color: var(--accent-2);
+  font-size: 0.82rem;
+  font-weight: 700;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: chess-blink 1.4s ease-in-out infinite;
+}
+
+.carrom-hint {
+  position: absolute;
+  top: 7.5%;
+  left: 7.5%;
+  right: 7.5%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(18, 200, 234, 0.4);
+  border-radius: 18px;
+  background: rgba(14, 23, 36, 0.93);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  animation: chess-rise 320ms var(--ease) both;
+}
+
+/* Out of the way as soon as somebody tries. */
+.carrom-frame:has(.carrom-aim) .carrom-hint {
+  visibility: hidden;
+}
+
+.carrom-hint__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.carrom-root .carrom-hint h2 {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.carrom-hint p {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.carrom-hint__actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.carrom-hint .chess-btn {
+  min-height: 34px;
+  pointer-events: auto;
+}
+
+/* The striker on its line, and a finger that pulls back from it. */
+.carrom-pull {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 104px;
+}
+
+.carrom-pull__striker {
+  position: absolute;
+  top: 38px;
+  left: 8px;
+  width: 28px;
+  height: 28px;
+}
+
+.carrom-pull__line {
+  position: absolute;
+  bottom: 74px;
+  left: 20px;
+  width: 4px;
+  height: 30px;
+  background: radial-gradient(circle, #fff 1.6px, transparent 2px) 0 0 / 4px 8px;
+  transform-origin: bottom;
+  animation: carrom-pull-line 1.9s ease-in-out infinite;
+}
+
+.carrom-pull__finger {
+  position: absolute;
+  top: 42px;
+  left: 12px;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.34);
+  animation: carrom-pull 1.9s ease-in-out infinite;
+}
+
+@container (max-height: 400px) {
+  .carrom-hint {
+    gap: 10px;
+    padding: 9px 10px;
+  }
+
+  .carrom-hint p {
+    font-size: 0.74rem;
+    line-height: 1.32;
+  }
+
+  .carrom-hint__actions {
+    margin-top: 5px;
+  }
+}
+
+@container (max-height: 290px) {
+  .carrom-hint p,
+  .carrom-pull {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- slider */
+
+.carrom-slider {
+  --knob: 38px;
+  position: relative;
+  align-self: center;
+  width: min(100%, 560px);
+  height: 44px;
+  padding: 0 12px;
+  opacity: 0.45;
+  transition: opacity 200ms;
+}
+
+.carrom-slider.is-active {
+  opacity: 1;
+}
+
+/* The striker's line on the board: two strokes with a red circle at both ends. */
+.carrom-slider__line {
+  position: absolute;
+  top: 50%;
+  right: calc(12px + var(--knob) / 2);
+  left: calc(12px + var(--knob) / 2);
+  height: 16px;
+  border: solid #c79e63;
+  border-width: 3px 0 1.5px;
+  background: rgba(233, 201, 143, 0.12);
+  transform: translateY(-50%);
+}
+
+.carrom-slider__line::before,
+.carrom-slider__line::after {
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #c79e63;
+  border-radius: 50%;
+  background: #b8322a;
+  box-shadow: inset 0 0 0 1.5px #f5dfb4;
+  content: "";
+  transform: translateY(-50%);
+}
+
+.carrom-slider__line::after {
+  right: -8px;
+  left: auto;
+}
+
+/* A piece is in the way here. */
+.carrom-slider__line span {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  border-radius: 6px;
+  background: repeating-linear-gradient(115deg, rgba(240, 97, 109, 0.6) 0 3px, transparent 3px 7px);
+}
+
+.carrom-root .carrom-slider input {
+  position: absolute;
+  inset: 0 12px;
+  width: calc(100% - 24px);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.carrom-root .carrom-slider input:active {
+  cursor: grabbing;
+}
+
+.carrom-root .carrom-slider input:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.carrom-root .carrom-slider input:focus-visible {
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+
+.carrom-slider input::-webkit-slider-runnable-track {
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+.carrom-slider input::-moz-range-track {
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+.carrom-slider input::-webkit-slider-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  margin-top: 3px;
+  border: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 18%, rgba(255, 255, 255, 0.75) 18% 22%, transparent 22% 42%, rgba(255, 255, 255, 0.6) 42% 46%, transparent 46%),
+    radial-gradient(circle at 36% 28%, #c9f6ff, #12c8ea 52%, #04738c 100%);
+  box-shadow:
+    0 0 0 2px #04738c,
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.carrom-slider input::-moz-range-thumb {
+  width: var(--knob);
+  height: var(--knob);
+  border: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 18%, rgba(255, 255, 255, 0.75) 18% 22%, transparent 22% 42%, rgba(255, 255, 255, 0.6) 42% 46%, transparent 46%),
+    radial-gradient(circle at 36% 28%, #c9f6ff, #12c8ea 52%, #04738c 100%);
+  box-shadow:
+    0 0 0 2px #04738c,
+    0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* --------------------------------------------------------------- players */
+
+/* Over the shadow of the board. */
+.carrom-table > .chess-player,
+.carrom-table > .carrom-slider {
+  position: relative;
+  z-index: 1;
+}
+
+.carrom-player .chess-player__who {
+  flex: 1 1 auto;
+}
+
+.carrom-player.is-active .chess-avatar {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent),
+    0 0 16px 3px rgba(18, 200, 234, 0.55);
+  animation: carrom-glow 1.8s ease-in-out infinite;
+}
+
+.carrom-player.is-speaking .chess-avatar {
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.75);
+  animation: none;
+}
+
+.carrom-online {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: #7b8796;
+}
+
+.carrom-online.is-on {
+  background: var(--good);
+}
+
+/* Nine places and the queen's, in two rows. */
+.carrom-tray {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(5, 16px);
+  gap: 4px;
+}
+
+.carrom-tray__place {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 0 0 1.5px rgba(246, 231, 198, 0.34);
+}
+
+.carrom-tray__place.is-b {
+  box-shadow: inset 0 0 0 1.5px rgba(147, 164, 184, 0.45);
+}
+
+.carrom-tray__place.is-q {
+  box-shadow: inset 0 0 0 1.5px rgba(240, 97, 109, 0.6);
+}
+
+.carrom-tray__place .carrom-art {
+  border-radius: 50%;
+  animation: chess-tray-in 360ms var(--pop) both;
+}
+
+/* Black pieces need a rim of light on the dark page. */
+.carrom-tray__place.is-b .carrom-art {
+  box-shadow: 0 0 0 1px rgba(207, 227, 240, 0.55);
+}
+
+/* She still has to be covered. */
+.carrom-tray__place.is-held {
+  animation: carrom-held 1s ease-in-out infinite;
+}
+
+.carrom-points {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  width: 104px;
+}
+
+.carrom-points__row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.carrom-points__row .carrom-tray__place {
+  align-self: center;
+  margin-left: auto;
+}
+
+.carrom-points__number {
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  animation: carrom-count 420ms var(--pop);
+}
+
+.carrom-points__of {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.carrom-points__line {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(148, 180, 210, 0.2);
+}
+
+.carrom-points__line span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 500ms var(--ease);
+}
+
+/* ------------------------------------------------------ beside the board */
+
+.carrom-rules {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .carrom-side.chess-side {
+    align-self: center;
+    height: auto;
+  }
+
+  .carrom-rules {
+    display: block;
+    padding-bottom: 8px;
+  }
+
+  .carrom-root .carrom-rules h2 {
+    margin-bottom: 4px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text);
+  }
+
+  .carrom-rules p {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .carrom-root .carrom-rules button {
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent-2);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 959px) {
+  /* A question takes the place of the buttons, so the board stays as it is. */
+  .carrom-side .chess-side__banner:not(:empty) ~ .chess-tools {
+    display: none;
+  }
+
+  .carrom-side .chess-banner {
+    min-height: 58px;
+  }
+}
+
+/* -------------------------------------------------------------- new game */
+
+.carrom-setup {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.carrom-setup > * {
+  flex: none;
+}
+
+.carrom-setup .chess-people__list {
+  height: min(190px, 26dvh);
+}
+
+.carrom-root .carrom-setup h3 {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--muted);
+  text-align: left;
+}
+
+.carrom-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+  background: rgba(6, 12, 20, 0.55);
+}
+
+.carrom-tabs button {
+  flex: 1 1 0;
+  min-height: 40px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  font-size: 0.88rem;
+  font-weight: 650;
+  transition: background 160ms;
+}
+
+.carrom-root .carrom-tabs button {
+  color: var(--muted);
+}
+
+.carrom-root .carrom-tabs button[aria-checked="true"] {
+  background: rgba(148, 180, 210, 0.2);
+  color: var(--text);
+}
+
+.carrom-variants,
+.carrom-starts {
+  display: flex;
+  gap: 8px;
+}
+
+.carrom-variants button,
+.carrom-starts button {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: rgba(148, 180, 210, 0.06);
+  transition: border-color 160ms, background 160ms;
+}
+
+.carrom-variants button {
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 12px;
+  text-align: left;
+}
+
+.carrom-variants strong {
+  font-size: 0.93rem;
+  font-weight: 700;
+}
+
+.carrom-variants span {
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: var(--muted);
+}
+
+.carrom-starts button {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 8px;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.carrom-variants button[aria-checked="true"],
+.carrom-starts button[aria-checked="true"] {
+  border-color: var(--accent);
+  background: rgba(18, 200, 234, 0.13);
+}
+
+.carrom-start__art {
+  display: flex;
+  flex: none;
+}
+
+.carrom-start__art .carrom-art {
+  width: 24px;
+  height: 24px;
+}
+
+.carrom-start__art.is-both .carrom-art + .carrom-art {
+  margin-left: -10px;
+}
+
+/* ----------------------------------------------------------- how to play */
+
+.carrom-how {
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: left;
+}
+
+.carrom-root .carrom-how ol {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+  list-style: none;
+  counter-reset: step;
+}
+
+.carrom-how li,
+.carrom-how p {
+  font-size: 0.87rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.carrom-how li {
+  position: relative;
+  min-height: 32px;
+  padding-left: 44px;
+  counter-increment: step;
+}
+
+.carrom-how li::before {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #fffbef, #f6e7c6 52%, #c79e63);
+  color: #3b2417;
+  font-size: 0.88rem;
+  font-weight: 800;
+  content: counter(step);
+}
+
+.carrom-how strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.carrom-root .carrom-how p {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: rgba(148, 180, 210, 0.08);
+}
+
+.carrom-root .carrom-how p + p {
+  margin-top: 8px;
+}
+
+/* ------------------------------------------------- result, menu, waiting */
+
+.carrom-result__art {
+  width: 170px;
+  height: 116px;
+}
+
+.carrom-result__piece {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  animation: chess-king 700ms var(--pop) both;
+}
+
+.carrom-result__piece.is-left {
+  top: 8px;
+  left: 14px;
+}
+
+.carrom-result__piece.is-right {
+  top: 8px;
+  right: 14px;
+  animation-delay: 90ms;
+}
+
+.carrom-result__piece.is-front {
+  bottom: 0;
+  left: calc(50% - 41px);
+  width: 82px;
+  height: 82px;
+  animation-delay: 190ms;
+}
+
+.carrom-hero {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1000 / 230;
+  border: 7px solid #5a2c1b;
+  border-radius: 22px;
+  background: radial-gradient(60% 130% at 48% 30%, #fbebc8, #f5dfb4 40%, #e9c98f 78%, #d7ae6c);
+  box-shadow:
+    inset 0 9px 14px -6px rgba(42, 16, 5, 0.55),
+    0 22px 44px -22px rgba(0, 0, 0, 0.8);
+}
+
+.carrom-hero > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.carrom-hero__aim {
+  fill: none;
+  stroke: rgba(59, 36, 23, 0.72);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 20;
+  animation: carrom-hero-aim 1.1s linear infinite;
+}
+
+.carrom-hero__piece {
+  position: absolute;
+  aspect-ratio: 1;
+  animation: chess-drop 560ms var(--pop) both;
+}
+
+.carrom-hero__piece.is-striker {
+  animation: carrom-hero-striker 620ms var(--ease) 420ms both;
+}
+
+.carrom-mode__art {
+  position: relative;
+}
+
+.carrom-mode__art .carrom-art {
+  position: absolute;
+  top: 8px;
+  left: 6px;
+  width: 30px;
+  height: 30px;
+}
+
+.carrom-mode__art .carrom-art + .carrom-art {
+  top: 20px;
+  left: 24px;
+  width: 34px;
+  height: 34px;
+}
+
+.carrom-mini {
+  flex: none;
+  width: 74px;
+  height: 74px;
+}
+
+.carrom-message__art {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.carrom-message__art .carrom-art {
+  width: 38px;
+  height: 38px;
+}
+
+.carrom-message__art.is-busy .carrom-art {
+  animation: carrom-wait 1.2s ease-in-out infinite;
+}
+
+.carrom-message__art.is-busy .carrom-art:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.carrom-message__art.is-busy .carrom-art:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+/* ---------------------------------------------------------------- motion */
+
+@keyframes carrom-sink {
+  to {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+}
+
+@keyframes carrom-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-60%) scale(2.1);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes carrom-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes carrom-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes carrom-said {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+
+  18%,
+  82% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -80%);
+  }
+}
+
+@keyframes carrom-glow {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--bg),
+      0 0 0 4px var(--accent),
+      0 0 8px 1px rgba(18, 200, 234, 0.3);
+  }
+}
+
+@keyframes carrom-held {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes carrom-count {
+  30% {
+    transform: scale(1.3);
+    color: var(--accent-2);
+  }
+}
+
+@keyframes carrom-wait {
+  40% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes carrom-pull {
+  0%,
+  12% {
+    opacity: 0;
+    transform: none;
+  }
+
+  24% {
+    opacity: 1;
+    transform: none;
+  }
+
+  66%,
+  80% {
+    opacity: 1;
+    transform: translateY(38px);
+  }
+
+  92%,
+  100% {
+    opacity: 0;
+    transform: translateY(38px);
+  }
+}
+
+@keyframes carrom-pull-line {
+  0%,
+  24% {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+
+  66%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+
+  92%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes carrom-hero-aim {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+@keyframes carrom-hero-striker {
+  from {
+    opacity: 0;
+    transform: translateX(-90%);
+  }
+}
+
+/* ----------------------------------------------------------- low screens */
+
+@media (max-height: 720px) {
+  .carrom-slider {
+    --knob: 34px;
+    height: 38px;
+  }
+
+  .carrom-hero {
+    display: none;
+  }
+
+  .carrom-side .chess-banner {
+    min-height: 46px;
+  }
+}
+
+@media (max-height: 640px) {
+  .carrom-variants span {
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .carrom-setup {
+    gap: 7px;
+  }
+
+  .carrom-setup .chess-level {
+    padding: 8px 4px;
+  }
+}
+
+/* The name matters more than the level, which is in the header as well. */
+@media (max-width: 345px) {
+  .carrom-player .chess-tag {
+    display: none;
+  }
+}
+
+/* A phone on its side: the board, then players and slider, then the buttons. */
+@media (orientation: landscape) and (max-width: 959px) and (max-height: 520px) {
+  .carrom-table.chess-table {
+    grid-template: "board top" auto "board slider" 1fr "board bottom" auto / auto 30vw;
+  }
+
+  .carrom-table > .carrom-frame {
+    grid-area: board;
+  }
+
+  .carrom-table > .chess-player {
+    grid-area: top;
+  }
+
+  .carrom-table > .carrom-frame ~ .chess-player {
+    align-self: end;
+    grid-area: bottom;
+  }
+
+  .carrom-table > .carrom-slider {
+    grid-area: slider;
+    align-self: center;
+  }
+
+  .carrom-table .carrom-tray {
+    grid-template-columns: repeat(5, 9px);
+    gap: 2px;
+  }
+
+  .carrom-table .carrom-tray__place {
+    width: 9px;
+    height: 9px;
+  }
+
+  .carrom-table .carrom-points {
+    width: 66px;
+  }
+
+  .carrom-table .chess-tag {
+    display: none;
+  }
+
+  .carrom-side.chess-side {
+    width: 21vw;
+  }
+
+  .carrom-side .chess-tools {
+    flex-wrap: wrap;
+  }
+
+  .carrom-side .chess-tool {
+    flex: 1 1 40%;
+  }
+}

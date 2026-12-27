@@ -302,6 +302,12 @@ const ACTIONS = [
         icon: "fa-chess",
         prompt: "go to chess game",
       },
+      {
+        id: "ac_carrom",
+        label: "Play Carrom",
+        icon: "fa-carrom",
+        prompt: "go to carrom game",
+      },
     ],
   },
 

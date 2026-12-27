@@ -469,6 +469,40 @@ describe("agent action parsing", () => {
     });
   });
 
+  test.each([
+    ["invite Atik to carrom", "Atik"],
+    ["invite Atik to play a game of carrom", "Atik"],
+    ["send an invitation to Rahima to play carrom", "Rahima"],
+    ["invite Rahima and start carrom", "Rahima"],
+    ["play carom with Atik", "Atik"],
+    ["create a carrom game with Atik", "Atik"],
+    ["start carrom and invite Atik", "Atik"],
+    ["challenge Atik to carrom", "Atik"],
+    ["atik ke carrom e invite koro", "atik"],
+    ["আতিককে ক্যারমে ইনভাইট করো", "আতিক"],
+  ])("carrom invite: %s", (text, targetName) => {
+    expect(parseIntent(text)).toMatchObject({ action: "INVITE_CARROM", targetName });
+  });
+
+  test.each([
+    "create carrom game",
+    "start a game of carrom",
+    "play carrom",
+    "open caram",
+    "create carrom and invite connects",
+    "invite everyone to carrom",
+    "carrom khela shuru koro",
+    "ক্যারম খেলা শুরু করো",
+  ])("carrom without a name: %s", (text) => {
+    expect(parseIntent(text)).toMatchObject({ action: "CREATE_CARROM", targetName: null });
+  });
+
+  test("carrom as a page, and as something to watch", () => {
+    expect(parseIntent("go to carrom game")).toMatchObject({ action: "NAVIGATE", targetRoute: "/carrom-game" });
+    expect(parseIntent("carrom")).toMatchObject({ action: "NAVIGATE", targetRoute: "/carrom-game" });
+    expect(parseIntent("play carrom highlights")).toMatchObject({ action: "SEARCH_VIDEO", searchQuery: "carrom highlights" });
+  });
+
   test("splits multiple connect names", () => {
     expect(splitConnectNames("Atik and Rahima")).toEqual(["Atik", "Rahima"]);
     expect(splitConnectNames("connects")).toEqual([]);

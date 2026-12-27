@@ -71,6 +71,9 @@
 .rec-row { display: flex; gap: 8px; }
 .rec-row > * { flex: 1; min-width: 0; }
 .rec-row > .is-wide { flex: 2; }
+/* Three games: on a phone the third takes a line of its own. */
+.rec-games { flex-wrap: wrap; }
+.rec-games > * { flex: 1 1 130px; }
 .rec-bullet { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 15px; line-height: 21px; }
 .rec-bullet > svg { flex: none; }
 .rec-pill { font-size: 12px; font-weight: 700; border: 1px solid var(--fit-border); border-radius: 999px; padding: 3px 8px; color: var(--fit-text-2); white-space: nowrap; }

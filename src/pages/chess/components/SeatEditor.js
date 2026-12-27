@@ -7,7 +7,7 @@ import { shrinkPhoto } from "../lib/photo";
 import { useConnectSearch } from "../../ludo/hooks/useConnectSearch";
 
 /** Name, photo and level of a seat this player looks after: the computer, or the second player here. */
-const SeatEditor = ({ player, me, busy, onSave, onClose }) => {
+const SeatEditor = ({ player, me, busy, levelTexts, onSave, onClose }) => {
   const [name, setName] = useState(shortName(player));
   const [avatar, setAvatar] = useState(player.avatar || "");
   const [level, setLevel] = useState(player.level || "medium");
@@ -89,7 +89,7 @@ const SeatEditor = ({ player, me, busy, onSave, onClose }) => {
           }}
         />
       ) : (
-        <LevelPicker level={level} onChange={setLevel} />
+        <LevelPicker level={level} onChange={setLevel} texts={levelTexts} />
       )}
     </Dialog>
   );

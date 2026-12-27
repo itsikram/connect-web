@@ -19,6 +19,8 @@ const BANGLA_DESTINATIONS = {
   ফ্রেন্ডস: "connects",
   নোটিফিকেশন: "notifications",
   লুডো: "ludo",
+  ক্যারম: "carrom",
+  ক্যারাম: "carrom",
   হোম: "home",
   প্রোফাইল: "profile",
   নোট: "notes",
@@ -58,6 +60,14 @@ const BANGLA_COMMAND_REWRITES = [
     () => "create ludo game",
   ],
   [
+    /^(.+?)\s*কে\s*(?:ক্যা|কে)রা?ম(?:\s*(?:খেলা|বোর্ড))?(?:তে|ে)?\s*(?:খেলতে\s*)?(?:ইনভাইট\s*)?কর(?:ো|ুন)?$/u,
+    (match) => `invite ${trimName(match[1])} to carrom`,
+  ],
+  [
+    /^(?:ক্যা|কে)রা?ম(?:\s*(?:খেলা|বোর্ড))?\s*(?:শুরু|স্টার্ট|তৈরি)\s*কর(?:ো|ুন)?$/u,
+    () => "create carrom game",
+  ],
+  [
     /^(?:সেটিংস?|সেটিং)(?:ে)?\s*(?:যাও|খোলো|খুলে দাও)$/u,
     () => "go to settings",
   ],
@@ -91,13 +101,13 @@ export const normalizeBanglaCommand = (text = "") => {
 };
 
 const CONNECT_NOUNS =
-  /\b(settings?|profile|account|privacy|notification|inbox|messages?|connects?|watch|notes?|tasks?|calendar|health|rehab|youtube|ludo|chess|post|story|video player|yt-download)\b/i;
+  /\b(settings?|profile|account|privacy|notification|inbox|messages?|connects?|watch|notes?|tasks?|calendar|health|rehab|youtube|ludo|chess|carrom|post|story|video player|yt-download)\b/i;
 
 export const looksLikeAppCommand = (text = "") => {
   const source = String(text || "").trim();
   if (!source) return false;
   if (
-    /\b(open|go to|navigate|call|message|invite|create|download|play|start|send|post|delete|block|unblock|bump|settings|ludo|chess|note|task|event|profile|search|find|show me|list my)\b/i.test(
+    /\b(open|go to|navigate|call|message|invite|create|download|play|start|send|post|delete|block|unblock|bump|settings|ludo|chess|carrom|note|task|event|profile|search|find|show me|list my)\b/i.test(
       source,
     )
   ) {
@@ -112,7 +122,7 @@ export const looksLikeAppCommand = (text = "") => {
   }
   return (
     /[\u0980-\u09FF]/.test(source) &&
-    /(যাও|পাঠাও|খোল|ডাক|কল কর|মেসেজ|বার্তা|প্রোফাইল|সেটিং|লুডো|ইনভাইট|খেল)/.test(
+    /(যাও|পাঠাও|খোল|ডাক|কল কর|মেসেজ|বার্তা|প্রোফাইল|সেটিং|লুডো|ক্যারম|ক্যারাম|ইনভাইট|খেল)/.test(
       source,
     )
   );
@@ -130,7 +140,7 @@ export const looksLikeConnectCommand = (text = "") => {
     return true;
   }
   if (
-    /\b(koro|korun|jao|pathao|pathan|bolo|bolun)\b.+\b(atik|profile|ludo|chess|mesej|settings?)\b/i.test(
+    /\b(koro|korun|jao|pathao|pathan|bolo|bolun)\b.+\b(atik|profile|ludo|chess|carrom|mesej|settings?)\b/i.test(
       source,
     )
   ) {
@@ -138,7 +148,7 @@ export const looksLikeConnectCommand = (text = "") => {
   }
   return (
     /[\u0980-\u09FF]/.test(source) &&
-    /(যাও|পাঠাও|খোল|ডাক|কল কর|মেসেজ|বার্তা|প্রোফাইল|সেটিং|লুডো|ইনভাইট)/.test(source)
+    /(যাও|পাঠাও|খোল|ডাক|কল কর|মেসেজ|বার্তা|প্রোফাইল|সেটিং|লুডো|ক্যারম|ক্যারাম|ইনভাইট)/.test(source)
   );
 };
 
@@ -252,7 +262,7 @@ export const getInstantAgentReply = (text = "", { afterQuestion = false } = {}) 
       raw,
     )
   ) {
-    return "I can open pages, message connects, start Ludo, download YouTube, and more. Try “create ludo game” or “atik ke call koro”.";
+    return "I can open pages, message connects, start Ludo or carrom, download YouTube, and more. Try “create ludo game” or “atik ke call koro”.";
   }
   return null;
 };
@@ -311,6 +321,13 @@ export const describeUpcomingAction = (
         name ? `Inviting ${name} to Chess.` : "Opening Chess.",
         name ? `${name}-কে দাবায় ইনভাইট করছি।` : "দাবা খুলছি।",
         name ? `${name} ke chess e invite korchi.` : "Chess khulchi.",
+      );
+    case "INVITE_CARROM":
+    case "CREATE_CARROM":
+      return line(
+        name ? `Inviting ${name} to Carrom.` : "Opening Carrom.",
+        name ? `${name}-কে ক্যারমে ইনভাইট করছি।` : "ক্যারম খুলছি।",
+        name ? `${name} ke carrom e invite korchi.` : "Carrom khulchi.",
       );
     case "VIEW_PROFILE":
       return line(

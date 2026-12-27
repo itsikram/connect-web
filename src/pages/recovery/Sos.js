@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { GAMES } from '../../constants/games';
 import { newClientId, recoveryApi } from './recoveryApi';
 import { OFFLINE_HELPLINES, OFFLINE_TRIGGERS, TOOL_ICONS } from './content';
 import { hasPersonalOrder, orderTools } from './helpers';
@@ -95,7 +96,7 @@ const RecoverySos = () => {
   const playGame = async (game) => {
     toolsUsed.current.add('distract');
     await log('unsure');
-    routerNavigate(game === 'ludo' ? '/ludo-game' : '/chess-game');
+    routerNavigate(GAMES.find(({ key }) => key === game).path);
   };
 
   const renderTool = () => {
@@ -154,9 +155,10 @@ const RecoverySos = () => {
           <>
             <InfoCard icon="gamepad-variant-outline" title={s.sos.gamesTitle}>
               <Muted style={{ marginBottom: 10 }}>{s.sos.gamesBody}</Muted>
-              <div className="rec-row">
+              <div className="rec-row rec-games">
                 <Button label={s.sos.playLudo} icon="dice-5-outline" onClick={() => playGame('ludo')} />
                 <Button label={s.sos.playChess} icon="chess-knight" onClick={() => playGame('chess')} />
+                <Button label={s.sos.playCarrom} icon="carrom" onClick={() => playGame('carrom')} />
               </div>
             </InfoCard>
             <InfoCard icon="walk" title={s.sos.tools.distract[0]}>

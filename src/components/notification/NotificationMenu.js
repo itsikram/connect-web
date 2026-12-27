@@ -19,8 +19,7 @@ import {
   deleteNotifications,
   deleteNotification,
 } from "../../services/actions/notificationActions";
-import { shouldShowLudoInviteAlert } from "../../utils/ludoInviteUtils";
-import { shouldShowChessInviteAlert } from "../../utils/chessInviteUtils";
+import { GAME_INVITES, gameOfInvite, headerInviteHook } from "../../utils/gameInvites";
 import "./NotificationMenu.css";
 
 function getShortTimeAgo(timestamp) {
@@ -49,14 +48,15 @@ function isNewNotification(notification) {
   return moment().diff(moment(notification.timestamp), "hours") < 24;
 }
 
+const inviteKeyOf = (type, gameId, from) => `${type}:${gameId || ""}:${from || ""}`;
+
 const NotificationMenu = ({
   notifications = [],
   menuStyle = {},
   profileId,
   dispatch,
   onClose,
-  pendingLudoInvites = [],
-  pendingChessInvites = [],
+  gameInvites,
 }) => {
   const navigate = useNavigate();
   const [filter, setFilter] = useState("all"); // all | unread
@@ -74,62 +74,39 @@ const NotificationMenu = ({
     [notifications],
   );
 
-  const ludoInviteFeed = useMemo(() => {
-    if (!Array.isArray(pendingLudoInvites)) return [];
-    return pendingLudoInvites
-      .filter((inv) => shouldShowLudoInviteAlert(inv.gameId, inv.from, inv))
-      .map((inv) => ({
-        _id: `ludo-invite-${inv.gameId}-${inv.from}`,
-        isSeen: false,
-        isLudoInvite: true,
-        type: "ludo_invite",
-        timestamp: inv.ts || Date.now(),
-        title: "Ludo Invitation",
-        text: `${inv.name || "A connect"} invited you to play Ludo`,
-        icon: inv.avatar,
-        inviterName: inv.name,
-        inviterAvatar: inv.avatar,
-        invitePayload: inv,
-      }));
-  }, [pendingLudoInvites]);
-
-  const chessInviteFeed = useMemo(() => {
-    if (!Array.isArray(pendingChessInvites)) return [];
-    return pendingChessInvites
-      .filter((inv) => shouldShowChessInviteAlert(inv.gameId, inv.from, inv))
-      .map((inv) => ({
-        _id: `chess-invite-${inv.gameId}-${inv.from}`,
-        isSeen: false,
-        isChessInvite: true,
-        type: "chess_invite",
-        timestamp: inv.ts || Date.now(),
-        title: "Chess Invitation",
-        text: `${inv.name || "A connect"} invited you to play Chess`,
-        icon: inv.avatar,
-        inviterName: inv.name,
-        inviterAvatar: inv.avatar,
-        invitePayload: inv,
-      }));
-  }, [pendingChessInvites]);
+  // The open invites of every game (hooks/useGameInvites), as notifications.
+  const inviteFeed = useMemo(
+    () =>
+      GAME_INVITES.flatMap((game) =>
+        (Array.isArray(gameInvites?.[game.key]) ? gameInvites[game.key] : [])
+          .filter((inv) => game.shouldShow(inv.gameId, inv.from, inv))
+          .map((inv) => ({
+            _id: `${game.key}-invite-${inv.gameId}-${inv.from}`,
+            isSeen: false,
+            isOpenInvite: true,
+            type: game.inviteType,
+            timestamp: inv.ts || Date.now(),
+            title: `${game.name} Invitation`,
+            text: `${inv.name || "A connect"} invited you to play ${game.name}`,
+            icon: inv.avatar,
+            inviterName: inv.name,
+            inviterAvatar: inv.avatar,
+            invitePayload: inv,
+          })),
+      ),
+    [gameInvites],
+  );
 
   const combinedFeed = useMemo(() => {
-    const ludoInviteKeys = new Set(
-      ludoInviteFeed.map((item) => {
-        const payload = item.invitePayload || {};
-        return `ludo:${payload.gameId || ""}:${payload.from || ""}`;
-      }),
-    );
-    const chessInviteKeys = new Set(
-      chessInviteFeed.map((item) => {
-        const payload = item.invitePayload || {};
-        return `chess:${payload.gameId || ""}:${payload.from || ""}`;
-      }),
+    const openInviteKeys = new Set(
+      inviteFeed.map(({ type, invitePayload }) =>
+        inviteKeyOf(type, invitePayload.gameId, invitePayload.from),
+      ),
     );
 
     const filteredBaseFeed = feed.filter((item) => {
-      const isPlainLudoInvite = item?.type === "ludo_invite";
-      const isPlainChessInvite = item?.type === "chess_invite";
-      if (!isPlainLudoInvite && !isPlainChessInvite) return true;
+      const game = gameOfInvite(item);
+      if (!game) return true;
 
       const gameId =
         item?.gameId || item?.data?.gameId || item?.linkData?.gameId;
@@ -142,27 +119,18 @@ const NotificationMenu = ({
         item?.linkData?.inviterId;
 
       const inviteMeta = item?.data || item?.linkData || item;
-      if (isPlainLudoInvite) {
-        if (gameId && !shouldShowLudoInviteAlert(gameId, from, inviteMeta)) {
-          return false;
-        }
-        return !ludoInviteKeys.has(`ludo:${gameId || ""}:${from || ""}`);
-      }
-
-      if (gameId && !shouldShowChessInviteAlert(gameId, from, inviteMeta)) {
-        return false;
-      }
-      return !chessInviteKeys.has(`chess:${gameId || ""}:${from || ""}`);
+      if (gameId && !game.shouldShow(gameId, from, inviteMeta)) return false;
+      return !openInviteKeys.has(inviteKeyOf(item.type, gameId, from));
     });
 
     const existingIds = new Set(
       filteredBaseFeed.map((item) => String(item._id)),
     );
-    const extra = [...ludoInviteFeed, ...chessInviteFeed].filter(
+    const extra = inviteFeed.filter(
       (item) => !existingIds.has(String(item._id)),
     );
     return [...extra, ...filteredBaseFeed];
-  }, [feed, ludoInviteFeed, chessInviteFeed]);
+  }, [feed, inviteFeed]);
 
   const filtered = useMemo(() => {
     const list =
@@ -221,16 +189,10 @@ const NotificationMenu = ({
 
   const handleOpen = useCallback(
     async (notification) => {
-      if (notification?.isLudoInvite) {
-        if (typeof window.acceptLudoInviteFromHeader === "function") {
-          window.acceptLudoInviteFromHeader(notification.invitePayload);
-          onClose?.();
-        }
-        return;
-      }
-      if (notification?.isChessInvite) {
-        if (typeof window.acceptChessInviteFromHeader === "function") {
-          window.acceptChessInviteFromHeader(notification.invitePayload);
+      if (notification?.isOpenInvite) {
+        const accept = window[headerInviteHook("accept", gameOfInvite(notification))];
+        if (typeof accept === "function") {
+          accept(notification.invitePayload);
           onClose?.();
         }
         return;
@@ -305,9 +267,10 @@ const NotificationMenu = ({
   );
 
   const renderItem = (notification) => {
+    const game = gameOfInvite(notification);
     const derivedInvitePayload =
       notification?.invitePayload ||
-      (notification?.type === "ludo_invite" || notification?.type === "chess_invite"
+      (game
         ? {
             gameId:
               notification?.gameId ||
@@ -347,30 +310,23 @@ const NotificationMenu = ({
             ts: notification?.timestamp,
           }
         : null);
-    const isLudoInvite = Boolean(
-      notification?.isLudoInvite ||
-      (notification?.type === "ludo_invite" &&
-        derivedInvitePayload?.gameId &&
-        derivedInvitePayload?.from &&
-        shouldShowLudoInviteAlert(
-          derivedInvitePayload.gameId,
-          derivedInvitePayload.from,
-          derivedInvitePayload,
-        )),
+    const isGameInvite = Boolean(
+      game &&
+      (notification.isOpenInvite ||
+        (derivedInvitePayload?.gameId &&
+          derivedInvitePayload?.from &&
+          game.shouldShow(
+            derivedInvitePayload.gameId,
+            derivedInvitePayload.from,
+            derivedInvitePayload,
+          ))),
     );
-    const isChessInvite = Boolean(
-      notification?.isChessInvite ||
-      (notification?.type === "chess_invite" &&
-        derivedInvitePayload?.gameId &&
-        derivedInvitePayload?.from &&
-        shouldShowChessInviteAlert(
-          derivedInvitePayload.gameId,
-          derivedInvitePayload.from,
-          derivedInvitePayload,
-        )),
-    );
-    const isGameInvite = isLudoInvite || isChessInvite;
-    const parts = isLudoInvite
+    // Accept or Decline on the invite itself: useGameInvites does the rest.
+    const answerInvite = (answer) => {
+      const hook = window[headerInviteHook(answer, game)];
+      if (typeof hook === "function") hook(derivedInvitePayload);
+    };
+    const parts = isGameInvite
       ? {
           avatar:
             notification.inviterAvatar ||
@@ -380,30 +336,12 @@ const NotificationMenu = ({
             notification.inviterName ||
             derivedInvitePayload?.name ||
             "A connect",
-          headline: `${notification.inviterName || derivedInvitePayload?.name || "A connect"} invited you to play Ludo`,
+          headline: `${notification.inviterName || derivedInvitePayload?.name || "A connect"} invited you to play ${game.name}`,
           description: "",
           typeMeta: {
-            label: "Ludo Invite",
+            label: `${game.name} Invite`,
             color: "#0A465A",
-            icon: "fas fa-dice",
-          },
-        }
-      : isChessInvite
-      ? {
-          avatar:
-            notification.inviterAvatar ||
-            notification.icon ||
-            derivedInvitePayload?.avatar,
-          actorName:
-            notification.inviterName ||
-            derivedInvitePayload?.name ||
-            "A connect",
-          headline: `${notification.inviterName || derivedInvitePayload?.name || "A connect"} invited you to play Chess`,
-          description: "",
-          typeMeta: {
-            label: "Chess Invite",
-            color: "#0A465A",
-            icon: "fas fa-chess",
+            icon: game.icon,
           },
         }
       : getNotificationDisplayParts(notification);
@@ -471,15 +409,7 @@ const NotificationMenu = ({
                   className="notif-ludo-btn accept"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (isChessInvite) {
-                      if (typeof window.acceptChessInviteFromHeader === "function") {
-                        window.acceptChessInviteFromHeader(derivedInvitePayload);
-                      }
-                    } else if (
-                      typeof window.acceptLudoInviteFromHeader === "function"
-                    ) {
-                      window.acceptLudoInviteFromHeader(derivedInvitePayload);
-                    }
+                    answerInvite("accept");
                     onClose?.();
                   }}
                 >
@@ -491,15 +421,7 @@ const NotificationMenu = ({
                   className="notif-ludo-btn decline"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (isChessInvite) {
-                      if (typeof window.declineChessInviteFromHeader === "function") {
-                        window.declineChessInviteFromHeader(derivedInvitePayload);
-                      }
-                    } else if (
-                      typeof window.declineLudoInviteFromHeader === "function"
-                    ) {
-                      window.declineLudoInviteFromHeader(derivedInvitePayload);
-                    }
+                    answerInvite("decline");
                   }}
                 >
                   <i className="fas fa-times" aria-hidden />

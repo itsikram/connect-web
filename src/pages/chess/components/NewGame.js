@@ -27,7 +27,7 @@ const readLast = () => {
   }
 };
 
-export const LevelPicker = ({ level, onChange }) => (
+export const LevelPicker = ({ level, onChange, texts = LEVEL_TEXT }) => (
   <div className="chess-levels" role="radiogroup" aria-label="Level">
     {Object.entries(LEVEL_NAMES).map(([id, name], index) => (
       <button key={id} type="button" role="radio" aria-checked={level === id} className="chess-level" onClick={() => onChange(id)}>
@@ -37,7 +37,7 @@ export const LevelPicker = ({ level, onChange }) => (
           ))}
         </span>
         <span className="chess-level__name">{name}</span>
-        <span className="chess-level__text">{LEVEL_TEXT[id]}</span>
+        <span className="chess-level__text">{texts[id]}</span>
       </button>
     ))}
   </div>

@@ -235,8 +235,8 @@ export const showCustomToast = (type, message, options = {}) => {
   scheduleAutoDismiss(id, autoClose);
 };
 
-// Ludo game invitation toast with accept/decline buttons
-export const showLudoInviteToast = (inviterName, inviterAvatar, onAccept, onDecline, options = {}) => {
+// Game invitation toast with accept/decline buttons, one maker per game
+const gameInviteToast = (className, game) => (inviterName, inviterAvatar, onAccept, onDecline, options = {}) => {
   // Don't auto-dismiss invitation toasts - let user decide
   const { autoClose = false } = options;
 
@@ -283,13 +283,14 @@ export const showLudoInviteToast = (inviterName, inviterAvatar, onAccept, onDecl
           onAccept={onAccept}
           onDecline={onDecline}
           closeToast={safeClose}
+          {...game}
         />
       );
     }, 
     { 
       ...toastConfig, 
       autoClose, // false means don't auto-dismiss
-      className: 'custom-toast-ludo-invite',
+      className,
       closeOnClick: false, // Prevent accidental dismissal
       pauseOnHover: true, // Allow user to pause while reading
       draggable: false, // Prevent accidental dismissal
@@ -299,62 +300,19 @@ export const showLudoInviteToast = (inviterName, inviterAvatar, onAccept, onDecl
   return id;
 };
 
-export const showChessInviteToast = (inviterName, inviterAvatar, onAccept, onDecline, options = {}) => {
-  const { autoClose = false } = options;
+export const showLudoInviteToast = gameInviteToast('custom-toast-ludo-invite');
 
-  const id = toast.info(
-    ({ closeToast }) => {
-      const safeClose = () => {
-        try {
-          if (closeToast && typeof closeToast === 'function') {
-            requestAnimationFrame(() => {
-              try {
-                closeToast();
-              } catch (error) {
-                try {
-                  toast.dismiss(id);
-                } catch (dismissError) {
-                  if (process.env.NODE_ENV === 'development') {
-                    console.warn('Error dismissing toast (ignored):', dismissError);
-                  }
-                }
-              }
-            });
-          } else {
-            toast.dismiss(id);
-          }
-        } catch (error) {
-          if (process.env.NODE_ENV === 'development') {
-            console.warn('Error closing toast (ignored):', error);
-          }
-        }
-      };
+export const showChessInviteToast = gameInviteToast('custom-toast-chess-invite', {
+  gameName: 'Chess',
+  placeholderEmoji: '♟️',
+  variant: 'chess',
+});
 
-      return (
-        <LudoInviteToast 
-          inviterName={inviterName}
-          inviterAvatar={inviterAvatar}
-          onAccept={onAccept}
-          onDecline={onDecline}
-          closeToast={safeClose}
-          gameName="Chess"
-          placeholderEmoji="♟️"
-          variant="chess"
-        />
-      );
-    }, 
-    { 
-      ...toastConfig, 
-      autoClose,
-      className: 'custom-toast-chess-invite',
-      closeOnClick: false,
-      pauseOnHover: true,
-      draggable: false,
-    }
-  );
-  
-  return id;
-};
+export const showCarromInviteToast = gameInviteToast('custom-toast-carrom-invite', {
+  gameName: 'Carrom',
+  placeholderEmoji: '🎯',
+  variant: 'carrom',
+});
 
 // Dismiss all toasts
 export const dismissAllToasts = () => {
@@ -376,6 +334,7 @@ export default {
   videoSaved: showVideoSavedToast,
   ludoInvite: showLudoInviteToast,
   chessInvite: showChessInviteToast,
+  carromInvite: showCarromInviteToast,
   custom: showCustomToast,
   dismissAll: dismissAllToasts,
   dismiss: dismissToast

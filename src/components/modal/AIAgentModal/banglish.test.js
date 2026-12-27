@@ -19,6 +19,10 @@ describe("banglish normalization", () => {
     expect(normalizeBanglishCommand("ludo khela shuru koro")).toBe(
       "create ludo game",
     );
+    expect(normalizeBanglishCommand("carrom khela shuru koro")).toBe("create carrom game");
+    expect(normalizeBanglishCommand("atik ke carrom e invite koro")).toBe("invite atik to carrom");
+    expect(normalizeBanglishCommand("atik ke karom khelte invite koro")).toBe("invite atik to carrom");
+    expect(normalizeBanglishCommand("atik er sathe carom khelbo")).toBe("play carrom with atik");
     expect(normalizeBanglishCommand("settings e jao")).toBe("go to settings");
   });
 

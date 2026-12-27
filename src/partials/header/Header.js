@@ -20,8 +20,7 @@ const COMPACT_AFTER = 24;
  * does not re-render the header (see Header.css for what they do).
  */
 const Header = ({
-  pendingLudoInvites = [],
-  pendingChessInvites = [],
+  gameInvites,
   onAIAgentOpen,
   onAIAgentVoice,
 }) => {
@@ -108,8 +107,7 @@ const Header = ({
           <HeaderLeft onAIAgentOpen={onAIAgentOpen} onAIAgentVoice={onAIAgentVoice} />
           {!isMobile && <HeaderNav />}
           <HeaderRight
-            pendingLudoInvites={pendingLudoInvites}
-            pendingChessInvites={pendingChessInvites}
+            gameInvites={gameInvites}
             onAIAgentOpen={onAIAgentOpen}
           />
         </div>

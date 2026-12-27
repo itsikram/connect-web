@@ -2,13 +2,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { dismissToast, showChessInviteToast } from "../../../utils/toastUtils";
 import { markChessInviteHandled, resolveChessInviteNotifications } from "../../../utils/chessInviteUtils";
 
+const CHESS = {
+  prefix: "chess",
+  showToast: showChessInviteToast,
+  markHandled: markChessInviteHandled,
+  resolveNotifications: resolveChessInviteNotifications,
+};
+
 const normalize = (invite) => ({ ...invite, from: invite.from || invite.by, by: invite.by || invite.from });
 
 /**
  * Open chess invites for this player. The server keeps them until they are
- * accepted, declined or withdrawn; a new one also shows a toast.
+ * accepted, declined or withdrawn; a new one also shows a toast. `game` holds
+ * the names of another game with the same events (carrom); it never changes.
  */
-export const useChessInvites = ({ socket, connected, me, currentGameId, onAccept, playSound }) => {
+export const useChessInvites = ({ socket, connected, me, currentGameId, onAccept, playSound, game = CHESS }) => {
   const [invites, setInvites] = useState([]);
   const toastRef = useRef(null);
   const shownRef = useRef(new Set());
@@ -26,13 +34,13 @@ export const useChessInvites = ({ socket, connected, me, currentGameId, onAccept
   const decline = useCallback(
     (invite) => {
       if (!invite?.gameId) return;
-      markChessInviteHandled(invite.gameId, invite.from);
+      game.markHandled(invite.gameId, invite.from);
       setInvites((prev) => prev.filter((i) => i.gameId !== invite.gameId));
-      socket?.emit("chess:invites:dismiss", { gameId: invite.gameId });
-      resolveChessInviteNotifications(invite.gameId, invite.from);
+      socket?.emit(`${game.prefix}:invites:dismiss`, { gameId: invite.gameId });
+      game.resolveNotifications(invite.gameId, invite.from);
       dropToast();
     },
-    [socket, dropToast],
+    [socket, dropToast, game],
   );
 
   const accept = useCallback(
@@ -57,7 +65,7 @@ export const useChessInvites = ({ socket, connected, me, currentGameId, onAccept
       live.current.playSound?.("offer");
       // The menu lists its invitations; a toast is for the middle of a game.
       if (!live.current.currentGameId) return;
-      toastRef.current = showChessInviteToast(
+      toastRef.current = game.showToast(
         invite.name || "A connect",
         invite.avatar,
         () => accept(invite),
@@ -76,17 +84,17 @@ export const useChessInvites = ({ socket, connected, me, currentGameId, onAccept
       if (!here(invite)) setInvites((prev) => [invite, ...prev.filter((i) => i.gameId !== invite.gameId)]);
       announce(invite);
     };
-    socket.on("chess:invites", onList);
-    socket.on("chess:invite", onOne);
+    socket.on(`${game.prefix}:invites`, onList);
+    socket.on(`${game.prefix}:invite`, onOne);
     return () => {
-      socket.off("chess:invites", onList);
-      socket.off("chess:invite", onOne);
+      socket.off(`${game.prefix}:invites`, onList);
+      socket.off(`${game.prefix}:invite`, onOne);
     };
-  }, [socket, me, accept, decline, dropToast]);
+  }, [socket, me, accept, decline, dropToast, game]);
 
   useEffect(() => {
-    if (socket && connected && me) socket.emit("chess:invites:get", {});
-  }, [socket, connected, me]);
+    if (socket && connected && me) socket.emit(`${game.prefix}:invites:get`, {});
+  }, [socket, connected, me, game]);
 
   useEffect(() => () => dropToast(), [dropToast]);
 
