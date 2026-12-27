@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import siteConfig from "../../config/config.json";
 import { unlockAudio, resumeAudioFromGesture } from "../../utils/audioUnlock";
+import { PROFILE_IMG_REFERRER_POLICY, sanitizeProfileImageUrl } from "../../utils/profileImage";
 import "./LudoGame.css";
 import { COLORS, PLAYER_LETTERS, PLAYER_NAMES } from "./constants/gameConstants";
 import { adjustHexColor } from "./utils/colorUtils";
@@ -46,7 +47,7 @@ import {
 // triangle keeps an outer band where finished tokens are shown (in cells).
 const CENTER_DICE_CELLS = 2.1;
 const FINISHED_TOKEN_BAND_CELLS = 1.28;
-const FINISHED_TOKEN_SIZE_CELLS = 0.4;
+const FINISHED_TOKEN_SIZE_CELLS = 0.5;
 const FINISHED_TOKEN_GAP_CELLS = 0.5;
 const DICE_TUMBLE_MS = 450;
 const NOTICE_MS = 3500;
@@ -1097,7 +1098,8 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
             : "Wait…";
 
   const diceOwner = dice.showing ? dice.seat : current;
-  const tokenSize = Math.max(12, Math.round(CELL_SIZE * 0.88));
+  const tokenSize = Math.max(12, Math.round(CELL_SIZE * 0.98));
+  const crowdTokenSize = Math.max(10, Math.round(tokenSize * 0.8)); // several on one square
   const finishedTokenSize = Math.max(9, Math.round(CELL_SIZE * FINISHED_TOKEN_SIZE_CELLS));
   const myMovable =
     playing && state.phase === "move" && controlsCurrent && !paused && connectionReady && !animating && !pendingMove
@@ -1119,7 +1121,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
     const player = players[seat];
     const color = player?.color || COLORS[boardSeatOf(seat, playerCount)];
     const finished = steps >= maxSteps;
-    const size = finished ? finishedTokenSize : tokenSize;
+    let size = finished ? finishedTokenSize : tokenSize;
     let x;
     let y;
     if (steps <= 0) {
@@ -1139,20 +1141,24 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
       y = (7.5 + dirY * FINISHED_TOKEN_BAND_CELLS + (dirY === 0 ? spread : 0)) * CELL_SIZE - size / 2;
     } else {
       const pos = cellFor(seat, steps, playerCount, pathLength);
+      const group = occupancy.get(`${pos.x},${pos.y}`) || [];
+      if (group.length > 1) size = crowdTokenSize;
       x = (pos.x + 0.5) * CELL_SIZE - size / 2;
       y = (pos.y + 0.5) * CELL_SIZE - size / 2;
-      const group = occupancy.get(`${pos.x},${pos.y}`) || [];
       const at = group.findIndex((g) => g.seat === seat && g.piece === piece);
       const { dx, dy } = tokenOffset(at >= 0 ? at : group.length, group.length, CELL_SIZE);
       x += dx;
       y += dy;
     }
     x = Math.round(x);
-    y = Math.round(y);
+    y = Math.round(y) - 1; // room for the rim below, also in the bottom row
     const canMove = seat === current && myMovable.has(piece);
     const pad = finished ? 0 : metrics.narrow ? 12 : 4;
     const isMoving = moving && moving.seat === seat && moving.piece === piece;
     const avatar = player?.avatar;
+    // The photo fills the token; the player's colour is a ring around it.
+    const ring = Math.max(1.5, Math.round(size * 0.085));
+    const rim = size < 30 ? 2 : 3;
     return (
       <div
         key={`token-${seat}-${piece}`}
@@ -1176,6 +1182,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
             if (canMove) movePiece(piece);
           }}
           disabled={!canMove}
+          className="ludo-token"
           aria-label={`Piece ${piece + 1} of ${PLAYER_NAMES[boardSeatOf(seat, playerCount)]}`}
           style={{
             width: "100%",
@@ -1206,8 +1213,8 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
                 height: `${size}px`,
                 borderRadius: "50%",
                 background: `radial-gradient(circle at 35% 30%, ${adjustHexColor(color, 35)}, ${color} 55%, ${adjustHexColor(color, -25)})`,
-                border: `2.5px solid ${adjustHexColor(color, -40)}`,
-                boxShadow: `0 3px 0 ${adjustHexColor(color, -45)}, 0 6px 12px rgba(0,0,0,0.35)`,
+                border: avatar ? "none" : `2.5px solid ${adjustHexColor(color, -40)}`,
+                boxShadow: `0 ${rim}px 0 ${adjustHexColor(color, -45)}, 0 6px 12px rgba(0,0,0,0.35)`,
                 overflow: "hidden",
                 animation: canMove
                   ? "ludo-token-pulse 900ms ease-in-out infinite, ludo-token-glow 1200ms ease-in-out infinite"
@@ -1215,33 +1222,36 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
                 pointerEvents: "none",
               }}
             >
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 3,
-                  border: "2px solid rgba(255,255,255,0.55)",
-                  borderRadius: size / 2 - 3,
-                  pointerEvents: "none",
-                }}
-              />
               {avatar ? (
                 <img
-                  src={avatar}
-                  alt={player?.name || "avatar"}
+                  key={avatar}
+                  className="ludo-token__photo"
+                  src={sanitizeProfileImageUrl(avatar, 192)}
+                  alt=""
+                  draggable={false}
+                  referrerPolicy={PROFILE_IMG_REFERRER_POLICY}
+                  onError={(event) => {
+                    event.currentTarget.style.visibility = "hidden";
+                  }}
                   style={{
-                    position: "absolute",
-                    left: "50%",
-                    top: "50%",
-                    transform: "translate(-50%, -50%)",
-                    width: size * 0.68,
-                    height: size * 0.68,
-                    borderRadius: (size * 0.68) / 2,
-                    objectFit: "cover",
-                    pointerEvents: "none",
-                    border: "1.5px solid rgba(255,255,255,0.7)",
+                    left: ring,
+                    top: ring,
+                    width: size - ring * 2,
+                    height: size - ring * 2,
+                    borderWidth: size < 30 ? 1 : 1.5,
                   }}
                 />
-              ) : null}
+              ) : (
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 3,
+                    border: "2px solid rgba(255,255,255,0.55)",
+                    borderRadius: size / 2 - 3,
+                    pointerEvents: "none",
+                  }}
+                />
+              )}
             </div>
           </div>
         </button>
