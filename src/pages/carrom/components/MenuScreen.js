@@ -9,6 +9,7 @@ import HowToPlay from "./HowToPlay";
 import MiniTable from "./MiniTable";
 import NewGame, { MODES } from "./NewGame";
 import { PieceArt } from "./PieceArt";
+import { keepAskingGameServer } from "../../../utils/keepAskingGameServer";
 
 export const carromPath = (gameId) => `/carrom-game/${encodeURIComponent(gameId)}`;
 
@@ -77,10 +78,11 @@ const MenuScreen = ({ conn, me, myProfile, sound, invites, notice, setNotice }) 
   const refresh = useCallback(async () => {
     const result = await request("carrom:games:get", {});
     if (result?.ok) setGames(Array.isArray(result.games) ? result.games : []);
+    return result;
   }, [request]);
 
   useEffect(() => {
-    if (connected) refresh();
+    return connected ? keepAskingGameServer(refresh) : undefined;
   }, [connected, refresh]);
 
   useEffect(() => {

@@ -42,6 +42,7 @@ import {
   resolveLudoInviteNotifications,
   setActiveLudoGameId,
 } from "../../utils/ludoInviteUtils";
+import { keepAskingGameServer } from "../../utils/keepAskingGameServer";
 
 // The dice sits in the 3x3 centre, a little smaller than it so each colour's
 // triangle keeps an outer band where finished tokens are shown (in cells).
@@ -316,10 +317,11 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
   const refreshGames = useCallback(async () => {
     const result = await request("ludo:games:get", {});
     if (result?.ok) setGames(Array.isArray(result.games) ? result.games : []);
+    return result;
   }, [request]);
 
   useEffect(() => {
-    if (connected) refreshGames();
+    return connected ? keepAskingGameServer(refreshGames) : undefined;
   }, [connected, refreshGames]);
 
   useEffect(() => {

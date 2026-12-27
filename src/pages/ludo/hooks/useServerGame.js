@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { createStateFeed } from "../utils/stateFeed";
-
-// How long to wait before asking again for a game that did not open.
-const JOIN_AGAIN_MS = 4000;
+import { keepAskingGameServer } from "../../../utils/keepAskingGameServer";
 
 /**
  * One server-hosted game on screen: joins its room (again after every
@@ -75,19 +73,7 @@ export const useServerGame = ({ socket, connected, request, gameId, onEvent, onR
   // in the game's room yet, and the board may have moved on meanwhile).
   useEffect(() => {
     if (!socket || !gameId || !connected) return undefined;
-    let closed = false;
-    let timer;
-    const open = async () => {
-      const result = await join();
-      // Refused for the moment, or no answer at all: ask again until it opens.
-      if (closed || result?.ok || result?.error === "not_found") return;
-      timer = setTimeout(open, JOIN_AGAIN_MS);
-    };
-    open();
-    return () => {
-      closed = true;
-      clearTimeout(timer);
-    };
+    return keepAskingGameServer(join);
   }, [socket, gameId, connected, join]);
 
   // Leaving the board keeps the seat; the server marks this player away.

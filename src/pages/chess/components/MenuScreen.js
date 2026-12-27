@@ -6,6 +6,7 @@ import Header from "./Header";
 import MiniBoard from "./MiniBoard";
 import NewGame, { MODES } from "./NewGame";
 import { PieceArt } from "./Piece";
+import { keepAskingGameServer } from "../../../utils/keepAskingGameServer";
 
 export const chessPath = (gameId) => `/chess-game/${encodeURIComponent(gameId)}`;
 
@@ -67,10 +68,11 @@ const MenuScreen = ({ conn, me, myProfile, sound, invites, notice, setNotice }) 
   const refresh = useCallback(async () => {
     const result = await request("chess:games:get", {});
     if (result?.ok) setGames(Array.isArray(result.games) ? result.games : []);
+    return result;
   }, [request]);
 
   useEffect(() => {
-    if (connected) refresh();
+    return connected ? keepAskingGameServer(refresh) : undefined;
   }, [connected, refresh]);
 
   useEffect(() => {
