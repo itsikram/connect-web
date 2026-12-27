@@ -327,12 +327,24 @@ const escapeAttr = (s) =>
     .replace(/&/g, "&amp;")
     .replace(/"/g, "&quot;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/>/g, "&gt;")
+    .replace(/'/g, "&#39;");
 
+// Text that comes from data must go into the page through a replacement
+// FUNCTION, never a replacement string: in a string, `$&`, `$1` and `$2` are
+// expanded after the escaping, so a profile name holding them could break out
+// of its tag and run script for everyone who opens the page.
 const setMeta = (html, attr, key, value) =>
   html.replace(
     new RegExp(`(<meta ${attr}="${key}" content=")[^"]*(")`),
-    `$1${escapeAttr(value)}$2`
+    (_, before, after) => before + escapeAttr(value) + after
+  );
+const setTitle = (html, title) =>
+  html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeAttr(title)}</title>`);
+const setCanonical = (html, url) =>
+  html.replace(
+    /(<link rel="canonical" href=")[^"]*(")/,
+    (_, before, after) => before + escapeAttr(url) + after
   );
 
 let indexCache = { mtimeMs: 0, html: "" };
@@ -411,11 +423,11 @@ const withPublicShell = (html, markup, opts = {}) => {
     )
     .replace(
       "</head>",
-      `${opts.head || ""}${SESSION_CHECK}${loader}<style>${css}.has-session [data-prerender]{display:none}</style></head>`
+      () => `${opts.head || ""}${SESSION_CHECK}${loader}<style>${css}.has-session [data-prerender]{display:none}</style></head>`
     )
     .replace(
       '<div id="root"></div>',
-      `<div id="root"><div data-prerender${opts.hydrate ? '="hydrate"' : ""}>${markup}</div></div>`
+      () => `<div id="root"><div data-prerender${opts.hydrate ? '="hydrate"' : ""}>${markup}</div></div>`
     );
 };
 
@@ -431,12 +443,7 @@ const renderIndexHtml = (pathname) => {
     };
   }
   const url = route === "/" ? `${SITE_URL}/` : `${SITE_URL}${route}`;
-  html = html
-    .replace(/<title>[^<]*<\/title>/, `<title>${escapeAttr(page.title)}</title>`)
-    .replace(
-      /(<link rel="canonical" href=")[^"]*(")/,
-      `$1${escapeAttr(url)}$2`
-    );
+  html = setCanonical(setTitle(html, page.title), url);
   html = setMeta(html, "name", "description", page.description);
   html = setMeta(html, "property", "og:url", url);
   html = setMeta(html, "property", "og:title", page.title);
@@ -464,8 +471,8 @@ const renderIndexHtml = (pathname) => {
     const head = readBuildText(path.join(PRERENDER_DIR, "download.head.html"));
     if (body && head) {
       html = html
-        .replace("</head>", `${head}</head>`)
-        .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+        .replace("</head>", () => `${head}</head>`)
+        .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
     }
   }
   if (LEGAL_PAGES.has(route)) {
@@ -483,7 +490,7 @@ const renderIndexHtml = (pathname) => {
     if (body) {
       html = html.replace(
         '<div id="root"></div>',
-        `<div id="root">${body}</div>`
+        () => `<div id="root">${body}</div>`
       );
     }
   }
@@ -724,6 +731,22 @@ const cloudinarySized = (url, transform) =>
         `$1${transform}/`
       )
     : url;
+// A picture address for use inside style="background-image:url(&quot;...&quot;)".
+// Only http(s) or a path on this site, with nothing left that could end the CSS
+// string: otherwise a cover address could restyle and cover the whole page.
+const cssPictureUrl = (value) => {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  try {
+    const url = new URL(text, SITE_URL);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+    const local = text.startsWith("/") && url.origin === SITE_URL;
+    return (local ? url.pathname + url.search : url.href)
+      .replace(/["\\\n\r\f]/g, (c) => encodeURIComponent(c));
+  } catch (_) {
+    return "";
+  }
+};
 const COVER_TRANSFORM = "f_auto,q_auto,c_fill,w_1080,h_270";
 const AVATAR_TRANSFORM = "f_auto,q_auto,c_fill,w_256,h_256";
 
@@ -737,9 +760,7 @@ const renderProfileHtml = (p) => {
   ).slice(0, 300);
   const image = p.profilePic || `${SITE_URL}/logo512.png`;
 
-  let html = readIndexHtml()
-    .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
-    .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${esc(url)}$2`);
+  let html = setCanonical(setTitle(readIndexHtml(), title), url);
   html = setMeta(html, "name", "description", description);
   html = setMeta(html, "name", "robots", "index, follow, max-image-preview:large");
   html = setMeta(html, "property", "og:type", "profile");
@@ -770,12 +791,12 @@ const renderProfileHtml = (p) => {
   }).replace(/</g, "\\u003c");
   html = html.replace(
     "</head>",
-    `<script type="application/ld+json">${jsonLd}</script></head>`
+    () => `<script type="application/ld+json">${jsonLd}</script></head>`
   );
 
   // Same markup as src/pages/PublicProfile.js, styled by the inlined CSS.
   const firstName = String(p.name).split(" ")[0];
-  const cover = p.coverPic ? resized(p.coverPic, COVER_TRANSFORM, 1280) : "";
+  const cover = p.coverPic ? cssPictureUrl(resized(p.coverPic, COVER_TRANSFORM, 1280)) : "";
   const avatar = p.profilePic
     ? resized(p.profilePic, AVATAR_TRANSFORM, 384)
     : DEFAULT_PROFILE_PIC;
@@ -810,7 +831,7 @@ const renderProfileHtml = (p) => {
   });
   return shell !== html
     ? shell
-    : html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+    : html.replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
 };
 
 const renderAny = async (pathname) => {
@@ -823,11 +844,7 @@ const renderAny = async (pathname) => {
   } catch (_) {
     // API down: don't tell Google to drop the page, just point it at itself.
     const url = `${SITE_URL}/${encodeURIComponent(username)}`;
-    const html = readIndexHtml().replace(
-      /(<link rel="canonical" href=")[^"]*(")/,
-      `$1${esc(url)}$2`
-    );
-    return { html, robots: null };
+    return { html: setCanonical(readIndexHtml(), url), robots: null };
   }
 };
 
@@ -894,7 +911,7 @@ const sendIosProfile = (req, res) => {
   });
 };
 
-const server = http.createServer((req, res) => {
+const handleRequest = (req, res) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
   if (DUPLICATE_HOSTS.has(requestHost(req))) {
     const target = String(req.url || "/").startsWith("/") ? req.url : "/";
@@ -914,6 +931,11 @@ const server = http.createServer((req, res) => {
   try {
     pathname = decodeURIComponent(new URL(req.url, "http://x").pathname);
   } catch (_) {
+    res.writeHead(400);
+    return res.end();
+  }
+  // fs throws on a NUL byte in a path, which used to stop the whole process.
+  if (pathname.includes("\0")) {
     res.writeHead(400);
     return res.end();
   }
@@ -948,6 +970,17 @@ const server = http.createServer((req, res) => {
     }
     sendIndex(req, res, pathname);
   });
+};
+
+// One bad request must never take the site down for everybody.
+const server = http.createServer((req, res) => {
+  try {
+    handleRequest(req, res);
+  } catch (error) {
+    console.error("[request]", error?.message || error);
+    if (!res.headersSent) res.writeHead(500);
+    res.end();
+  }
 });
 
 server.listen(PORT, () => {
