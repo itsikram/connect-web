@@ -227,7 +227,10 @@ test("a friend who goes away can be replaced by the computer", async () => {
 
 test("a link to a friend's game asks first, then joins", async () => {
   const made = await friend.ask("chess:create", { opponent: { kind: "open" }, color: "w", host: { name: "Bo Friend" } });
-  open(`/chess-game?gameId=${made.gameId}`); // older links; they also take the seat
+  open(`/chess-game?gameId=${made.gameId}`); // older links
+  await until(() => testId("chess-join"), "the question about the older link");
+  expect(friend.latest?.status).not.toBe("playing");
+  await click($(".chess-dialog .chess-btn--main"));
   await until(() => $(".chess-player") && !testId("chess-join") && !testId("chess-lobby"), "the seat to be taken");
   await until(() => friend.latest?.status === "playing", "the game to start");
   expect($(".chess-board__squares").firstChild.dataset.square).toBe("h1"); // Ada is Black

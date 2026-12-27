@@ -873,6 +873,11 @@ const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "SAMEORIGIN",
   "Referrer-Policy": "strict-origin-when-cross-origin",
+  // The line behind the escaping: text that still gets into a page as markup
+  // can't bring event handlers, plugins, a <base> or forms to other sites.
+  // Which scripts may load: public/security-headers.js.
+  "Content-Security-Policy":
+    "script-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
 };
 
 // --- SEO: one hostname ------------------------------------------------------

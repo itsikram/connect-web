@@ -9,6 +9,27 @@
   background: #0b1220;
 }
 
+/* Calls go on over the cover; the way back to the page is gone. */
+.app-locked .cs-root {
+  z-index: 2147483001;
+}
+
+.app-locked .cs-root [aria-label="Minimize call"] {
+  display: none;
+}
+
+.app-locked .minimized-call-bar,
+.app-locked .crec-badge,
+.app-locked .ssr-layer,
+.app-locked .crec-ask-backdrop {
+  z-index: 2147483002;
+}
+
+.app-locked body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .app-lock-card {
   width: 100%;
   max-width: 360px;

@@ -67,10 +67,11 @@ const MenuScreen = ({ conn, me, myProfile, sound, invites, notice, setNotice }) 
   const [removing, setRemoving] = useState(null);
   const [reading, setReading] = useState(false);
 
-  // Notifications and older links point here with "?gameId=<id>".
+  // Notifications and older links point here with "?gameId=<id>". A link can
+  // come from anybody, so the game asks before it takes a seat.
   const linked = new URLSearchParams(location.search).get("gameId");
   useEffect(() => {
-    if (linked) navigate(carromPath(linked), { replace: true, state: { acceptInvite: true } });
+    if (linked) navigate(carromPath(linked), { replace: true });
   }, [linked, navigate]);
 
   const refresh = useCallback(async () => {

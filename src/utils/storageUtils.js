@@ -6,7 +6,9 @@
 // Storage keys that should be prioritized (keep these even if quota is low)
 // Per-device answers (e.g. the iOS motion permission prompt) that must survive
 // quota cleanup and logout, otherwise the user gets asked again.
-export const DEVICE_PREFERENCE_KEYS = ['connect.motionPermission'];
+// The second one: where the owner's face may sign in (utils/faceDevices.js).
+export const FACE_DEVICES_KEY = 'connect.faceDevices';
+export const DEVICE_PREFERENCE_KEYS = ['connect.motionPermission', FACE_DEVICES_KEY];
 // The accounts signed in on this browser (utils/accountVault.js), and what each
 // of them keeps only in this browser (utils/accountData.js).
 export const ACCOUNTS_STORAGE_KEY = 'connect.accounts.v1';

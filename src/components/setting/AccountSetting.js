@@ -10,6 +10,9 @@ import {
   getUserFromStorage,
   setUserInStorage,
 } from "../../utils/storageUtils";
+import { sessionIds } from "../../utils/accountVault";
+import { rememberFaceDevice } from "../../utils/faceDevices";
+import webNotificationService from "../../services/webNotificationService";
 import { SettingCard, SettingRow, SwitchRow, TextRow } from "./settingUi";
 import {
   confirmWithDeviceLock,
@@ -32,6 +35,10 @@ const isValidEmail = (email) =>
 
 const NO_PASSWORDS = { currentPassword: "", newPassword: "", confirmPassword: "" };
 const MIN_PASSWORD_LENGTH = 6;
+// The server wants to see the owner before it changes the email or deletes the
+// account: the password, or a sign-in a few minutes ago.
+const OWNER_TIP =
+  "Shows that it's you. If you sign in with Google and never made a password, leave this empty.";
 
 const AccountSetting = () => {
   const dispatch = useDispatch();
@@ -40,9 +47,9 @@ const AccountSetting = () => {
   const currentEmail = getProfileEmail(myProfile);
   const emailFetchAttempted = useRef(false);
   const [email, setEmail] = useState(currentEmail);
-  const [editEmail, setEditEmail] = useState(false);
   const [isSavingEmail, setIsSavingEmail] = useState(false);
-  const [editPassword, setEditPassword] = useState(false);
+  // One form at a time: "email", "password" or "delete".
+  const [openForm, setOpenForm] = useState("");
   const [passwords, setPasswords] = useState(NO_PASSWORDS);
   const [showPasswords, setShowPasswords] = useState(false);
   const [isSavingPassword, setIsSavingPassword] = useState(false);
@@ -55,8 +62,14 @@ const AccountSetting = () => {
   const [isRemovingFace, setIsRemovingFace] = useState(false);
 
   useEffect(() => {
-    if (!editEmail) setEmail(currentEmail);
-  }, [currentEmail, editEmail]);
+    if (openForm !== "email") setEmail(currentEmail);
+  }, [currentEmail, openForm]);
+
+  const showForm = (name) => {
+    setOpenForm(name);
+    setShowPasswords(false);
+    setPasswords(NO_PASSWORDS);
+  };
 
   useEffect(() => {
     setIsFaceRegistered(
@@ -95,6 +108,19 @@ const AccountSetting = () => {
     };
   }, [currentEmail, dispatch, myProfile?._id, user?.faceLoginEnabled, user?.profile]);
 
+  const applyFaceLogin = useCallback(
+    (faceLoginEnabled, faceDevice) => {
+      setIsFaceRegistered(faceLoginEnabled);
+      updateUser({ faceLoginEnabled });
+      rememberFaceDevice(sessionIds(user).userId, faceDevice);
+      setShowFaceCapture(false);
+      dispatch(
+        getProfileSuccess({ ...myProfile, user: { ...(myProfile?.user || {}), faceLoginEnabled } }),
+      );
+    },
+    [dispatch, myProfile, updateUser, user],
+  );
+
   const applyEmailToProfile = useCallback(
     (email, authPayload) => {
       dispatch(
@@ -124,19 +150,13 @@ const AccountSetting = () => {
     try {
       // A failed face/liveness check must not be mistaken for an expired app
       // session by the global 401 interceptor.
-      await api.post(
+      const res = await api.post(
         "auth/face/register",
         { frames },
         // The face service can need extra time right after being idle.
         { skipAuthRefresh: true, timeout: 90000 },
       );
-      setIsFaceRegistered(true);
-      updateUser({ faceLoginEnabled: true });
-      setShowFaceCapture(false);
-      dispatch(getProfileSuccess({
-        ...myProfile,
-        user: { ...(myProfile?.user || {}), faceLoginEnabled: true },
-      }));
+      applyFaceLogin(true, res.data?.faceDevice);
       showSuccessToast("Face login registered successfully");
       return { success: true };
     } catch (error) {
@@ -156,7 +176,7 @@ const AccountSetting = () => {
     } finally {
       setIsRegisteringFace(false);
     }
-  }, [dispatch, myProfile]);
+  }, [applyFaceLogin]);
 
   const toggleFaceCapture = useCallback(async () => {
     if (showFaceCapture) {
@@ -217,26 +237,20 @@ const AccountSetting = () => {
     setIsRemovingFace(true);
     try {
       await api.post("auth/face/remove", {}, { skipAuthRefresh: true });
-      setIsFaceRegistered(false);
-      updateUser({ faceLoginEnabled: false });
-      setShowFaceCapture(false);
-      dispatch(getProfileSuccess({
-        ...myProfile,
-        user: { ...(myProfile?.user || {}), faceLoginEnabled: false },
-      }));
+      applyFaceLogin(false);
       showSuccessToast("Face login removed");
     } catch (error) {
       showErrorToast(error?.response?.data?.message || "Could not remove face login");
     } finally {
       setIsRemovingFace(false);
     }
-  }, [dispatch, myProfile]);
+  }, [applyFaceLogin]);
 
   const saveEmail = async (event) => {
     event.preventDefault();
     const nextEmail = email.trim().toLowerCase();
     if (nextEmail === currentEmail.toLowerCase()) {
-      setEditEmail(false);
+      showForm("");
       return;
     }
     if (!isValidEmail(nextEmail)) {
@@ -247,10 +261,13 @@ const AccountSetting = () => {
 
     setIsSavingEmail(true);
     try {
-      const res = await api.post("auth/changeEmail", { email: nextEmail });
+      const res = await api.post("auth/changeEmail", {
+        email: nextEmail,
+        currentPassword: passwords.currentPassword,
+      });
       const savedEmail = res.data?.email || nextEmail;
       applyEmailToProfile(savedEmail, res.data);
-      setEditEmail(false);
+      showForm("");
       showSuccessToast("Email changed");
     } catch (error) {
       console.error("Change email error:", error);
@@ -258,12 +275,6 @@ const AccountSetting = () => {
     } finally {
       setIsSavingEmail(false);
     }
-  };
-
-  const closePassword = () => {
-    setEditPassword(false);
-    setShowPasswords(false);
-    setPasswords(NO_PASSWORDS);
   };
 
   const savePassword = async (event) => {
@@ -285,11 +296,20 @@ const AccountSetting = () => {
 
     setIsSavingPassword(true);
     try {
-      const res = await api.post("auth/changePass", passwords);
+      // `pushAgain`: messages and calls stop on every device, this one registers again.
+      const res = await api.post("auth/changePass", { ...passwords, pushAgain: true });
       // Only the token changes; keep the rest of the stored session.
       if (res.data?.accessToken) updateUser({ accessToken: res.data.accessToken });
-      closePassword();
-      showSuccessToast("Password changed");
+      const profileId = myProfile?._id || sessionIds(user).profileId;
+      webNotificationService.registerAgain(profileId, api).catch(() => {});
+      const faceWasOn = isFaceRegistered;
+      if (res.data?.faceLoginEnabled === false) applyFaceLogin(false);
+      showForm("");
+      showSuccessToast(
+        faceWasOn && res.data?.faceLoginEnabled === false
+          ? "Password changed. Set up face login again if you want to keep using it."
+          : "Password changed",
+      );
     } catch (error) {
       console.error("Change password error:", error);
       showErrorToast(error?.response?.data?.message || "Your password didn't change. Please try again.");
@@ -298,17 +318,13 @@ const AccountSetting = () => {
     }
   };
 
-  const deleteAccount = useCallback(async (e) => {
+  const deleteAccount = async (e) => {
     e.preventDefault();
-    const confirmed = window.confirm(
-      "Delete your account permanently? This cannot be undone.",
-    );
-    if (!confirmed) return;
     if (!(await confirmWithDeviceLock(showErrorToast))) return;
 
     setIsDeleting(true);
     try {
-      const deletedAccountRes = await api.post("auth/delete");
+      const deletedAccountRes = await api.post("auth/delete", { currentPassword: passwords.currentPassword });
       if (deletedAccountRes.status === 200) {
         showSuccessToast(deletedAccountRes.data.message || "Account deleted");
         if (!logout()?.switchedTo) window.location.href = "/";
@@ -321,7 +337,7 @@ const AccountSetting = () => {
     } finally {
       setIsDeleting(false);
     }
-  }, [logout]);
+  };
 
   const passwordRow = (id, label, autoComplete, tip) => (
     <TextRow
@@ -335,6 +351,7 @@ const AccountSetting = () => {
       onChange={(event) => setPasswords((prev) => ({ ...prev, [id]: event.target.value }))}
     />
   );
+  const ownerRow = () => passwordRow("currentPassword", "Current password", "current-password", OWNER_TIP);
 
   const faceBusy = isRegisteringFace || isRemovingFace;
 
@@ -343,7 +360,7 @@ const AccountSetting = () => {
       <AccountsCard />
 
       <SettingCard title="Sign in">
-        {editEmail ? (
+        {openForm === "email" ? (
           <form className="set-form" onSubmit={saveEmail}>
             <TextRow
               id="userEmail"
@@ -356,8 +373,9 @@ const AccountSetting = () => {
               data-voice-input="false"
               onChange={(event) => setEmail(event.target.value)}
             />
+            {ownerRow()}
             <span className="set-btn-group">
-              <button type="button" className="set-btn" onClick={() => setEditEmail(false)} disabled={isSavingEmail}>
+              <button type="button" className="set-btn" onClick={() => showForm("")} disabled={isSavingEmail}>
                 Cancel
               </button>
               <button type="submit" className="set-btn primary" disabled={isSavingEmail}>
@@ -373,13 +391,13 @@ const AccountSetting = () => {
             note={currentEmail || "Not set"}
             plain
           >
-            <button type="button" className="set-btn" aria-label="Change email" onClick={() => setEditEmail(true)}>
+            <button type="button" className="set-btn" aria-label="Change email" onClick={() => showForm("email")}>
               Change
             </button>
           </SettingRow>
         )}
 
-        {editPassword ? (
+        {openForm === "password" ? (
           <form className="set-form" onSubmit={savePassword}>
             {passwordRow("currentPassword", "Current password", "current-password")}
             {passwordRow(
@@ -391,7 +409,7 @@ const AccountSetting = () => {
             {passwordRow("confirmPassword", "New password again", "new-password")}
             <SwitchRow id="showPasswords" label="Show passwords" checked={showPasswords} onChange={setShowPasswords} />
             <span className="set-btn-group">
-              <button type="button" className="set-btn" onClick={closePassword} disabled={isSavingPassword}>
+              <button type="button" className="set-btn" onClick={() => showForm("")} disabled={isSavingPassword}>
                 Cancel
               </button>
               <button type="submit" className="set-btn primary" disabled={isSavingPassword}>
@@ -406,7 +424,7 @@ const AccountSetting = () => {
             tip="You need your current password to change it. If you forgot it, sign out and choose Forgot password."
             plain
           >
-            <button type="button" className="set-btn" aria-label="Change password" onClick={() => setEditPassword(true)}>
+            <button type="button" className="set-btn" aria-label="Change password" onClick={() => showForm("password")}>
               Change
             </button>
           </SettingRow>
@@ -473,12 +491,28 @@ const AccountSetting = () => {
           inputId="deleteAccount"
           label="Delete account"
           tip="Removes your profile, posts and chats for good. This can't be undone."
+          note={openForm === "delete" ? "Your profile, posts and chats will be gone for good." : ""}
           plain
         >
-          <button type="button" className="set-btn danger" aria-describedby="deleteAccount-tip" onClick={deleteAccount} disabled={isDeleting}>
-            {isDeleting ? "Deleting…" : "Delete"}
-          </button>
+          {openForm === "delete" ? null : (
+            <button type="button" className="set-btn danger" aria-describedby="deleteAccount-tip" onClick={() => showForm("delete")}>
+              Delete
+            </button>
+          )}
         </SettingRow>
+        {openForm === "delete" ? (
+          <form className="set-form" onSubmit={deleteAccount}>
+            {ownerRow()}
+            <span className="set-btn-group">
+              <button type="button" className="set-btn" onClick={() => showForm("")} disabled={isDeleting}>
+                Cancel
+              </button>
+              <button type="submit" className="set-btn danger" disabled={isDeleting}>
+                {isDeleting ? "Deleting…" : "Delete my account"}
+              </button>
+            </span>
+          </form>
+        ) : null}
       </SettingCard>
     </>
   );

@@ -45,10 +45,7 @@ import { joinWithRetry } from "../../rtc/agoraClient";
 import { releaseCall } from "../../rtc/releaseCall";
 import useScreenShare from "../../hooks/useScreenShare";
 import { answerAndWaitForConfirm, FROM_WEBSITE } from "../../rtc/answerGate";
-import {
-  consumeExpectedScreenShareCall,
-  requestScreenShare,
-} from "../../rtc/screenShare";
+import { requestScreenShare } from "../../rtc/screenShare";
 import { isMediaAccessProblem, reportMediaFailure } from "../../utils/mediaPermissions";
 import {
   MIC_SLOW_NOTE,
@@ -1809,9 +1806,9 @@ const VideoCall = ({ myId }) => {
       }
       clearEnded();
       markCallActive("video", channelName);
-      // I asked this person to share their screen and they are calling to
-      // do it: answer straight away.
-      pendingAutoAcceptRef.current = consumeExpectedScreenShareCall(from) || autoAccept;
+      // Rings also when I asked this person for their screen (that comes in a
+      // voice call): answering by itself would switch my camera on.
+      pendingAutoAcceptRef.current = autoAccept;
       // It may have ended before this page could hear about it.
       if (fromPush) askWhenShownRef.current?.();
       prefetchToken(channelName);

@@ -13,18 +13,13 @@ const DEV_SERVER_ENV = /^(REACT_APP_|WDS_|SSL_)|^(NODE_ENV|BABEL_ENV|PORT|HOST|H
 
 let lastAutostartAt = 0;
 
-function isPrivateAddress(address = "") {
-  const ip = address.replace(/^::ffff:/, "");
-  return (
-    ip === "::1" ||
-    ip.startsWith("127.") ||
-    ip.startsWith("10.") ||
-    ip.startsWith("192.168.") ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ||
-    /^f[cd][0-9a-f]{2}:/i.test(ip) ||
-    /^fe80:/i.test(ip)
-  );
-}
+// This PC's own browser, on an address of this PC. The name matters as well: a
+// web page can point its own name at 127.0.0.1 and would then count as "here".
+const isThisPc = (req) => {
+  const ip = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+  const host = String(req.headers.host || "").replace(/:\d+$/, "").toLowerCase();
+  return (ip === "::1" || ip.startsWith("127.")) && ["localhost", "127.0.0.1", "[::1]"].includes(host);
+};
 
 function pingExpoControl() {
   return new Promise((resolve) => {
@@ -91,10 +86,14 @@ async function autostartExpoControl() {
   }
 }
 
-/** Same-origin proxy to the daemon (which only listens on 127.0.0.1). */
+/**
+ * Same-origin proxy to the daemon. The daemon trusts whatever comes through
+ * here as this PC and hands out its key, so nobody else on the network may use
+ * it. From a phone: the /expo page of the live site, with the key.
+ */
 function proxyExpoControl(req, res) {
-  if (!isPrivateAddress(req.socket.remoteAddress)) {
-    res.status(403).json({ error: "Expo control is only available on this machine or your local network.", code: "FORBIDDEN" });
+  if (!isThisPc(req)) {
+    res.status(403).json({ error: "Open this page on the PC itself, or use the live site's /expo page with your key.", code: "FORBIDDEN" });
     return;
   }
 

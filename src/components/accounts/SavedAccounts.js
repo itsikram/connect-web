@@ -21,7 +21,8 @@ const SavedAccounts = ({ onSignInAgain, disabled }) => {
   if (accounts.length === 0) return null;
 
   const pick = async (account) => {
-    const result = await switchAccount(account.userId);
+    // Nobody has shown yet who they are: App lock still asks.
+    const result = await switchAccount(account.userId, { unlocked: false });
     if (result && !result.success) onSignInAgain?.(account);
   };
 

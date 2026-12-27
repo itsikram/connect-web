@@ -7,6 +7,7 @@ import {
   replaceToken,
   updateAccount,
 } from "../utils/accountVault";
+import { rememberFaceDevice } from "../utils/faceDevices";
 
 // Requests made for a stored account rather than for the one in use. They
 // carry that account's own token, so they can't go through api/api.js, which
@@ -58,6 +59,7 @@ export const renewAccounts = async ({ now = Date.now() } = {}) => {
       // eslint-disable-next-line no-await-in-loop
       const data = await request(token, "post", "auth/session/renew", {});
       if (data?.accessToken) replaceToken(account.userId, token, data.accessToken);
+      rememberFaceDevice(account.userId, data?.faceDevice);
       updateAccount(account.userId, {
         renewedAt: now,
         ...(data?.account ? cardFrom(data.account) : {}),

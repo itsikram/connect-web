@@ -1,19 +1,26 @@
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import {
   IDLE_CLOSE_MS,
   LOAD_RETRY_BASE_MS,
   __resetOnDeviceExpressionsForTests,
   isOnDeviceExpressionDetectionRunning,
   FACE_MODEL_CACHE,
+  RUNTIME_HASHES,
   loadFaceLandmarker,
   preloadFaceLandmarker,
   startOnDeviceExpressionDetection,
 } from "./onDeviceExpressions";
 
 let mockCreate;
+let mockLoaderPath;
+let runtimeLoads;
 const mockLandmarkers = [];
+const LOADER = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm/vision_wasm_internal.js";
 
 jest.mock("@mediapipe/tasks-vision", () => ({
-  FilesetResolver: { forVisionTasks: () => Promise.resolve({}) },
+  FilesetResolver: { forVisionTasks: () => Promise.resolve({ wasmLoaderPath: mockLoaderPath }) },
   FaceLandmarker: { createFromOptions: (...args) => mockCreate(...args) },
 }));
 
@@ -54,6 +61,14 @@ beforeEach(() => {
   hidden = false;
   mockLandmarkers.length = 0;
   mockCreate = jest.fn(() => Promise.resolve(newLandmarker()));
+  mockLoaderPath = LOADER;
+  runtimeLoads = [];
+  // jsdom loads no scripts: the runtime is there at once
+  jest.spyOn(document.head, "appendChild").mockImplementation((script) => {
+    runtimeLoads.push(script);
+    Promise.resolve().then(() => script.onload());
+    return script;
+  });
   // No network in tests: MediaPipe (mocked) is left to get the model itself.
   global.fetch = jest.fn(() => Promise.reject(new Error("no network")));
   __resetOnDeviceExpressionsForTests();
@@ -64,6 +79,35 @@ afterEach(() => {
   __resetOnDeviceExpressionsForTests();
   jest.useRealTimers();
   console.warn.mockRestore();
+  document.head.appendChild.mockRestore();
+});
+
+describe("the runtime from the CDN", () => {
+  it("only runs when it is exactly the installed release's", async () => {
+    await loadFaceLandmarker();
+    expect(runtimeLoads.map(({ src, integrity, crossOrigin }) => ({ src, integrity, crossOrigin }))).toEqual([
+      { src: LOADER, integrity: RUNTIME_HASHES["vision_wasm_internal.js"], crossOrigin: "anonymous" },
+    ]);
+    // Without a path MediaPipe doesn't load it a second time, unchecked.
+    expect(mockCreate.mock.calls[0][0]).toEqual({ wasmLoaderPath: "" });
+  });
+
+  it("is loaded again for the second try, and an unknown file never", async () => {
+    mockCreate.mockImplementationOnce(() => Promise.reject(new Error("no GPU")));
+    await loadFaceLandmarker();
+    expect(runtimeLoads).toHaveLength(2);
+    __resetOnDeviceExpressionsForTests();
+    mockLoaderPath = LOADER.replace("internal", "other");
+    await expect(loadFaceLandmarker()).rejects.toThrow("could not be loaded");
+    expect(runtimeLoads).toHaveLength(2);
+  });
+
+  it("has the hashes of the installed package", () => {
+    Object.entries(RUNTIME_HASHES).forEach(([file, hash]) => {
+      const bytes = fs.readFileSync(path.resolve(__dirname, "../../node_modules/@mediapipe/tasks-vision/wasm", file));
+      expect(`sha384-${crypto.createHash("sha384").update(bytes).digest("base64")}`).toBe(hash);
+    });
+  });
 });
 
 const detections = () => mockLandmarkers.reduce((n, l) => n + l.detectForVideo.mock.calls.length, 0);

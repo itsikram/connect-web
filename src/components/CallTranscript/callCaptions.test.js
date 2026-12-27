@@ -37,7 +37,7 @@ jest.mock("../../hooks/useComposerLiveTranscribe", () => {
   return {
     __esModule: true,
     ...actual,
-    speechSocketUrls: () => ["wss://example.test/ws/speech?token=t"],
+    speechSocketUrls: () => ["wss://example.test/ws/speech"],
     // A plain function: CRA's resetMocks would clear a jest.fn before each test.
     openSpeechSocket: (url) =>
       mockOpenFails-- > 0 ? Promise.reject(new Error("down")) : Promise.resolve(new MockSocket(url)),

@@ -619,8 +619,8 @@ export default function ExpoConsole() {
                       <div className="ec-intro">
                         <h3>Run Connect on your iPhone from anywhere</h3>
                         <p>
-                          Start the server and scan the QR code with Expo Go. The tunnel URL stays the same across restarts, so
-                          Expo Go&apos;s <em>Recently opened</em> list keeps working.
+                          Start the server and scan the QR code with Expo Go. Every start gets a new address, so scan again
+                          after a stop.
                         </p>
                         <a className="ec-link" href={EXPO_GO_APP_STORE} target="_blank" rel="noreferrer">
                           <ConnectIcon name="download" /> Get Expo Go on the App Store

@@ -88,8 +88,22 @@ function extractPostId(value) {
     return match ? match[1] : '';
 }
 
+// Notifications open pages of Connect. An address of another site, also in
+// disguise ("//site", "/\site"), becomes the home page.
+const ownPath = (link) => {
+    try {
+        const url = new URL(link, window.location.origin);
+        if (url.origin !== window.location.origin) return '/';
+        return `${url.pathname.replace(/^\/+/, '/')}${url.search}${url.hash}`;
+    } catch (_) {
+        return '/';
+    }
+};
+
 /** Resolve a safe in-app path for notification clicks */
-export function getNotificationLink(notification) {
+export const getNotificationLink = (notification) => ownPath(notificationLink(notification));
+
+function notificationLink(notification) {
     const link = String(notification?.link || '').trim();
     const data = notification?.data && typeof notification.data === 'object' ? notification.data : {};
     const postId = extractPostId(data.postId);

@@ -18,6 +18,8 @@ const SESSION_CACHE_NAME = "connect-session-v1";
 const ACCOUNTS_URL = "/__accounts";
 const ACCOUNT_TICKET_URL = "/__account-ticket";
 const ACCOUNT_TICKET_PARAM = "account_ticket";
+const CALL_TICKET_URL = "/__call-ticket";
+const CALL_TICKET_PARAM = "call_ticket";
 // An open page answers at once; one that does not is loading or logged out.
 const PAGE_ANSWER_MS = 1200;
 // Where the worker notes which version of the app it has stored.
@@ -32,7 +34,19 @@ const DEFAULT_CALL_RINGTONE = "/assets/audio/default-ringtone.mp3";
 // As long as the call itself rings (the server's CALL_RING_TIMEOUT_MS).
 const CALL_RING_DURATION_MS = 60 * 1000;
 
-function buildCallOpenUrl(data = {}, callAction = "") {
+/**
+ * Leaves a one-time ticket for the page about to be opened and returns its
+ * number for the address. Only this worker can write one, so a link from
+ * elsewhere can't switch accounts or answer calls.
+ */
+async function leaveTicket(storedAt, about) {
+  const ticket = self.crypto.randomUUID();
+  const cache = await caches.open(SESSION_CACHE_NAME);
+  await cache.put(storedAt, new Response(JSON.stringify({ ...about, ticket, at: Date.now() })));
+  return ticket;
+}
+
+async function buildCallOpenUrl(data = {}, callAction = "") {
   const callerId = data.callerId || data.from || "";
   if (!callerId) return data.url || data.link || "/";
   const params = new URLSearchParams({
@@ -43,10 +57,25 @@ function buildCallOpenUrl(data = {}, callAction = "") {
     callerName: data.callerName || "",
   });
   if (callAction) params.set("call_action", callAction);
-  return `/message/${callerId}?${params.toString()}`;
+  try {
+    params.set(CALL_TICKET_PARAM, await leaveTicket(CALL_TICKET_URL, { channelName: data.channelName || "" }));
+  } catch (_) {} // without a ticket the page only rings
+  return `/message/${encodeURIComponent(callerId)}?${params.toString()}`;
 }
 
-async function focusOrOpenCallClient(urlToOpen, message) {
+/** Notifications open pages of Connect: any other address becomes the home page. */
+function ownPath(link) {
+  try {
+    const url = new URL(link, self.location.origin);
+    if (url.origin === self.location.origin) {
+      return `${url.pathname.replace(/^\/+/, "/")}${url.search}${url.hash}`;
+    }
+  } catch (_) {}
+  return "/";
+}
+
+async function focusOrOpenCallClient(link, message) {
+  const urlToOpen = ownPath(link);
   const clientList = await clients.matchAll({
     type: "window",
     includeUncontrolled: true,
@@ -59,7 +88,7 @@ async function focusOrOpenCallClient(urlToOpen, message) {
       // An open page takes the call itself. Opening its address as well loaded
       // the page again and ended the call that had just been answered.
       if (message && (await askPage(client, message).catch(() => false))) return client;
-      if (urlToOpen && client.navigate) {
+      if (client.navigate) {
         try {
           await client.navigate(urlToOpen);
         } catch (_) {}
@@ -105,23 +134,13 @@ function askPage(client, message) {
   });
 }
 
-/**
- * Opens a notification of another account. The address carries the number of a
- * one-time ticket; the page switches accounts only when it finds that ticket,
- * so a link from elsewhere can't do the same.
- */
+/** Opens a notification of another account: the page switches with the ticket. */
 async function openForAccount(account, path) {
-  const target = new URL(path, self.location.origin);
-  if (target.origin !== self.location.origin) {
-    return focusOrOpenCallClient(path, null);
-  }
-  const ticket = self.crypto.randomUUID();
-  const cache = await caches.open(SESSION_CACHE_NAME);
-  await cache.put(
-    ACCOUNT_TICKET_URL,
-    new Response(JSON.stringify({ ticket, accountId: account.id, at: Date.now() })),
+  const target = new URL(ownPath(path), self.location.origin);
+  target.searchParams.set(
+    ACCOUNT_TICKET_PARAM,
+    await leaveTicket(ACCOUNT_TICKET_URL, { accountId: account.id }),
   );
-  target.searchParams.set(ACCOUNT_TICKET_PARAM, ticket);
 
   const clientList = await clients.matchAll({
     type: "window",
@@ -842,7 +861,7 @@ self.addEventListener("notificationclick", (event) => {
       return openForAccount(
         otherAccount,
         isCall
-          ? buildCallOpenUrl(data, action === "accept_call" ? "accept" : "")
+          ? await buildCallOpenUrl(data, action === "accept_call" ? "accept" : "")
           : data.url || data.link || "/",
       );
     })(),
@@ -875,7 +894,7 @@ async function openNotification(data, isCall, action) {
       if (focused) await focused.focus();
       return focused;
     }
-    return focusOrOpenCallClient(buildCallOpenUrl(data, "reject"), {
+    return focusOrOpenCallClient(await buildCallOpenUrl(data, "reject"), {
       type: "INCOMING_CALL_ACTION",
       action: "reject",
       data,
@@ -884,7 +903,7 @@ async function openNotification(data, isCall, action) {
 
   // Accept from notification action — open app and auto-answer
   if (action === "accept_call") {
-    return focusOrOpenCallClient(buildCallOpenUrl(data, "accept"), {
+    return focusOrOpenCallClient(await buildCallOpenUrl(data, "accept"), {
       type: "INCOMING_CALL_ACTION",
       action: "accept",
       data,
@@ -892,7 +911,7 @@ async function openNotification(data, isCall, action) {
   }
 
   // Body tap — open incoming call UI (ringtone continues in-app)
-  return focusOrOpenCallClient(buildCallOpenUrl(data), {
+  return focusOrOpenCallClient(await buildCallOpenUrl(data), {
     type: "INCOMING_CALL_PUSH",
     data,
   });

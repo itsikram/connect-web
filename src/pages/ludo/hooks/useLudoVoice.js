@@ -64,6 +64,12 @@ export const useLudoVoice = ({
   useEffect(() => {
     micOnRef.current = micOn;
   }, [micOn]);
+  // Decided after the page opened, but before the voice chat starts.
+  useEffect(() => {
+    if (!startMuted || enabledRef.current) return;
+    micOnRef.current = false;
+    setMicOn(false);
+  }, [startMuted]);
   useEffect(() => {
     enabledRef.current = enabled;
   }, [enabled]);

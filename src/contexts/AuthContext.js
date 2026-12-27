@@ -15,7 +15,8 @@ import {
   setUserInStorage,
   removeStorageItem,
 } from "../utils/storageUtils";
-import { invalidateCachedResource } from "../utils/requestCache";
+import { forgetCachedResources } from "../utils/requestCache";
+import { BOOT_SLICES, removeBootCache } from "../utils/bootCache";
 import ProfileCacheManager from "../utils/profileCacheManager";
 import MessageCacheManager from "../utils/messageCacheManager";
 import ContactCacheManager from "../utils/contactCacheManager";
@@ -26,6 +27,7 @@ import { leavePage } from "../utils/pageNavigation";
 import { claimAccountData } from "../utils/accountData";
 import { leaveSwitchNotice } from "../utils/accountNotice";
 import { publishAccounts } from "../utils/accountWorker";
+import { faceDeviceTokens, rememberFaceDevice } from "../utils/faceDevices";
 import { isForeignSession, setTabAccount } from "../utils/sessionGuard";
 import {
   ACCOUNTS_CHANGED_EVENT,
@@ -206,8 +208,9 @@ export const AuthProvider = ({ children }) => {
   // Every way to sign in ends here. Signing in to another account while one is
   // in use adds it and opens it; the one in use stays signed in.
   const startSession = useCallback(
-    async (userData) => {
+    async ({ faceDevice, ...userData }) => {
       const { userId } = sessionIds(userData);
+      rememberFaceDevice(userId, faceDevice);
       const currentId = activeUserId();
       if (!hasRoomFor(userId)) {
         setAuthError(TOO_MANY_ACCOUNTS);
@@ -273,7 +276,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await axios.post(
         `${getServerAddress()}/api/auth/face/login`,
-        { frames },
+        { frames, faceDevices: faceDeviceTokens() },
       );
 
       if (response.status === 202 && response.data.accessToken) {
@@ -432,14 +435,20 @@ export const AuthProvider = ({ children }) => {
       forgetAccount(userId);
     }
 
+    // What this account has seen must not wait here for the next person. All of
+    // it is on the server; what exists only in this browser stays (accountData).
+    try {
+      forgetCachedResources();
+      Object.values(BOOT_SLICES).forEach(removeBootCache);
+      if (typeof caches !== "undefined") caches.delete("connect-images-v1").catch(() => {});
+    } catch (error) {
+      console.warn("Warning: Could not clear cached pages:", error);
+    }
+
     // Remove web push + browser registration so this device stops getting alerts
     try {
       const profileId = user?.profile || user?.profileId;
       if (profileId) {
-        invalidateCachedResource(`profile:${profileId}`);
-        invalidateCachedResource(`profileLite:${profileId}`);
-        invalidateCachedResource(`chatList:${profileId}`);
-        invalidateCachedResource(`homeStories:${profileId}`);
         ProfileCacheManager.clearCache();
         const api = require("../api/api").default;
         const webNotificationService =
@@ -531,7 +540,7 @@ export const AuthProvider = ({ children }) => {
 
   // Opens another account that is signed in on this browser.
   const switchAccount = useCallback(
-    async (userId, { to = "/" } = {}) => {
+    async (userId, { to = "/", unlocked = true } = {}) => {
       if (isCallBusy()) {
         return { success: false, code: "call", error: "Finish your call before switching accounts." };
       }
@@ -542,7 +551,7 @@ export const AuthProvider = ({ children }) => {
       if (!activateAccount(target.userId)) {
         return { success: false, code: "storage", error: "Couldn't switch accounts. Please try again." };
       }
-      return openAccount(target, to);
+      return openAccount(target, to, { unlocked });
     },
     [openAccount],
   );

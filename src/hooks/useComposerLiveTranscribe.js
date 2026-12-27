@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mergeTranscriptChunk } from "./transcriptText";
+import { getUserFromStorage } from "../utils/storageUtils";
 import store from "../store";
 import { getServerAddress } from "../utils/offlineUtils";
 import { isCallBusy, onCallBusyChange } from "../utils/callSession";
@@ -149,12 +150,6 @@ const speechSocketUrls = () => {
       url.hostname = pageHost;
     }
   }
-  try {
-    const user = JSON.parse(localStorage.getItem("user") || "{}");
-    if (user?.accessToken) url.searchParams.set("token", user.accessToken);
-  } catch {
-    /* ignore */
-  }
   const urls = [url.toString()];
   if (url.hostname === "localhost") {
     const ipv4Url = new URL(url.toString());
@@ -164,9 +159,16 @@ const speechSocketUrls = () => {
   return urls;
 };
 
+// The login token goes along as a "protocol", the only header a browser lets a
+// page set here. In the address it would end up in the logs along the way.
+const speechProtocols = () => {
+  const token = getUserFromStorage()?.accessToken;
+  return token ? ["connect-speech", `token.${token}`] : ["connect-speech"];
+};
+
 const openSpeechSocket = (socketUrl, onMessage) =>
   new Promise((resolve, reject) => {
-    const ws = new WebSocket(socketUrl);
+    const ws = new WebSocket(socketUrl, speechProtocols());
     ws.onmessage = onMessage;
     let settled = false;
     const timer = setTimeout(() => {

@@ -7,6 +7,7 @@ import SavedAccounts from "../components/accounts/SavedAccounts";
 import { accountName } from "../components/accounts/AccountRow";
 import BrandLogo from '../partials/header/BrandLogo';
 import FaceCapture from "../components/face/FaceCapture";
+import { faceDeviceTokens } from "../utils/faceDevices";
 let Login = (props) => {
 
     let navigate = useNavigate();
@@ -79,16 +80,9 @@ let Login = (props) => {
         clearError();
 
         try {
-            console.log('🔐 Attempting login...');
             const result = await login(inputs);
 
-            console.log('🔐 Login result:',result, { success: result.success, hasData: !!result.data });
-
             if (result.success) {
-                // Successfully logged in
-                console.log('✅ Login successful, navigating to home...');
-                console.log('🔐 Login result data:', result.data);
-
                 if(result.data.accessToken) {
                     // User data is already stored by AuthContext, but ensure it's there
                     const { setUserInStorage } = require('../utils/storageUtils');
@@ -102,9 +96,7 @@ let Login = (props) => {
                 // Verify token is in storage before navigation
                 const { getUserFromStorage } = require('../utils/storageUtils');
                 const storedUser = getUserFromStorage();
-                if (storedUser) {
-                    console.log('✅ Token verified in storage before navigation:', !!storedUser.accessToken);
-                } else {
+                if (!storedUser) {
                     console.warn('⚠️ No user in storage after login!');
                 }
                 
@@ -127,7 +119,6 @@ let Login = (props) => {
 
     // Google OAuth functionality
     const handleGoogleSignIn = useCallback(async (response) => {
-        console.log('Google sign-in response:', response);
         setIsGoogleSigningIn(true);
         setError({});
         clearError();
@@ -141,7 +132,6 @@ let Login = (props) => {
             
             // Decode the JWT token to get user info
             const payload = JSON.parse(atob(credential.split('.')[1]));
-            console.log('Decoded Google payload:', payload);
             
             const { sub: googleId, email, name, picture, given_name, family_name } = payload;
 
@@ -154,8 +144,6 @@ let Login = (props) => {
                 givenName: given_name,
                 idToken: credential
             };
-
-            console.log('Sending Google data to server:', googleData);
 
             const result = await googleLogin(googleData);
 
@@ -301,7 +289,14 @@ let Login = (props) => {
                             </button>
                             {showFaceLogin && (
                                 <div className="mt-3">
-                                    <FaceCapture onCapture={handleFaceCapture} disabled={isLoggingIn || isGoogleSigningIn} actionLabel="Log in with my face" />
+                                    {faceDeviceTokens().length ? (
+                                        <FaceCapture onCapture={handleFaceCapture} disabled={isLoggingIn || isGoogleSigningIn} actionLabel="Log in with my face" />
+                                    ) : (
+                                        <p className="mb-0" role="status">
+                                            Your face works in this browser once you have logged in here with your
+                                            password or Google.
+                                        </p>
+                                    )}
                                 </div>
                             )}
 

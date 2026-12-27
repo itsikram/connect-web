@@ -256,6 +256,14 @@ class WebNotificationService {
     }
   }
 
+  /** After the password changed: the server sends to no phone or browser until it registers again. */
+  async registerAgain(profileId, api) {
+    if (typeof Notification === 'undefined') return;
+    this.isPermissionGranted = Notification.permission === 'granted';
+    await this.registerBrowserId(profileId, api);
+    if (this.isPermissionGranted && this.canUseBackgroundPush()) await this.subscribeToPush(api, profileId);
+  }
+
   async registerBrowserId(profileId, api) {
     const browserId = this.getBrowserId();
     const response = await api.post('/web-notification/register-browser', {

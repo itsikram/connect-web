@@ -1,45 +1,50 @@
 /**
- * Security headers and Content Security Policy configuration
- * This file helps improve the security of the web application
+ * What the pages of this site may load and run (Content Security Policy).
+ * server.js adds the parts that only work as a real header.
  */
 
-// Content Security Policy
-// Google AdSense needs its script and frame hosts below (ads, ad-quality
-// checks and the consent message); images/connections already allow https:.
-// Google Tag Manager (index.html) needs its host for scripts, frames and the
-// styles of its Preview mode.
 // Check if we're in development mode (localhost, 127.0.0.1, or local network IPs)
 const hostname = window.location.hostname;
-const isDevelopment = hostname === 'localhost' || 
+const isDevelopment = hostname === 'localhost' ||
                       hostname === '127.0.0.1' ||
                       hostname.startsWith('192.168.') ||
                       hostname.startsWith('10.') ||
-                      (hostname.startsWith('172.') && 
-                       parseInt(hostname.split('.')[1]) >= 16 && 
+                      (hostname.startsWith('172.') &&
+                       parseInt(hostname.split('.')[1]) >= 16 &&
                        parseInt(hostname.split('.')[1]) <= 31);
 
-const csp = isDevelopment ? `
+const hasSession = () => {
+    try {
+        return [localStorage, sessionStorage].some((storage) => {
+            const user = JSON.parse(storage.getItem('user') || 'null');
+            return !!(user && (user.accessToken || user.refreshToken));
+        });
+    } catch (_) {
+        return false;
+    }
+};
+
+// What the app itself loads from elsewhere: Google sign-in, the map of a shared
+// location and the face model's runtime. As narrow as possible: a whole CDN
+// would serve anybody's script.
+const APP_SCRIPTS = 'https://accounts.google.com/gsi/ https://maps.googleapis.com https://maps.gstatic.com https://cdn.jsdelivr.net/npm/@mediapipe/';
+
+// AdSense (ads, ad-quality checks and the consent message) and the Google Tag
+// Manager (index.html) bring scripts written into the page. They run for
+// visitors only: once somebody is signed in no such script may run, so markup
+// smuggled into a post or chat can't read the session.
+const VISITOR_SCRIPTS = "'unsafe-inline' https://www.google.com https://apis.google.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://adservice.google.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://*.gstatic.com";
+const appOnly = hasSession() && !isDevelopment; // the development server needs its own scripts
+
+const csp = `
   default-src 'self';
-  script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com https://apis.google.com https://maps.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://adservice.google.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://*.gstatic.com;
+  script-src 'self' 'unsafe-eval' ${APP_SCRIPTS}${appOnly ? '' : ` ${VISITOR_SCRIPTS}`};
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com https://www.googletagmanager.com;
   style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com https://www.googletagmanager.com;
   font-src 'self' https://fonts.gstatic.com;
-  img-src 'self' data: https: http: blob:;
-  media-src 'self' data: https: http: blob:;
-  connect-src 'self' http://localhost:* http://127.0.0.1:* http: https: wss: ws:;
-  frame-src 'self' https://www.google.com https://maps.google.com https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com;
-  object-src 'none';
-  base-uri 'self';
-  form-action 'self';
-` : `
-  default-src 'self';
-  script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.google.com https://www.gstatic.com https://apis.google.com https://maps.googleapis.com https://accounts.google.com https://cdn.jsdelivr.net https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com https://adservice.google.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com https://*.gstatic.com;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com https://www.googletagmanager.com;
-  style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com https://www.googletagmanager.com;
-  font-src 'self' https://fonts.gstatic.com;
-  img-src 'self' data: https: blob:;
-  media-src 'self' data: https: blob:;
-  connect-src 'self' https: wss: ws:;
+  img-src 'self' data: https:${isDevelopment ? ' http:' : ''} blob:;
+  media-src 'self' data: https:${isDevelopment ? ' http:' : ''} blob:;
+  connect-src 'self' https: wss: ws:${isDevelopment ? ' http:' : ''};
   frame-src 'self' https://www.google.com https://maps.google.com https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com;
   object-src 'none';
   base-uri 'self';

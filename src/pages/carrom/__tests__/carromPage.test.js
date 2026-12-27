@@ -604,6 +604,17 @@ test("a shared link: the question goes away when somebody else takes the seat, a
   expect(document.body.textContent).toMatch(/You're watching this game/);
 });
 
+test("an older link asks too, before it takes the seat", async () => {
+  const { gameId } = friend.ask("carrom:create", { opponent: { kind: "open" }, color: "w", host: { name: "Bo Friend" } });
+  open(`/carrom-game?gameId=${gameId}`);
+  await until(() => testId("carrom-join"), "the question");
+  await pause(100);
+  expect(latest().status).toBe("lobby");
+  expect(asked("carrom:accept")).toEqual([]);
+  await press(/^Play\|/);
+  await until(() => latest().status === "playing", "the game to start");
+});
+
 test("an accepted invitation that didn't get through asks again", async () => {
   const { gameId } = friend.ask("carrom:create", { opponent: { kind: "invite", profileId: ME, name: "Ada Player" }, color: "w", host: { name: "Bo Friend" } });
   refuse["carrom:accept"] = () => ({ ok: false, error: "timeout", message: "The game server didn't answer." });

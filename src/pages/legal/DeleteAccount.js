@@ -24,7 +24,10 @@ const DeleteAccount = () => {
       <ol>
         <li>Sign in to {APP_NAME}.</li>
         <li>Open <strong>Menu</strong>, then <strong>Settings</strong>, then <strong>Account</strong>.</li>
-        <li>Next to <strong>Delete account</strong>, choose <strong>Delete</strong> and confirm.</li>
+        <li>
+          Next to <strong>Delete account</strong>, choose <strong>Delete</strong>, enter your
+          password and confirm.
+        </li>
       </ol>
       <p>
         On the website you can go straight to <Link to="/settings/account">account settings</Link>.

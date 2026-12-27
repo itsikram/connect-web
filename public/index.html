@@ -179,16 +179,24 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
-    <!-- Modern Typography (non-blocking so iOS PWA first paint is not delayed) -->
+    <!-- Modern Typography (non-blocking so iOS PWA first paint is not delayed).
+         Tags must not hold event handlers: server.js forbids them. -->
     <link
+      id="web-font"
       rel="preload"
       as="style"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      onload="
-        this.onload = null;
-        this.rel = 'stylesheet';
-      "
     />
+    <script>
+      (function () {
+        var font = document.getElementById("web-font");
+        function use() {
+          if (font.rel !== "stylesheet") font.rel = "stylesheet";
+        }
+        font.addEventListener("load", use);
+        window.addEventListener("load", use); // it was there before this script
+      })();
+    </script>
     <noscript
       ><link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"

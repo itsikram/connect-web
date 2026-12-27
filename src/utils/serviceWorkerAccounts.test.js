@@ -166,6 +166,9 @@ describe("a call for the account in use", () => {
     expect(url.searchParams.get("incoming_call")).toBe("1");
     expect(url.searchParams.get("call_action")).toBe("accept");
     expect(url.searchParams.get("channelName")).toBe("room");
+    // Proves to the page that Accept was really pressed (incomingCallFromPush.js).
+    expect(url.searchParams.get("call_ticket")).toBe("ticket-1");
+    await expect(sw.store.get("/__call-ticket").json()).resolves.toMatchObject({ ticket: "ticket-1", channelName: "room" });
   });
 
   it("with no page open the app opens on the call", async () => {
@@ -184,3 +187,16 @@ describe("a call for the account in use", () => {
     expect(sw.showNotification).toHaveBeenCalled();
   });
 });
+
+it.each(["https://evil.test/login", "//evil.test", "/\\evil.test", "javascript:alert(1)"])(
+  "a notification never opens another site (%s)",
+  async (url) => {
+    const open = page();
+    let sw = boot({ accounts, pages: [open] });
+    await sw.click({ type: "message", accountId: "ann", url });
+    expect(open.navigate).toHaveBeenCalledWith("/");
+    sw = boot({ accounts });
+    await sw.click({ type: "message", accountId: "bob", url });
+    expect(sw.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/?account_ticket=ticket-1`);
+  },
+);

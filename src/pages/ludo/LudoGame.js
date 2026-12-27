@@ -293,12 +293,13 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
   const avatarFileInputRef = useRef(null);
   const search = useConnectSearch(me, showSelection || editing != null);
 
-  // Older links: "?gameId=<id>" and "?ludoInvite=<token>" point at a game.
+  // Older links: "?gameId=<id>" and "?ludoInvite=<token>" point at a game. A
+  // link can come from anybody, so the game asks before it takes a seat.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const linkedGameId = params.get("gameId");
     if (linkedGameId) {
-      navigate(ludoPath(linkedGameId), { replace: true, state: { acceptInvite: {} } });
+      navigate(ludoPath(linkedGameId), { replace: true });
       return;
     }
     const token = params.get("ludoInvite");
@@ -306,7 +307,7 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
     try {
       const payload = JSON.parse(atob(decodeURIComponent(token)));
       if (payload?.gameId) {
-        navigate(ludoPath(payload.gameId), { replace: true, state: { acceptInvite: { slotIndex: payload.slotIndex } } });
+        navigate(ludoPath(payload.gameId), { replace: true });
       }
     } catch (_e) {}
   }, [location.search, navigate]);
@@ -796,6 +797,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
   const diceRotationRef = useRef({ x: 0, y: 0, z: 0 });
   const avatarFileInputRef = useRef(null);
   const autoAcceptRef = useRef(false);
+  const [joinedFromLink, setJoinedFromLink] = useState(false);
 
   const handleEvent = useCallback(
     (kind, detail) => {
@@ -862,6 +864,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
     enabled: Boolean(state && otherHumans && !ended && isMember && me),
     gameId,
     profileId: me,
+    startMuted: joinedFromLink, // whoever sent the link may be a stranger
   });
 
   const search = useConnectSearch(me, editing != null);
@@ -890,7 +893,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
     [setNotice],
   );
 
-  // Opened from an invite (toast, notification or link): take the seat.
+  // An invite was accepted (toast or notification list): take the seat.
   const inviteAccept = location.state?.acceptInvite;
   useEffect(() => {
     if (!inviteAccept || autoAcceptRef.current) return;
@@ -1691,6 +1694,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
             : null
         }
         onAccept={async (invite) => {
+          setJoinedFromLink(true);
           markInviteHandled(gameId, state.hostId);
           report(await actions.accept(invite?.slotIndex));
         }}

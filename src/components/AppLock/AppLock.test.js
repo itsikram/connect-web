@@ -8,14 +8,6 @@ jest.mock("../../contexts/AuthContext", () => ({
 }));
 
 let mockEnabled = false;
-let mockCallListener = () => {};
-jest.mock("../../utils/callSession", () => ({
-  isCallBusy: () => false,
-  onCallBusyChange: (listener) => {
-    mockCallListener = listener;
-    return () => {};
-  },
-}));
 jest.mock("../../utils/deviceUnlock", () => ({
   getAppLockEnabled: () => mockEnabled,
   subscribeAppLock: () => () => {},
@@ -104,13 +96,26 @@ it("locks again after the tab was hidden past the grace period, but not after a 
   expect(screen.getByText("Connect is locked")).toBeInTheDocument();
 });
 
-it("steps aside during a call", async () => {
+it("keeps the page behind it out of reach, but not a call", async () => {
   mockEnabled = true;
+  const outside = document.createElement("div");
+  outside.innerHTML = '<input id="chat" /><div class="cs-root"><button id="answer">Accept</button></div>';
+  document.body.appendChild(outside);
   await mount();
-  act(() => mockCallListener(true));
-  expect(screen.queryByText("Connect is locked")).not.toBeInTheDocument();
-  act(() => mockCallListener(false));
-  expect(screen.getByText("Connect is locked")).toBeInTheDocument();
+  const unlock = screen.getByRole("button", { name: "Unlock" });
+  expect(document.documentElement).toHaveClass("app-locked");
+  document.getElementById("chat").focus();
+  expect(unlock).toHaveFocus();
+  document.getElementById("answer").focus();
+  expect(document.getElementById("answer")).toHaveFocus();
+
+  await act(async () => {
+    fireEvent.click(unlock);
+  });
+  expect(document.documentElement).not.toHaveClass("app-locked");
+  document.getElementById("chat").focus();
+  expect(document.getElementById("chat")).toHaveFocus();
+  outside.remove();
 });
 
 it("doesn't lock someone who signs in during this visit", async () => {

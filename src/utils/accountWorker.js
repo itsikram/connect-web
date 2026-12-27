@@ -8,6 +8,8 @@ export const SESSION_CACHE = "connect-session-v1";
 const ACCOUNTS_URL = "/__accounts";
 const TICKET_URL = "/__account-ticket";
 export const TICKET_PARAM = "account_ticket";
+const CALL_TICKET_URL = "/__call-ticket";
+const CALL_TICKET_PARAM = "call_ticket";
 const TICKET_MAX_AGE_MS = 5 * 60 * 1000;
 
 /**
@@ -35,23 +37,25 @@ export const publishAccounts = async () => {
   }
 };
 
-/**
- * The profile id a tapped notification asks to switch to. The service worker
- * leaves a one-time ticket and puts its number in the address, so that a link
- * from anywhere else can't make this browser change accounts.
- */
-export const takeAccountTicket = async () => {
+// The service worker leaves a one-time ticket and puts its number in the
+// address it opens. A link from anywhere else can't have one.
+const takeTicket = async (param, storedAt) => {
   const url = new URL(window.location.href);
-  const ticket = url.searchParams.get(TICKET_PARAM);
+  const ticket = url.searchParams.get(param);
   if (!ticket) return null;
-  url.searchParams.delete(TICKET_PARAM);
+  url.searchParams.delete(param);
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   if (typeof caches === "undefined") return null;
   const cache = await caches.open(SESSION_CACHE);
-  const saved = await cache.match(TICKET_URL);
+  const saved = await cache.match(storedAt);
   if (!saved) return null;
-  const { ticket: expected, accountId, at } = await saved.json();
-  await cache.delete(TICKET_URL);
-  if (ticket !== expected || Date.now() - at > TICKET_MAX_AGE_MS) return null;
-  return accountId || null;
+  const { ticket: expected, at, ...rest } = await saved.json();
+  await cache.delete(storedAt);
+  return ticket === expected && Date.now() - at <= TICKET_MAX_AGE_MS ? rest : null;
 };
+
+/** The profile id a tapped notification asks to switch to. */
+export const takeAccountTicket = async () => (await takeTicket(TICKET_PARAM, TICKET_URL))?.accountId || null;
+
+/** The channel of the call whose notification opened this page. */
+export const takeCallTicket = async () => (await takeTicket(CALL_TICKET_PARAM, CALL_TICKET_URL))?.channelName || null;

@@ -137,6 +137,20 @@ export const invalidateCachedResource = (key) => {
   }
 };
 
+const RESOURCE_KEY = /^(profile|profileLite|chatList|homeStories|profileHasStory|profilePosts|onlineStatus):/;
+
+/** Logging out: forgets every profile, chat list and story this browser kept. */
+export const forgetCachedResources = () => {
+  memoryCache.clear();
+  try {
+    Object.keys(localStorage)
+      .filter((key) => RESOURCE_KEY.test(key))
+      .forEach((key) => localStorage.removeItem(key));
+  } catch (error) {
+    // Ignore storage failures
+  }
+};
+
 export const fetchProfileCached = async (
   profileId,
   { ttlMs = 60000, storageTtlMs = 300000, forceRefresh = false, lite = false } = {},

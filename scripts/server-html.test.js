@@ -8,6 +8,7 @@ const fs = require("fs");
 const http = require("http");
 const os = require("os");
 const path = require("path");
+const vm = require("vm");
 const { spawn } = require("child_process");
 
 const root = path.join(__dirname, "..");
@@ -28,7 +29,7 @@ const get = (url) =>
       let body = "";
       res.setEncoding("utf8");
       res.on("data", (chunk) => (body += chunk));
-      res.on("end", () => resolve({ status: res.statusCode, body }));
+      res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body }));
     }).on("error", reject);
   });
 
@@ -95,4 +96,36 @@ test("ordinary names and pictures still show correctly", async () => {
 test("a NUL byte in the address is refused and the site keeps running", async () => {
   assert.equal((await get(`http://127.0.0.1:${port}/%00`)).status, 400);
   assert.equal((await get(`http://127.0.0.1:${port}/login`)).status, 200);
+});
+
+test("no page may run event handlers written into it, and none contains any", async () => {
+  for (const url of ["/", "/normal", "/login", "/missing.js"]) {
+    const { headers, body } = await get(`http://127.0.0.1:${port}${url}`);
+    const policy = headers["content-security-policy"];
+    for (const rule of ["script-src-attr 'none'", "object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'"]) assert.ok(policy.includes(rule), `${url}: ${rule}`);
+    if (!url.endsWith(".js")) assert.doesNotMatch(tagsOf(body), /\son[a-z]+=/i, url);
+  }
+});
+
+test("scripts written into the page run for visitors only", () => {
+  const code = fs.readFileSync(path.join(root, "public/security-headers.js"), "utf8");
+  const scriptRules = (hostname, session) => {
+    const head = [];
+    const storage = (value) => ({ getItem: (key) => (key === "user" ? value : null) });
+    vm.runInNewContext(code, {
+      window: { location: { hostname }, addEventListener() {} },
+      document: { querySelector: () => null, createElement: () => ({}), head: { appendChild: (node) => head.push(node) } },
+      localStorage: storage(session ? JSON.stringify({ accessToken: "t" }) : null),
+      sessionStorage: storage(null),
+      console: { log() {} },
+    });
+    return /script-src ([^;]*);/.exec(head[0].content)[1].split(" ");
+  };
+  const visitor = scriptRules("connect-bd.online", false);
+  assert.ok(visitor.includes("'unsafe-inline'") && visitor.includes("https://www.googletagmanager.com"));
+  const signedIn = scriptRules("connect-bd.online", true);
+  assert.ok(!signedIn.includes("'unsafe-inline'") && !signedIn.some((rule) => /ads|doubleclick|tagmanager/.test(rule)));
+  // A whole CDN would serve anybody's script.
+  for (const rules of [visitor, signedIn]) assert.ok(!rules.includes("https://cdn.jsdelivr.net"));
+  assert.ok(scriptRules("localhost", true).includes("'unsafe-inline'"), "the development server");
 });

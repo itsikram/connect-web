@@ -150,8 +150,16 @@ it("logging out of one account opens the other and keeps this browser's push add
 it("logging out of the only account works as before", async () => {
   setUserInStorage(ann);
   await start();
+  // What Ann looked at goes; her habits exist only here and stay.
+  ["profile:cat", "profilePosts:cat", "chatList:profile-a", "connect.boot.v1:notifications", "habitsApp"].forEach((key) =>
+    localStorage.setItem(key, "{}"));
+  global.caches = { delete: jest.fn(async () => true) };
   let result;
   await act(async () => { result = auth.logout(); });
+  expect(global.caches.delete).toHaveBeenCalledWith("connect-images-v1");
+  delete global.caches;
+  expect(Object.keys(localStorage).filter((key) => /cat|chatList|boot/.test(key))).toEqual([]);
+  expect(localStorage.getItem("habitsApp")).toBe("{}");
   expect(result.switchedTo).toBeNull();
   expect(auth.isAuthenticated).toBe(false);
   expect(readAccounts()).toEqual([]);

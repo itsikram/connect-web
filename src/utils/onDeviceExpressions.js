@@ -31,6 +31,13 @@ import { loadFaceProfile } from "./faceProfile";
 // wasm runtime and the JS bundle are one release.
 export const TASKS_VISION_VERSION = "0.10.22-rc.20250304";
 const WASM_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VISION_VERSION}/wasm`;
+// The runtime's program runs with all rights of the page, so it has to be
+// exactly this release's (hashes of the package's own files). The wasm and the
+// model it works with can't touch the page.
+export const RUNTIME_HASHES = {
+  "vision_wasm_internal.js": "sha384-MMmkTwRjsrcocMM4i/voctUk/2bgv860D1e8/H8lZlWQwII8hBPhO8nZRfVDWErY",
+  "vision_wasm_nosimd_internal.js": "sha384-g90rCTza6aOztJiHE5UTse0pbLcL9wWpcX94gyP0IEM2DfePVB1CJI55pN46T7m3",
+};
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 // public/sw.js deletes caches it does not know: the name must be listed there.
@@ -110,6 +117,26 @@ async function loadModelBytes() {
   return bytes;
 }
 
+/**
+ * MediaPipe loads its program without checking it, unless it gets no path for
+ * it: then it uses the one that is there already, a single time.
+ */
+const withCheckedRuntime = (fileset) =>
+  new Promise((resolve, reject) => {
+    const integrity = RUNTIME_HASHES[String(fileset.wasmLoaderPath).split("/").pop()];
+    const failed = () => reject(new Error("the face runtime could not be loaded"));
+    if (!integrity) {
+      failed();
+      return;
+    }
+    const script = document.createElement("script");
+    Object.assign(script, { src: fileset.wasmLoaderPath, integrity, crossOrigin: "anonymous" });
+    script.onload = () => resolve({ ...fileset, wasmLoaderPath: "" });
+    script.onerror = failed;
+    document.head.appendChild(script);
+    script.remove();
+  });
+
 async function createLandmarker() {
   // Started first, so it downloads while the runtime does. If it fails,
   // MediaPipe gets the address and tries for itself.
@@ -138,13 +165,13 @@ async function createLandmarker() {
   });
   if (!useCpu) {
     try {
-      return await FaceLandmarker.createFromOptions(fileset, options("GPU"));
+      return await FaceLandmarker.createFromOptions(await withCheckedRuntime(fileset), options("GPU"));
     } catch (error) {
       console.warn("[expressions] GPU face landmarker unavailable, using CPU:", error?.message || error);
       useCpu = true;
     }
   }
-  return FaceLandmarker.createFromOptions(fileset, options("CPU"));
+  return FaceLandmarker.createFromOptions(await withCheckedRuntime(fileset), options("CPU"));
 }
 
 /**

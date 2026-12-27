@@ -72,11 +72,6 @@ let SignUP = () => {
             }
         }
 
-        console.log({
-            ...inputs,
-            [name]: value
-        })
-
         setInputs(values => {
             return {
                 ...values,
@@ -118,7 +113,6 @@ let SignUP = () => {
 
     // Google OAuth functionality
     const handleGoogleSignIn = useCallback(async (response) => {
-        console.log('Google sign-in response:', response);
         setIsGoogleSigningUp(true);
         setError({});
         clearError();
@@ -132,7 +126,6 @@ let SignUP = () => {
             
             // Decode the JWT token to get user info
             const payload = JSON.parse(atob(credential.split('.')[1]));
-            console.log('Decoded Google payload:', payload);
             
             const { sub: googleId, email, name, picture, given_name, family_name } = payload;
 
@@ -145,8 +138,6 @@ let SignUP = () => {
                 givenName: given_name,
                 idToken: credential
             };
-
-            console.log('Sending Google data to server:', googleData);
 
             const result = await googleLogin(googleData);
 

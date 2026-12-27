@@ -5,6 +5,9 @@
  *  - `rejectCallFromPush`
  */
 
+import { takeCallTicket } from "./accountWorker";
+import { fetchCallState } from "./callState";
+
 const RECENT_KEY = "__connect_recent_call_push";
 const DEDUPE_MS = 8000;
 
@@ -125,6 +128,37 @@ export function dispatchIncomingCallFromPush(raw, options = {}) {
   return true;
 }
 
+const CALL_PARAMS = ["incoming_call", "channelName", "isAudio", "callerId", "callerName", "call_action"];
+
+/**
+ * The call in the address of this page (a notification opened it). Anybody can
+ * send somebody such an address, and an answered call sends camera and
+ * microphone: a press on Accept or Reject only counts with the ticket of the
+ * service worker. Any other address can at most ring, and only for a call that
+ * the server knows to be ringing here.
+ */
+async function takeCallFromAddress() {
+  const { searchParams } = new URL(window.location.href);
+  if (searchParams.get("incoming_call") !== "1") return;
+  const call = {
+    callerId: searchParams.get("callerId"),
+    channelName: searchParams.get("channelName"),
+    isAudio: searchParams.get("isAudio"),
+    callerName: searchParams.get("callerName"),
+  };
+  const action = searchParams.get("call_action") || "";
+  const ticket = takeCallTicket().catch(() => null); // takes its own number out of the address
+  const url = new URL(window.location.href);
+  CALL_PARAMS.forEach((name) => url.searchParams.delete(name));
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+
+  if (call.channelName && (await ticket) === call.channelName) {
+    dispatchIncomingCallFromPush(call, { action });
+  } else if ((await fetchCallState(call)) === "ringing") {
+    dispatchIncomingCallFromPush({ ...call, callerName: "" });
+  }
+}
+
 export function initIncomingCallPushBridge() {
   if (typeof window === "undefined") return () => {};
 
@@ -148,30 +182,7 @@ export function initIncomingCallPushBridge() {
     navigator.serviceWorker.addEventListener("message", onSwMessage);
   }
 
-  // Cold start from notification click (?incoming_call=1&call_action=accept|reject&...)
-  try {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("incoming_call") === "1") {
-      dispatchIncomingCallFromPush(
-        {
-          callerId: params.get("callerId"),
-          channelName: params.get("channelName"),
-          isAudio: params.get("isAudio"),
-          callerName: params.get("callerName"),
-        },
-        { action: params.get("call_action") || "" },
-      );
-      params.delete("incoming_call");
-      params.delete("channelName");
-      params.delete("isAudio");
-      params.delete("callerId");
-      params.delete("callerName");
-      params.delete("call_action");
-      const qs = params.toString();
-      const next = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash || ""}`;
-      window.history.replaceState({}, "", next);
-    }
-  } catch (_) {}
+  takeCallFromAddress().catch(() => {});
 
   return () => {
     if (navigator.serviceWorker) {
