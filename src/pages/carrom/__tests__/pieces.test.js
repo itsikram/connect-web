@@ -1,7 +1,7 @@
 /* eslint-disable testing-library/no-node-access */
 /* The board turned to the other player, also when that is taken back halfway. */
 import React from "react";
-import { act, render } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import Pieces from "../components/Pieces";
 import { createAim } from "../hooks/useAim";
 import { STRIKER_R, openingPieces } from "../lib/physics";
@@ -15,6 +15,13 @@ const seenAt = () => {
   return Math.round(STRIKER_R + (Number(y) / 100) * 2 * STRIKER_R);
 };
 
+/** The board has come to rest on this side, however busy the computer is. */
+const rests = async (at) => {
+  await waitFor(() => expect(seenAt()).toBe(at), { timeout: 15000, interval: 100 });
+  await later(300);
+  expect(seenAt()).toBe(at);
+};
+
 test("ends on the side that was asked for last", async () => {
   const aim = createAim();
   const pieces = openingPieces();
@@ -23,23 +30,19 @@ test("ends on the side that was asked for last", async () => {
   expect(seenAt()).toBe(842);
 
   rerender(board(true));
-  await later(900);
-  expect(seenAt()).toBe(158);
+  await rests(158);
 
   // Back again before it is there, and once more before that is done.
   rerender(board(false));
   await later(250);
   rerender(board(true));
-  await later(900);
-  expect(seenAt()).toBe(158);
+  await rests(158);
 
   // Asked and taken back at once: not even one step was drawn.
   rerender(board(false));
   rerender(board(true));
-  await later(900);
-  expect(seenAt()).toBe(158);
+  await rests(158);
 
   rerender(board(false));
-  await later(900);
-  expect(seenAt()).toBe(842);
-});
+  await rests(842);
+}, 60000);

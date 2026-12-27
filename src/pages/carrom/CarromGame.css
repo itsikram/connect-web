@@ -727,6 +727,18 @@
   }
 }
 
+/* ------------------------------------------------- windows over the page */
+
+/* The site's own bar (z-index 1000) lies over the page, but not over a window. */
+.carrom-root:has(.chess-backdrop) {
+  z-index: 1001;
+}
+
+/* A long name must not make the window wider than the screen. */
+.carrom-root .chess-backdrop {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* -------------------------------------------------------------- new game */
 
 .carrom-setup {
@@ -821,7 +833,9 @@
   color: var(--muted);
 }
 
+/* As wide as its word needs: "Random" comes with two pieces. */
 .carrom-starts button {
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -1203,7 +1217,7 @@
   }
 }
 
-@media (max-height: 640px) {
+@media (max-height: 720px) {
   .carrom-variants span {
     font-size: 0.72rem;
     line-height: 1.3;
@@ -1216,6 +1230,20 @@
   .carrom-setup .chess-level {
     padding: 8px 4px;
   }
+
+  .carrom-setup .chess-people__list {
+    height: 17dvh;
+  }
+}
+
+@media (max-height: 600px) {
+  .carrom-variants span {
+    display: none;
+  }
+
+  .carrom-variants button {
+    text-align: center;
+  }
 }
 
 /* The name matters more than the level, which is in the header as well. */
@@ -1223,10 +1251,78 @@
   .carrom-player .chess-tag {
     display: none;
   }
+
+  .carrom-starts button {
+    gap: 4px;
+    padding: 0 4px;
+    font-size: 0.8rem;
+  }
 }
 
 /* A phone on its side: the board, then players and slider, then the buttons. */
 @media (orientation: landscape) and (max-width: 959px) and (max-height: 520px) {
+  /* A new game: who to play on the left, the rest on the right. */
+  .carrom-root .chess-dialog:has(.carrom-setup) {
+    width: min(640px, 100%);
+    padding: 14px 18px;
+    gap: 8px;
+  }
+
+  .carrom-setup {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 7px 14px;
+  }
+
+  .carrom-setup > .carrom-tabs {
+    grid-column: 1 / -1;
+  }
+
+  .carrom-setup > :nth-child(2) {
+    grid-row: 2 / span 2;
+  }
+
+  .carrom-setup > .carrom-variants,
+  .carrom-setup > .carrom-starts {
+    grid-column: 2;
+  }
+
+  .carrom-root .carrom-setup h3 {
+    display: none;
+  }
+
+  /* The result: who won and the score on the left, the buttons on the right. */
+  .carrom-root .chess-result {
+    display: grid;
+    grid-template: "title actions" auto "text actions" auto "score actions" auto / 1fr 1fr;
+    align-items: center;
+    gap: 8px 20px;
+    width: min(600px, 100%);
+    padding: 18px;
+  }
+
+  .carrom-root .chess-result .carrom-result__art {
+    display: none;
+  }
+
+  .carrom-root .chess-result .chess-dialog__title {
+    grid-area: title;
+  }
+
+  .carrom-root .chess-result .chess-dialog__text {
+    grid-area: text;
+  }
+
+  .carrom-root .chess-result .chess-result__score {
+    grid-area: score;
+  }
+
+  .carrom-root .chess-result .chess-dialog__actions {
+    grid-area: actions;
+    margin-top: 0;
+  }
+
   .carrom-table.chess-table {
     grid-template: "board top" auto "board slider" 1fr "board bottom" auto / auto 30vw;
   }

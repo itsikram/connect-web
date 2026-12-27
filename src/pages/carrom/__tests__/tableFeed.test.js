@@ -444,6 +444,16 @@ test("a game that ended while this player was away says so once, however the new
   feed.push(stateOf(table, over({ epoch: "later", lastAction: action("end") })));
   expect(events.filter(([kind]) => kind === "end")).toEqual([["end", result]]);
 
+  // A whole rematch was missed, from its start to its end.
+  for (const epoch of ["e", "later"]) {
+    ({ feed, count } = setup());
+    feed.push(stateOf(table));
+    feed.push(stateOf(table, over({ lastAction: action("end") })));
+    feed.push(stateOf(table, over({ epoch, round: 2, lastAction: action("rematch_offer") })));
+    feed.push(stateOf(table, over({ epoch, round: 2, lastAction: action("rematch_declined") })));
+    expect(count("end")).toBe(2);
+  }
+
   // Opened when it was over already, or another game: nothing to tell.
   ({ feed, count } = setup());
   feed.push(stateOf(table, over()));
