@@ -44,13 +44,19 @@ import useCallGuard from "../../hooks/useCallGuard";
 import { joinWithRetry } from "../../rtc/agoraClient";
 import { releaseCall } from "../../rtc/releaseCall";
 import useScreenShare from "../../hooks/useScreenShare";
-import { answerAndWaitForConfirm } from "../../rtc/answerGate";
+import { answerAndWaitForConfirm, FROM_WEBSITE } from "../../rtc/answerGate";
 import {
   consumeExpectedScreenShareCall,
   requestScreenShare,
 } from "../../rtc/screenShare";
 import { isMediaAccessProblem, reportMediaFailure } from "../../utils/mediaPermissions";
-import { openCallDevices } from "../../rtc/callDevices";
+import {
+  MIC_SLOW_NOTE,
+  MIC_STUCK_NOTE,
+  openCallDevices,
+  SLOW_DEVICE_MS,
+  STUCK_DEVICE_MS,
+} from "../../rtc/callDevices";
 import {
   unlockAudio,
   playAudioWithWebAudio,
@@ -964,6 +970,7 @@ const VideoCall = ({ myId }) => {
       if (connectIdToNotify && channelName && connectIdToNotify !== myId) {
         if (receivingCall) {
           socket.emit("video-call-reject", {
+            ...FROM_WEBSITE,
             to: String(connectIdToNotify),
             channelName,
           });
@@ -1128,7 +1135,11 @@ const VideoCall = ({ myId }) => {
           openMicrophone: () => AgoraRTC.createMicrophoneAudioTrack(microphone),
           onSlow: () => {
             console.warn("VideoCall: camera and microphone are slow to start");
-            if (stillCurrent()) setDeviceNote("Your microphone is not starting yet");
+            if (!stillCurrent()) return;
+            setDeviceNote(MIC_SLOW_NOTE);
+            setTimeout(() => {
+              if (stillCurrent() && !localTracks.current?.length) setDeviceNote(MIC_STUCK_NOTE);
+            }, STUCK_DEVICE_MS - SLOW_DEVICE_MS);
           },
           onLateCamera: (camera) => addLateCamera(channelName, camera),
           close: (unused) => unused.forEach(closeAgoraTrack),
@@ -1789,6 +1800,7 @@ const VideoCall = ({ myId }) => {
           alreadyReceiving: receivingCallRef.current,
         });
         socket.emit("video-call-reject", {
+          ...FROM_WEBSITE,
           to: String(from),
           channelName,
           reason: "busy",
@@ -1912,7 +1924,7 @@ const VideoCall = ({ myId }) => {
       const channelName = detail.channelName;
       // The server ignores a decline for a call that was already answered.
       if (to && channelName) {
-        socket.emit("video-call-reject", { to: String(to), channelName });
+        socket.emit("video-call-reject", { to: String(to), channelName, ...FROM_WEBSITE });
       }
       // A Reject pressed on an old notification must not close the call on
       // screen: only the call that is ringing here, and only before answering.

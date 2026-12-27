@@ -20,7 +20,8 @@ test("sends answer-call and resolves confirmed on this channel's echo", async ()
   const socket = makeSocket();
   const result = answerAndWaitForConfirm(socket, { to: 42, channelName: "a-b-1", isAudio: false });
   expect(socket.sent).toEqual([
-    { event: "answer-call", payload: { to: "42", channelName: "a-b-1", isAudio: false } },
+    // pushToken "": answered on a website, so every phone of mine stops ringing.
+    { event: "answer-call", payload: { to: "42", channelName: "a-b-1", isAudio: false, pushToken: "" } },
   ]);
   socket.deliver("call-accepted", { channelName: "other-call" });
   socket.deliver("call-accepted", { channelName: "a-b-1", callerId: "42" });

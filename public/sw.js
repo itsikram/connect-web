@@ -713,6 +713,16 @@ self.addEventListener("push", (event) => {
       if (payloadData.type === "missed_call") {
         await closeCallNotifications(payloadData.channelName);
       }
+      // I answered or declined it on another device: this one only had to stop
+      // ringing. A push has to show something, so it says so quietly and goes
+      // away by itself.
+      const handledElsewhere = payloadData.type === "missed_call" && !!payloadData.callHandled;
+      if (handledElsewhere) {
+        options.silent = true;
+        delete options.vibrate; // not allowed together with silent
+        delete options.sound;
+        options.requireInteraction = false;
+      }
       // For an account that is signed in here but not in use: the open pages
       // show someone else's account, so they don't handle it and it always
       // gets a notification that says who it is for.
@@ -805,6 +815,11 @@ self.addEventListener("push", (event) => {
             resolve();
           }, CALL_RING_DURATION_MS);
         });
+      }
+      if (handledElsewhere) {
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+        const shown = await self.registration.getNotifications({ tag: options.tag });
+        shown.forEach((notification) => notification.close());
       }
     })(),
   );
