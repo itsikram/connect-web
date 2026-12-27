@@ -50,6 +50,7 @@ import {
   requestScreenShare,
 } from "../../rtc/screenShare";
 import { isMediaAccessProblem, reportMediaFailure } from "../../utils/mediaPermissions";
+import { openCallDevices } from "../../rtc/callDevices";
 import {
   unlockAudio,
   playAudioWithWebAudio,
@@ -142,6 +143,8 @@ const VideoCall = ({ myId }) => {
   const [isCameraOn, setIsCameraOn] = useState(true);
   const [isBackCamera, setIsBackCamera] = useState(false);
   const [hasVideoInput, setHasVideoInput] = useState(true);
+  // My microphone or camera takes too long: shown next to the call time.
+  const [deviceNote, setDeviceNote] = useState("");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [filterConnectVideo, setFilterConnectVideo] = useState(false);
   const [filterMyVideo, setFilterMyVideo] = useState(false);
@@ -580,7 +583,8 @@ const VideoCall = ({ myId }) => {
 
   const markCallSeenIfNeeded = useCallback(() => {
     if (
-      callSeenStatusSentRef.current ||
+      // Seen once more after "Call ignored": they came back to the call.
+      (callSeenStatusSentRef.current && !callIgnoredStatusSentRef.current) ||
       !receivingCallRef.current ||
       callAcceptedRef.current
     ) {
@@ -591,6 +595,7 @@ const VideoCall = ({ myId }) => {
     if (!to) return;
 
     callSeenStatusSentRef.current = true;
+    callIgnoredStatusSentRef.current = false;
     socket.emit("update-call-status", {
       to: String(to),
       status: "Call seen",
@@ -848,6 +853,7 @@ const VideoCall = ({ myId }) => {
     setFilterConnectVideo("");
     setIsMicrophone(true);
     setIsCameraOn(true);
+    setDeviceNote("");
     setIsBackCamera(false);
     setIsMinimized(false);
     setCallDuration(0);
@@ -1111,15 +1117,28 @@ const VideoCall = ({ myId }) => {
       currentChannelRef.current === channelName;
     const promise = (async () => {
       let tracks = null;
+      const microphone = { AEC: true, ANS: true, AGC: true };
       try {
-        tracks = await AgoraRTC.createMicrophoneAndCameraTracks(
-          { AEC: true, ANS: true, AGC: true },
-          {
-            encoderConfig: isMobile ? "480p_2" : "720p_1",
-            optimizationMode: "motion",
+        tracks = await openCallDevices({
+          openBoth: () =>
+            AgoraRTC.createMicrophoneAndCameraTracks(microphone, {
+              encoderConfig: isMobile ? "480p_2" : "720p_1",
+              optimizationMode: "motion",
+            }),
+          openMicrophone: () => AgoraRTC.createMicrophoneAudioTrack(microphone),
+          onSlow: () => {
+            console.warn("VideoCall: camera and microphone are slow to start");
+            if (stillCurrent()) setDeviceNote("Your microphone is not starting yet");
           },
-        );
-        setHasVideoInput(true);
+          onLateCamera: (camera) => addLateCamera(channelName, camera),
+          close: (unused) => unused.forEach(closeAgoraTrack),
+        });
+        const withCamera = tracks.some((t) => t.trackMediaType === "video");
+        if (stillCurrent()) {
+          setHasVideoInput(withCamera);
+          if (!withCamera) setIsCameraOn(false);
+          setDeviceNote(withCamera ? "" : "Your camera is not starting yet");
+        }
       } catch (error) {
         console.warn("VideoCall: camera unavailable, using microphone only", error);
         if (isPermissionError(error) && !stillCurrent()) return;
@@ -1149,6 +1168,38 @@ const VideoCall = ({ myId }) => {
     promise.catch(() => {});
     return promise;
   };
+
+  // The camera answered after the call had gone ahead with the voice only.
+  const addLateCamera = (channelName, camera) => {
+    const mine = localTracks.current || [];
+    if (!camera) {
+      if (currentChannelRef.current === channelName) setDeviceNote("");
+      return;
+    }
+    if (
+      currentChannelRef.current !== channelName ||
+      !mine.length ||
+      mine.some((t) => t.trackMediaType === "video")
+    ) {
+      closeAgoraTrack(camera);
+      return;
+    }
+    mine.push(camera);
+    setHasVideoInput(true);
+    setIsCameraOn(true);
+    setDeviceNote("");
+    playLocalPreview(camera);
+    // Not in the channel yet: the join sends it.
+    if (mediaJoinedRef.current === channelName) publishLateCamera(clientRef.current);
+  };
+
+  const publishLateCamera = (client) =>
+    serialPublish(async () => {
+      const video = (localTracks.current || []).find((t) => t.trackMediaType === "video");
+      if (!client || clientRef.current !== client || !video || video.enabled === false) return;
+      if ((client.localTracks || []).includes(video)) return;
+      await client.publish(video);
+    }).catch((error) => console.warn("VideoCall: camera publish failed", error));
 
   const serialPublish = (fn) => {
     const run = publishChainRef.current.then(fn, fn);
@@ -1482,6 +1533,8 @@ const VideoCall = ({ myId }) => {
           console.log("Published local tracks");
         }
         mediaJoinedRef.current = channelName;
+        // A camera that answered while the above was being sent.
+        publishLateCamera(client);
         if (!holdVoice()) {
           // Answered while this joined: my voice goes too.
           await publishMyAudio(client);
@@ -2351,7 +2404,10 @@ const VideoCall = ({ myId }) => {
   let statusText = outgoingCallStatus || "Calling…";
   if (phase === "incoming") statusText = "Incoming video call";
   else if (phase === "connecting") statusText = "Connecting…";
-  else if (phase === "connected") statusText = formatCallDuration(callDuration);
+  else if (phase === "connected") {
+    statusText = formatCallDuration(callDuration);
+    if (deviceNote) statusText += ` · ${deviceNote}`;
+  }
 
   // Closes this call if the message that should close it never arrives.
   askWhenShownRef.current = useCallGuard({
