@@ -199,6 +199,25 @@
   gap: 8px;
 }
 .xa-shell .xa-row.is-user { justify-content: flex-end; }
+
+/* Where the agent started a new session (a new topic). */
+.xa-shell .xa-session-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 12px 12px;
+  color: var(--xa-text-3);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.xa-shell .xa-session-divider::before,
+.xa-shell .xa-session-divider::after {
+  content: "";
+  flex: 1;
+  height: var(--xa-hairline);
+  background: var(--xa-border);
+}
 .xa-shell .xa-avatar {
   width: 28px;
   height: 28px;

@@ -284,6 +284,65 @@ describe("the AI's plan", () => {
   });
 });
 
+describe("sessions", () => {
+  /** Everything the AI was sent with request number `call`. */
+  const sent = (call) =>
+    streamChat.mock.calls[call][0].messages.map((item) => item.content).join(" | ");
+
+  it("keeps the conversation for a follow-up and leaves it behind for a new topic", async () => {
+    aiAnswers(
+      plan("Rainbows form when sunlight bends inside raindrops."),
+      plan("Each colour bends by a different amount."),
+      plan("Roses are red."),
+    );
+    renderAgent();
+    await say("Explain how rainbows are formed");
+    expect(await screen.findByText(/sunlight bends inside raindrops/)).toBeInTheDocument();
+    await say("Why do they have seven colours?");
+    expect(await screen.findByText(/bends by a different amount/)).toBeInTheDocument();
+    expect(sent(1)).toContain("rainbows");
+    expect(screen.queryByText("New topic")).not.toBeInTheDocument();
+
+    await say("Write a short poem about my mother");
+    expect(await screen.findByText("Roses are red.")).toBeInTheDocument();
+    expect(sent(2)).toContain("poem about my mother");
+    expect(sent(2)).not.toMatch(/rainbow|colour/i);
+    expect(screen.getByText("New topic")).toBeInTheDocument();
+    // The earlier chat is still on screen.
+    expect(screen.getByText("Explain how rainbows are formed")).toBeInTheDocument();
+  });
+
+  it("starts over when asked, without asking the AI", async () => {
+    aiAnswers(plan("Rainbows form when sunlight bends inside raindrops."), plan("Because it scatters."));
+    renderAgent();
+    await say("Explain how rainbows are formed");
+    expect(await screen.findByText(/sunlight bends inside raindrops/)).toBeInTheDocument();
+    await say("new topic");
+    expect(await screen.findByText(/starting fresh/)).toBeInTheDocument();
+    expect(streamChat).toHaveBeenCalledTimes(1);
+    // What follows knows nothing of the rainbows, even a follow-up.
+    await say("And why is that so?");
+    expect(await screen.findByText("Because it scatters.")).toBeInTheDocument();
+    expect(sent(1)).not.toMatch(/rainbow/i);
+  });
+
+  it("an app command does not end the conversation", async () => {
+    aiAnswers(
+      plan("Rainbows form when sunlight bends inside raindrops."),
+      plan("Each colour bends by a different amount."),
+    );
+    renderAgent();
+    await say("Explain how rainbows are formed");
+    expect(await screen.findByText(/sunlight bends inside raindrops/)).toBeInTheDocument();
+    await say("open messages");
+    await waitFor(() => expect(ran()).toHaveLength(1));
+    await say("Why do they have seven colours?");
+    expect(await screen.findByText(/bends by a different amount/)).toBeInTheDocument();
+    expect(sent(1)).toContain("rainbows");
+    expect(screen.queryByText("New topic")).not.toBeInTheDocument();
+  });
+});
+
 describe("when the AI cannot be reached", () => {
   it("still runs a clear command and explains anything else", async () => {
     aiAnswers(new Error("The AI service is busy."));
