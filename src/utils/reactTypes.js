@@ -9,6 +9,7 @@ import CinLove from "../assets/images/reacts/chatInLove.svg";
 import Ckissing from "../assets/images/reacts/chatKissing.svg";
 import Cfire from "../assets/images/reacts/chatFire.svg";
 import Clips from "../assets/images/reacts/chatLips.svg";
+import { LIVE_REACTS } from "./reactLive";
 
 export const REACT_TYPES = ["like", "love", "haha", "wow", "sad", "angry"];
 
@@ -36,6 +37,27 @@ export const getReactIcon = (type) =>
   REACT_META[type]?.icon || CHAT_REACT_ICONS[type] || REACT_META.like.icon;
 
 export const getReactLabel = (type) => REACT_META[type]?.label || "Like";
+
+/** True when the person asked their device for less motion. */
+export const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const liveUrls = {};
+/**
+ * The reaction with its face moving (a heart that beats, a face that laughs),
+ * as a picture URL. It loops while shown. Each `round` is a picture of its own,
+ * so a new round starts the motion from the beginning. With less motion asked
+ * for, or for a type without a moving drawing, this is the still picture.
+ */
+export const getLiveReactIcon = (type, round = 0) => {
+  const svg = LIVE_REACTS[type];
+  if (!svg || prefersReducedMotion()) return getReactIcon(type);
+  if (round) return `data:image/svg+xml,${encodeURIComponent(`${svg}<!--${round}-->`)}`;
+  if (!liveUrls[type]) liveUrls[type] = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  return liveUrls[type];
+};
 
 // Chat reactions are saved as emoji. Those Connect has a drawing for show it,
 // any other emoji stays as it is. (Same list in the app's ReactIcons.tsx.)

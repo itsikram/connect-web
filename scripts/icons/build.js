@@ -6,6 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const { ICONS } = require("./connectIcons");
 const { FA, FA_SOLID, APP, COMMUNITY, INLINE, BOXES } = require("./names");
+const { MOTIONS, motionOf } = require("./motions");
 
 const STROKE = 1.8;
 const TINT = 0.2;
@@ -67,6 +68,69 @@ ${Object.keys(COMMUNITY).sort().map((name) => `  ${JSON.stringify(name)}: ${JSON
 );
 console.log(`website: ${Object.keys(FA).length} names, ${(css.length / 1024).toFixed(0)} KB`);
 
+// Website motion --------------------------------------------------------------
+// Grid units to em: the drawing's 24 units fill the 1.25em box of each icon.
+const em = (v) => `${Number(((v * 1.25) / 24).toFixed(4))}em`;
+const pct = (v) => `${Number(((v / 24) * 100).toFixed(2))}%`;
+// Every frame of a motion names the same transforms in the same order, so the
+// browser eases each number on its own (a turn of 360 degrees stays a turn).
+const usesOf = (frames) => {
+  const keys = new Set(frames.flatMap(([, f]) => Object.keys(f)));
+  return { t: keys.has("x") || keys.has("y"), r: keys.has("r"), s: ["s", "sx", "sy"].some((k) => keys.has(k)) };
+};
+const transformOf = (f, unit, use) => {
+  const parts = [];
+  if (use.t) parts.push(`translate(${unit(f.x || 0)},${unit(f.y || 0)})`);
+  if (use.r) parts.push(`rotate(${f.r || 0}deg)`);
+  if (use.s) parts.push(`scale(${f.sx ?? f.s ?? 1},${f.sy ?? f.s ?? 1})`);
+  return parts.join(" ") || "none";
+};
+const keyframes = (name, { frames }, unit) => {
+  const fades = frames.some(([, f]) => "o" in f);
+  const use = usesOf(frames);
+  return `@keyframes ci-${name}{${frames
+    .map(([t, f]) => `${Number((t * 100).toFixed(2))}%{transform:${transformOf(f, unit, use)}${fades ? `;opacity:${f.o ?? 1}` : ""}}`)
+    .join("")}}`;
+};
+const ICON = `:is(${own.join(",")})[class*="fa-"]:not(.fa-spin,.fa-pulse)`;
+const BEFORE = `${ICON}::before,svg.connect-icon`;
+const inside = (scope) => `${scope} ${ICON}::before,${scope} svg.connect-icon`;
+const CLICKABLE = ':is(a,button,label,summary,[role="button"],[role="tab"],[role="menuitem"],[role="option"],[role="switch"],.button,.btn)';
+const CHOSEN = ':is(a,button,li,[role="tab"],[role="button"],[role="menuitem"],[role="option"],.nav-item,.nav-link,.tab):is(.active,.selected,[aria-current="page"],[aria-selected="true"],[aria-pressed="true"],[aria-checked="true"])';
+const byMotion = new Map();
+Object.entries({ ...FA, ...FA_SOLID }).forEach(([name, target]) => {
+  const motion = motionOf(target);
+  if (motion !== "pop") byMotion.set(motion, [...(byMotion.get(motion) || []), name]);
+});
+const motionVars = (motion) => {
+  const { dur, origin } = MOTIONS[motion] || {};
+  return motion
+    ? `--ci-motion:ci-${motion};--ci-dur:${dur}ms${origin ? `;--ci-origin:${pct(origin[0])} ${pct(origin[1])}` : ""}`
+    : "--ci-motion:none";
+};
+const motionCss = `/* Made by scripts/icons/build.js from scripts/icons/motions.js. Do not edit. */
+/* An icon moves once: when the pointer is on its button, or when its item becomes the chosen one. */
+@media (prefers-reduced-motion:no-preference){
+${Object.entries(MOTIONS).map(([name, m]) => keyframes(name, m, em)).join("\n")}
+${BEFORE}{transform-origin:var(--ci-origin,50% 50%);transition:transform .16s cubic-bezier(.3,1.4,.6,1)}
+${[...byMotion].map(([motion, names]) => `${names.map((n) => `.fa-${n}.fa-${n}`).join(",")}{${motionVars(motion)}}`).join("\n")}
+${inside(`${CLICKABLE}:active`)}{transform:scale(.86)}
+${inside(CHOSEN)}{animation:var(--ci-motion,ci-pop) var(--ci-dur,${MOTIONS.pop.dur}ms) cubic-bezier(.42,0,.58,1)}
+@media (hover:hover){${inside(`${CLICKABLE}:hover`)}{animation:var(--ci-motion,ci-pop) var(--ci-dur,${MOTIONS.pop.dur}ms) cubic-bezier(.42,0,.58,1)}}
+}
+`;
+write(path.join(__dirname, "../../src/assets/css/connect-icons-motion.css"), motionCss);
+write(
+  path.join(__dirname, "../../src/components/icons/iconMotions.js"),
+  `// Made by scripts/icons/build.js from scripts/icons/motions.js. Do not edit.
+// The CSS custom properties that make an inline <ConnectIcon> move like its <i> twin.
+export const MOTION_VARS = {
+${INLINE.map((name) => motionOf(name) !== "pop" && `  ${JSON.stringify(name)}: ${JSON.stringify(Object.fromEntries(motionVars(motionOf(name)).split(";").map((kv) => kv.split(":"))))},`).filter(Boolean).join("\n")}
+};
+`,
+);
+console.log(`motion: ${Object.keys(MOTIONS).length} motions, ${(motionCss.length / 1024).toFixed(0)} KB`);
+
 // App -----------------------------------------------------------------------
 const app = process.argv[2];
 if (app) {
@@ -97,6 +161,17 @@ ${table(COMMUNITY)}
 /** Font Awesome 5 names (the menu, as on the website). */
 export const FA_NAMES: Record<string, string> = {
 ${table({ ...FA, ...FA_SOLID })}
+};
+
+export type IconMotionFrame = [number, { x?: number; y?: number; r?: number; s?: number; sx?: number; sy?: number; o?: number }];
+/** How an icon moves once (scripts/icons/motions.js in connect-web): ms, the point it turns around, key frames on the 24 grid. */
+export const ICON_MOTIONS: Record<string, { dur: number; origin?: [number, number]; frames: IconMotionFrame[] }> = {
+${Object.entries(MOTIONS).map(([name, m]) => `  ${quote(name)}: ${JSON.stringify(m).replace(/"(\w+)":/g, "$1:")},`).join("\n")}
+};
+
+/** The motion of each drawing; null stays still. */
+export const ICON_MOTION_OF: Record<string, string | null> = {
+${used.map((name) => `  ${quote(name)}: ${motionOf(name) ? quote(motionOf(name)) : "null"},`).join("\n")}
 };
 `;
   const dir = path.join(app, "src/components/icons");

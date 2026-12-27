@@ -1,0 +1,25 @@
+// Made by scripts/icons/build.js from scripts/icons/motions.js. Do not edit.
+// The CSS custom properties that make an inline <ConnectIcon> move like its <i> twin.
+export const MOTION_VARS = {
+  "arrow-left": {"--ci-motion":"ci-left","--ci-dur":"460ms"},
+  "bars": {"--ci-motion":"ci-wiggle","--ci-dur":"520ms","--ci-origin":"50% 83.33%"},
+  "check": {"--ci-motion":"ci-nod","--ci-dur":"520ms","--ci-origin":"25% 83.33%"},
+  "check-double": {"--ci-motion":"ci-nod","--ci-dur":"520ms","--ci-origin":"25% 83.33%"},
+  "cog": {"--ci-motion":"ci-spin","--ci-dur":"700ms"},
+  "download": {"--ci-motion":"ci-drop","--ci-dur":"500ms"},
+  "external-link": {"--ci-motion":"ci-right","--ci-dur":"460ms"},
+  "eye": {"--ci-motion":"ci-blink","--ci-dur":"380ms"},
+  "flash": {"--ci-motion":"ci-flash","--ci-dur":"560ms"},
+  "globe": {"--ci-motion":"ci-tilt","--ci-dur":"480ms"},
+  "heart-pulse": {"--ci-motion":"ci-beat","--ci-dur":"700ms"},
+  "lock": {"--ci-motion":"ci-shake","--ci-dur":"450ms"},
+  "mobile": {"--ci-motion":"ci-buzz","--ci-dur":"600ms"},
+  "play": {"--ci-motion":"ci-right","--ci-dur":"460ms"},
+  "redo": {"--ci-motion":"ci-spin","--ci-dur":"700ms"},
+  "search": {"--ci-motion":"ci-tilt","--ci-dur":"480ms"},
+  "sync": {"--ci-motion":"ci-spin","--ci-dur":"700ms"},
+  "trash": {"--ci-motion":"ci-shake","--ci-dur":"450ms"},
+  "verified": {"--ci-motion":"ci-nod","--ci-dur":"520ms","--ci-origin":"25% 83.33%"},
+  "warning": {"--ci-motion":"ci-shake","--ci-dur":"450ms"},
+  "wifi": {"--ci-motion":"ci-pulse","--ci-dur":"640ms"},
+};

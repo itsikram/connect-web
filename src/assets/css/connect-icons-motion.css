@@ -1,0 +1,64 @@
+/* Made by scripts/icons/build.js from scripts/icons/motions.js. Do not edit. */
+/* An icon moves once: when the pointer is on its button, or when its item becomes the chosen one. */
+@media (prefers-reduced-motion:no-preference){
+@keyframes ci-pop{0%{transform:scale(1,1)}35%{transform:scale(1.22,1.22)}70%{transform:scale(0.94,0.94)}100%{transform:scale(1,1)}}
+@keyframes ci-bounce{0%{transform:translate(0em,0em) scale(1,1)}30%{transform:translate(0em,-0.1667em) scale(1,1.05)}55%{transform:translate(0em,0em) scale(1,0.92)}75%{transform:translate(0em,-0.0521em) scale(1,1)}100%{transform:translate(0em,0em) scale(1,1)}}
+@keyframes ci-ring{0%{transform:rotate(0deg)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}100%{transform:rotate(0deg)}}
+@keyframes ci-buzz{0%{transform:rotate(0deg)}12%{transform:rotate(-12deg)}24%{transform:rotate(12deg)}36%{transform:rotate(-10deg)}48%{transform:rotate(10deg)}60%{transform:rotate(-4deg)}100%{transform:rotate(0deg)}}
+@keyframes ci-beat{0%{transform:scale(1,1)}15%{transform:scale(1.25,1.25)}30%{transform:scale(0.95,0.95)}45%{transform:scale(1.15,1.15)}70%{transform:scale(1,1)}100%{transform:scale(1,1)}}
+@keyframes ci-spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+@keyframes ci-spin-back{0%{transform:rotate(0deg)}100%{transform:rotate(-360deg)}}
+@keyframes ci-turn{0%{transform:rotate(0deg)}100%{transform:rotate(90deg)}}
+@keyframes ci-turn-half{0%{transform:rotate(0deg)}100%{transform:rotate(180deg)}}
+@keyframes ci-fly{0%{transform:translate(0em,0em) scale(1,1);opacity:1}40%{transform:translate(0.2604em,-0.2604em) scale(0.8,0.8);opacity:0}41%{transform:translate(-0.2604em,0.2604em) scale(0.8,0.8);opacity:0}100%{transform:translate(0em,0em) scale(1,1);opacity:1}}
+@keyframes ci-tilt{0%{transform:rotate(0deg)}30%{transform:rotate(-14deg)}65%{transform:rotate(9deg)}100%{transform:rotate(0deg)}}
+@keyframes ci-nod{0%{transform:translate(0em,0em) rotate(0deg)}35%{transform:translate(0em,-0.0313em) rotate(-18deg)}70%{transform:translate(0em,0em) rotate(6deg)}100%{transform:translate(0em,0em) rotate(0deg)}}
+@keyframes ci-shake{0%{transform:translate(0em,0em)}15%{transform:translate(-0.1042em,0em)}35%{transform:translate(0.1042em,0em)}55%{transform:translate(-0.0781em,0em)}75%{transform:translate(0.0625em,0em)}100%{transform:translate(0em,0em)}}
+@keyframes ci-drop{0%{transform:translate(0em,0em)}35%{transform:translate(0em,0.1563em)}65%{transform:translate(0em,0em)}82%{transform:translate(0em,0.0521em)}100%{transform:translate(0em,0em)}}
+@keyframes ci-rise{0%{transform:translate(0em,0em)}35%{transform:translate(0em,-0.1563em)}65%{transform:translate(0em,0em)}82%{transform:translate(0em,-0.0521em)}100%{transform:translate(0em,0em)}}
+@keyframes ci-right{0%{transform:translate(0em,0em)}35%{transform:translate(0.1563em,0em)}65%{transform:translate(0em,0em)}82%{transform:translate(0.0521em,0em)}100%{transform:translate(0em,0em)}}
+@keyframes ci-left{0%{transform:translate(0em,0em)}35%{transform:translate(-0.1563em,0em)}65%{transform:translate(0em,0em)}82%{transform:translate(-0.0521em,0em)}100%{transform:translate(0em,0em)}}
+@keyframes ci-flash{0%{transform:rotate(0deg) scale(1,1)}30%{transform:rotate(-12deg) scale(1.25,1.25)}60%{transform:rotate(6deg) scale(0.95,0.95)}100%{transform:rotate(0deg) scale(1,1)}}
+@keyframes ci-swing{0%{transform:rotate(0deg)}20%{transform:rotate(12deg)}45%{transform:rotate(-9deg)}70%{transform:rotate(4deg)}100%{transform:rotate(0deg)}}
+@keyframes ci-wave{0%{transform:rotate(0deg)}20%{transform:rotate(16deg)}40%{transform:rotate(-8deg)}60%{transform:rotate(12deg)}80%{transform:rotate(-4deg)}100%{transform:rotate(0deg)}}
+@keyframes ci-blink{0%{transform:scale(1,1)}45%{transform:scale(1,0.1)}100%{transform:scale(1,1)}}
+@keyframes ci-snap{0%{transform:scale(1,1)}25%{transform:scale(0.84,0.84)}60%{transform:scale(1.14,1.14)}100%{transform:scale(1,1)}}
+@keyframes ci-pulse{0%{transform:scale(1,1)}25%{transform:scale(1.16,1.16)}50%{transform:scale(1,1)}75%{transform:scale(1.1,1.1)}100%{transform:scale(1,1)}}
+@keyframes ci-flicker{0%{transform:scale(1,1)}25%{transform:scale(0.92,1.14)}50%{transform:scale(1.04,0.94)}75%{transform:scale(0.97,1.06)}100%{transform:scale(1,1)}}
+@keyframes ci-grow{0%{transform:scale(1,1)}40%{transform:scale(1.24,1.24)}100%{transform:scale(1,1)}}
+@keyframes ci-shrink{0%{transform:scale(1,1)}40%{transform:scale(0.78,0.78)}100%{transform:scale(1,1)}}
+@keyframes ci-tada{0%{transform:rotate(0deg) scale(1,1)}12%{transform:rotate(-4deg) scale(0.9,0.9)}30%{transform:rotate(6deg) scale(1.15,1.15)}45%{transform:rotate(-6deg) scale(1.15,1.15)}60%{transform:rotate(4deg) scale(1.15,1.15)}80%{transform:rotate(0deg) scale(1.05,1.05)}100%{transform:rotate(0deg) scale(1,1)}}
+@keyframes ci-wiggle{0%{transform:rotate(0deg)}20%{transform:rotate(-9deg)}45%{transform:rotate(7deg)}70%{transform:rotate(-3deg)}100%{transform:rotate(0deg)}}
+:is(.fa,.fas,.far,.fal,.fad,.fab.fa-bluetooth-b)[class*="fa-"]:not(.fa-spin,.fa-pulse)::before,svg.connect-icon{transform-origin:var(--ci-origin,50% 50%);transition:transform .16s cubic-bezier(.3,1.4,.6,1)}
+.fa-times.fa-times,.fa-xmark.fa-xmark,.fa-plus.fa-plus,.fa-times-circle.fa-times-circle,.fa-plus-circle.fa-plus-circle,.fa-sun.fa-sun{--ci-motion:ci-turn;--ci-dur:380ms}
+.fa-check.fa-check,.fa-check-double.fa-check-double,.fa-check-circle.fa-check-circle,.fa-circle-check.fa-circle-check,.fa-badge-check.fa-badge-check,.fa-check-square.fa-check-square,.fa-thumbs-up.fa-thumbs-up,.fa-clipboard-check.fa-clipboard-check{--ci-motion:ci-nod;--ci-dur:520ms;--ci-origin:25% 83.33%}
+.fa-minus.fa-minus,.fa-exclamation-circle.fa-exclamation-circle,.fa-exclamation.fa-exclamation,.fa-exclamation-triangle.fa-exclamation-triangle,.fa-minus-circle.fa-minus-circle,.fa-ban.fa-ban,.fa-user-minus.fa-user-minus,.fa-user-times.fa-user-times,.fa-user-slash.fa-user-slash,.fa-phone-slash.fa-phone-slash,.fa-trash.fa-trash,.fa-trash-alt.fa-trash-alt,.fa-lock.fa-lock{--ci-motion:ci-shake;--ci-dur:450ms}
+.fa-arrow-left.fa-arrow-left,.fa-chevron-left.fa-chevron-left,.fa-angle-left.fa-angle-left,.fa-reply.fa-reply,.fa-step-backward.fa-step-backward{--ci-motion:ci-left;--ci-dur:460ms}
+.fa-arrow-right.fa-arrow-right,.fa-chevron-right.fa-chevron-right,.fa-angle-right.fa-angle-right,.fa-caret-right.fa-caret-right,.fa-share.fa-share,.fa-play.fa-play,.fa-play-circle.fa-play-circle,.fa-step-forward.fa-step-forward,.fa-external-link-alt.fa-external-link-alt,.fa-sign-out-alt.fa-sign-out-alt,.fa-location-arrow.fa-location-arrow{--ci-motion:ci-right;--ci-dur:460ms}
+.fa-arrow-up.fa-arrow-up,.fa-chevron-up.fa-chevron-up,.fa-angle-up.fa-angle-up,.fa-share-alt.fa-share-alt,.fa-upload.fa-upload,.fa-cloud-upload.fa-cloud-upload,.fa-cloud-upload-alt.fa-cloud-upload-alt,.fa-sign-in-alt.fa-sign-in-alt,.fa-file-upload.fa-file-upload{--ci-motion:ci-rise;--ci-dur:500ms}
+.fa-arrow-down.fa-arrow-down,.fa-chevron-down.fa-chevron-down,.fa-angle-down.fa-angle-down,.fa-caret-down.fa-caret-down,.fa-inbox.fa-inbox,.fa-thumbs-down.fa-thumbs-down,.fa-download.fa-download,.fa-cloud-download-alt.fa-cloud-download-alt,.fa-archive.fa-archive{--ci-motion:ci-drop;--ci-dur:500ms}
+.fa-ellipsis-h.fa-ellipsis-h,.fa-ellipsis-v.fa-ellipsis-v,.fa-bars.fa-bars,.fa-grip-vertical.fa-grip-vertical,.fa-sliders-h.fa-sliders-h,.fa-filter.fa-filter,.fa-bed.fa-bed,.fa-wine-glass-alt.fa-wine-glass-alt{--ci-motion:ci-wiggle;--ci-dur:520ms;--ci-origin:50% 83.33%}
+.fa-search.fa-search,.fa-search-plus.fa-search-plus,.fa-search-minus.fa-search-minus,.fa-user-edit.fa-user-edit,.fa-comment.fa-comment,.fa-comment-dots.fa-comment-dots,.fa-comment-alt.fa-comment-alt,.fa-comment-alt-lines.fa-comment-alt-lines,.fa-comments.fa-comments,.fa-edit.fa-edit,.fa-pen.fa-pen,.fa-pen-fancy.fa-pen-fancy,.fa-link.fa-link,.fa-hand-pointer.fa-hand-pointer,.fa-key.fa-key,.fa-palette.fa-palette,.fa-globe.fa-globe,.fa-quote-left.fa-quote-left,.fa-spell-check.fa-spell-check,.fa-language.fa-language,.fa-magic.fa-magic,.fa-brain.fa-brain{--ci-motion:ci-tilt;--ci-dur:480ms}
+.fa-circle.fa-circle,.fa-dot-circle.fa-dot-circle,.fa-square.fa-square,.fa-spinner.fa-spinner,.fa-circle-notch.fa-circle-notch{--ci-motion:none}
+.fa-home.fa-home,.fa-home-alt.fa-home-alt,.fa-user.fa-user,.fa-user-plus.fa-user-plus,.fa-user-check.fa-user-check,.fa-user-tag.fa-user-tag,.fa-user-md.fa-user-md,.fa-user-circle.fa-user-circle,.fa-users.fa-users,.fa-user-connects.fa-user-connects,.fa-user-friends.fa-user-friends,.fa-smile.fa-smile,.fa-face-smile.fa-face-smile,.fa-laugh.fa-laugh,.fa-grin-stars.fa-grin-stars,.fa-surprise.fa-surprise,.fa-sad-tear.fa-sad-tear,.fa-angry.fa-angry,.fa-robot.fa-robot,.fa-store.fa-store,.fa-gamepad.fa-gamepad,.fa-dice.fa-dice,.fa-dice-d6.fa-dice-d6,.fa-chess.fa-chess,.fa-chess-knight.fa-chess-knight,.fa-tint.fa-tint,.fa-droplet.fa-droplet{--ci-motion:ci-bounce;--ci-dur:520ms;--ci-origin:50% 87.5%}
+.fa-user-cog.fa-user-cog,.fa-redo.fa-redo,.fa-sync-alt.fa-sync-alt,.fa-sync.fa-sync,.fa-repeat.fa-repeat,.fa-cog.fa-cog,.fa-life-ring.fa-life-ring,.fa-compass.fa-compass{--ci-motion:ci-spin;--ci-dur:700ms}
+.fa-paper-plane.fa-paper-plane{--ci-motion:ci-fly;--ci-dur:700ms}
+.fa-phone.fa-phone,.fa-phone-alt.fa-phone-alt,.fa-phone-volume.fa-phone-volume,.fa-walkie-talkie.fa-walkie-talkie,.fa-mobile-alt.fa-mobile-alt{--ci-motion:ci-buzz;--ci-dur:600ms}
+.fa-video-plus.fa-video-plus,.fa-camera.fa-camera,.fa-camera-alt.fa-camera-alt,.fa-camera-retro.fa-camera-retro,.fa-image.fa-image,.fa-images.fa-images,.fa-fingerprint.fa-fingerprint{--ci-motion:ci-snap;--ci-dur:440ms}
+.fa-microphone.fa-microphone,.fa-microphone-alt.fa-microphone-alt,.fa-broadcast-tower.fa-broadcast-tower,.fa-record-vinyl.fa-record-vinyl,.fa-music.fa-music,.fa-volume-up.fa-volume-up,.fa-volume-down.fa-volume-down,.fa-wave-square.fa-wave-square,.fa-wifi.fa-wifi,.fa-bluetooth-b.fa-bluetooth-b,.fa-bluetooth.fa-bluetooth{--ci-motion:ci-pulse;--ci-dur:640ms}
+.fa-bell.fa-bell{--ci-motion:ci-ring;--ci-dur:720ms;--ci-origin:50% 14.58%}
+.fa-heart.fa-heart,.fa-heartbeat.fa-heartbeat,.fa-hand-holding-heart.fa-hand-holding-heart,.fa-hands-helping.fa-hands-helping,.fa-handshake.fa-handshake{--ci-motion:ci-beat;--ci-dur:700ms}
+.fa-star.fa-star,.fa-sparkles.fa-sparkles,.fa-lightbulb.fa-lightbulb,.fa-bolt.fa-bolt,.fa-zap.fa-zap{--ci-motion:ci-flash;--ci-dur:560ms}
+.fa-bookmark.fa-bookmark,.fa-flag.fa-flag,.fa-map-marker-alt.fa-map-marker-alt{--ci-motion:ci-swing;--ci-dur:640ms;--ci-origin:50% 10.42%}
+.fa-trophy.fa-trophy,.fa-graduation-cap.fa-graduation-cap,.fa-coins.fa-coins{--ci-motion:ci-tada;--ci-dur:760ms}
+.fa-undo.fa-undo,.fa-history.fa-history{--ci-motion:ci-spin-back;--ci-dur:700ms}
+.fa-expand.fa-expand,.fa-expand-alt.fa-expand-alt{--ci-motion:ci-grow;--ci-dur:440ms}
+.fa-compress.fa-compress,.fa-compress-alt.fa-compress-alt{--ci-motion:ci-shrink;--ci-dur:440ms}
+.fa-hand-rock.fa-hand-rock{--ci-motion:ci-wave;--ci-dur:700ms;--ci-origin:54.17% 87.5%}
+.fa-eye.fa-eye,.fa-eye-slash.fa-eye-slash{--ci-motion:ci-blink;--ci-dur:380ms}
+.fa-hourglass-end.fa-hourglass-end,.fa-hourglass-half.fa-hourglass-half{--ci-motion:ci-turn-half;--ci-dur:600ms}
+.fa-fire.fa-fire,.fa-fire-alt.fa-fire-alt{--ci-motion:ci-flicker;--ci-dur:600ms;--ci-origin:50% 87.5%}
+:is(a,button,label,summary,[role="button"],[role="tab"],[role="menuitem"],[role="option"],[role="switch"],.button,.btn):active :is(.fa,.fas,.far,.fal,.fad,.fab.fa-bluetooth-b)[class*="fa-"]:not(.fa-spin,.fa-pulse)::before,:is(a,button,label,summary,[role="button"],[role="tab"],[role="menuitem"],[role="option"],[role="switch"],.button,.btn):active svg.connect-icon{transform:scale(.86)}
+:is(a,button,li,[role="tab"],[role="button"],[role="menuitem"],[role="option"],.nav-item,.nav-link,.tab):is(.active,.selected,[aria-current="page"],[aria-selected="true"],[aria-pressed="true"],[aria-checked="true"]) :is(.fa,.fas,.far,.fal,.fad,.fab.fa-bluetooth-b)[class*="fa-"]:not(.fa-spin,.fa-pulse)::before,:is(a,button,li,[role="tab"],[role="button"],[role="menuitem"],[role="option"],.nav-item,.nav-link,.tab):is(.active,.selected,[aria-current="page"],[aria-selected="true"],[aria-pressed="true"],[aria-checked="true"]) svg.connect-icon{animation:var(--ci-motion,ci-pop) var(--ci-dur,420ms) cubic-bezier(.42,0,.58,1)}
+@media (hover:hover){:is(a,button,label,summary,[role="button"],[role="tab"],[role="menuitem"],[role="option"],[role="switch"],.button,.btn):hover :is(.fa,.fas,.far,.fal,.fad,.fab.fa-bluetooth-b)[class*="fa-"]:not(.fa-spin,.fa-pulse)::before,:is(a,button,label,summary,[role="button"],[role="tab"],[role="menuitem"],[role="option"],[role="switch"],.button,.btn):hover svg.connect-icon{animation:var(--ci-motion,ci-pop) var(--ci-dur,420ms) cubic-bezier(.42,0,.58,1)}}
+}
