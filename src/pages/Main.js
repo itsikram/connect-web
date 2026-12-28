@@ -184,6 +184,9 @@ const Youtebe = lazy(() => import("./Youtebe.js"));
 const LudoGame = lazy(() => import("./ludo"));
 const ChessGame = lazy(() => import("./chess"));
 const CarromGame = lazy(() => import("./carrom"));
+const ChorPoliceGame = lazy(() => import("./parlor/ChorPoliceGame"));
+const CallBreakGame = lazy(() => import("./parlor/CallBreakGame"));
+const PoolGame = lazy(() => import("./parlor/PoolGame"));
 const MediaPlayer = lazy(() => import("./MediaPlayer.js"));
 
 // The Media Player used to live at /video-player. Old links (bookmarks, the
@@ -2393,6 +2396,9 @@ const Main = () => {
             {/* The same for chess and carrom: the menu, and one game under its id. */}
             <Route path="/chess-game/*" element={<ChessGame />} />
             <Route path="/carrom-game/*" element={<CarromGame />} />
+            <Route path="/chor-police-game/*" element={<ChorPoliceGame />} />
+            <Route path="/call-break-game/*" element={<CallBreakGame />} />
+            <Route path="/pool-game/*" element={<PoolGame />} />
             <Route
               path="/media-player"
               element={

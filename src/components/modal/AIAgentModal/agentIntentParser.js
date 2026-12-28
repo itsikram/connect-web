@@ -5,6 +5,7 @@ import {
 } from "./agentCatalog";
 import { normalizeBanglishCommand } from "./banglish";
 import { normalizeBanglaCommand } from "./agentFastPath";
+import { PARLOR_AGENT, PARLOR_INVITE_ACTIONS } from "./parlorAgent";
 
 export { CONNECT_REQUIRED_ACTIONS, NO_CONNECT_ACTIONS, DIRECTORY_LOOKUP_ACTIONS };
 
@@ -54,7 +55,13 @@ export const ACTION_RESPONSE_MODE = {
   INVITE_LUDO: "confirm",
   INVITE_CHESS: "confirm",
   CREATE_CARROM: "navigate",
+  CREATE_CHORPOLICE: "navigate",
+  CREATE_CALLBREAK: "navigate",
+  CREATE_POOL: "navigate",
   INVITE_CARROM: "confirm",
+  INVITE_CHORPOLICE: "confirm",
+  INVITE_CALLBREAK: "confirm",
+  INVITE_POOL: "confirm",
   BLOCK: "confirm",
   UNBLOCK: "confirm",
   ADD_CONNECT: "confirm",
@@ -253,6 +260,21 @@ const STATIC_ROUTE_MAP = [
     keys: ["carrom game", "carrom board", "carrom", "play carrom", "carom", "karom", "caram"],
     route: "/carrom-game",
     label: "Carrom Game",
+  },
+  {
+    keys: ["chor police game", "chor police", "play chor police", "chorpolice"],
+    route: "/chor-police-game",
+    label: "Chor Police",
+  },
+  {
+    keys: ["call break game", "call break", "callbreak", "play call break"],
+    route: "/call-break-game",
+    label: "Call Break",
+  },
+  {
+    keys: ["8 ball pool game", "8 ball pool", "eight ball pool", "8 ball", "pool game", "play pool"],
+    route: "/pool-game",
+    label: "8 Ball Pool",
   },
 
   // ── Other pages ───────────────────────────────────────────────────────────
@@ -707,7 +729,31 @@ const parseDirectSendMessageIntent = (message) => {
 const carromPattern = (source) =>
   new RegExp(source.replace(/CARROM/g, "\\b(?:carr?[ao]m|k[ae]rr?om)\\b"), "i");
 
+// The same commands as carrom's, for each of the other table games.
+const parlorPattern = (game, source) =>
+  new RegExp(source.replace(/GAME/g, `\\b${game.words}\\b`), "i");
+
+const PARLOR_INTENTS = PARLOR_AGENT.flatMap((game) => [
+  {
+    action: `INVITE_${game.id}`,
+    patterns: [
+      parlorPattern(game, "(?:ask|tell|challenge)\\s+(.+?)\\s+to\\s+(?:play\\s+)?(?:a\\s+(?:game\\s+of\\s+)?)?GAME"),
+      parlorPattern(game, "(?:create|start|new|begin|open|launch|play)\\s+(?:a\\s+)?(?:game\\s+of\\s+)?GAME(?:\\s+game)?\\s+(?:with|and\\s+invite)\\s+(.+)"),
+      parlorPattern(game, "^GAME\\s+with\\s+(.+)"),
+    ],
+  },
+  {
+    action: `CREATE_${game.id}`,
+    noCapture: true,
+    patterns: [
+      parlorPattern(game, "^(?:create|start|new|begin|open|launch)\\s+(?:a\\s+)?(?:new\\s+)?(?:game\\s+of\\s+)?GAME(?:\\s+game)?[\\s.!]*$"),
+      parlorPattern(game, "^(?:play\\s+(?:a\\s+game\\s+of\\s+)?GAME(?:\\s+game)?|GAME\\s+game)[\\s.!]*$"),
+    ],
+  },
+]);
+
 const INTENT_PATTERNS = [
+  ...PARLOR_INTENTS,
   // ── Create Post ───────────────────────────────────────────────────────────
   {
     action: "CREATE_POST",
@@ -1302,15 +1348,22 @@ const parseCombinedGameIntent = (message) => {
         "(?:invite|send\\s+(?:an?\\s+)?invitation\\s+to)\\s+(.+?)\\s+(?:(?:to|for)\\s+(?:play\\s+)?|and\\s+(?:start|create|play)\\s+)(?:a\\s+(?:game\\s+of\\s+)?)?CARROM",
       ),
     },
+    ...PARLOR_AGENT.map((game) => ({
+      action: `INVITE_${game.id}`,
+      regex: parlorPattern(
+        game,
+        "(?:invite|send\\s+(?:an?\\s+)?invitation\\s+to)\\s+(.+?)\\s+(?:(?:to|for)\\s+(?:play\\s+)?|and\\s+(?:start|create|play)\\s+)(?:a\\s+(?:game\\s+of\\s+)?)?GAME",
+      ),
+    })),
   ];
   for (const { action, regex } of patterns) {
     const match = message.match(regex);
     if (!match) continue;
     const targetName = cleanCapturedSegment(match[1]);
     // Carrom is for two: without one name it only opens.
-    const open = action === "INVITE_CARROM" && ANYONE.test(targetName);
+    const open = (action === "INVITE_CARROM" || PARLOR_INVITE_ACTIONS.includes(action)) && ANYONE.test(targetName);
     return {
-      action: open ? "CREATE_CARROM" : action,
+      action: open ? action.replace("INVITE_", "CREATE_") : action,
       targetName: open ? null : targetName,
       messageText: null,
       searchQuery: null,
@@ -1425,12 +1478,12 @@ const parseIntentOnce = (trimmed) => {
           if (!targetName) targetName = null;
         }
         if (
-          ["INVITE_LUDO", "CREATE_LUDO", "INVITE_CARROM"].includes(action) &&
+          ["INVITE_LUDO", "CREATE_LUDO", "INVITE_CARROM", ...PARLOR_INVITE_ACTIONS].includes(action) &&
           targetName &&
           ANYONE.test(targetName)
         ) {
           return {
-            action: action === "INVITE_CARROM" ? "CREATE_CARROM" : "CREATE_LUDO",
+            action: action === "INVITE_LUDO" || action === "CREATE_LUDO" ? "CREATE_LUDO" : action.replace("INVITE_", "CREATE_"),
             targetName: null,
             messageText: null,
             searchQuery: null,

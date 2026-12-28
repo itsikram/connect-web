@@ -56,6 +56,12 @@ const ACCOUNT_KEYS = new Set([
   "chess_last_setup",
   "carrom_last_setup",
   "carrom_hint_seen",
+  "parlor_police_games",
+  "parlor_police_setup",
+  "parlor_callbreak_games",
+  "parlor_callbreak_setup",
+  "parlor_pool_games",
+  "parlor_pool_setup",
 ]);
 const ACCOUNT_KEY_PREFIXES = ["connect.boot.v1:", "feedBoost:"];
 
@@ -67,6 +73,12 @@ const SESSION_KEYS = [
   "chess_active_game_id",
   "carrom_handled_invites",
   "carrom_active_game_id",
+  "police_handled_invites",
+  "police_active_game_id",
+  "callbreak_handled_invites",
+  "callbreak_active_game_id",
+  "pool_handled_invites",
+  "pool_active_game_id",
   "__connect_recent_call_push",
 ];
 

@@ -1,0 +1,1486 @@
+/* Chor Police, Call Break and 8 Ball Pool: one shell, each game its own table. */
+
+.parlor-root {
+  --bg: #0a111c;
+  --raised: #131f30;
+  --raised-2: #1b2b42;
+  --line: rgba(148, 180, 210, 0.18);
+  --text: #f3f7fc;
+  --muted: #9db0c5;
+  --accent: #12c8ea;
+  --on-accent: #04222b;
+  --warn: #f5b81f;
+  --danger: #ff6b76;
+  --good: #34d399;
+  --felt: radial-gradient(ellipse at 50% 40%, #14604f, #0a3a33 72%);
+  --felt-text: #eafaf5;
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--site-header-height, 0px));
+  height: calc(100dvh - var(--site-header-height, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: radial-gradient(900px 520px at 50% -140px, rgba(18, 200, 234, 0.16), transparent 70%), var(--bg);
+  color: var(--text);
+}
+
+html[data-theme="light"] .parlor-root {
+  --bg: #eef3f8;
+  --raised: #ffffff;
+  --raised-2: #e4ecf4;
+  --line: rgba(30, 64, 100, 0.16);
+  --text: #0f1b2a;
+  --muted: #52667c;
+  --accent: #0790b0;
+  --on-accent: #ffffff;
+  --warn: #9a6a00;
+  --danger: #c8202f;
+  --good: #0b7a52;
+  --felt: radial-gradient(ellipse at 50% 40%, #2b8a72, #176352 72%);
+}
+
+html:has(.parlor-root),
+html:has(.parlor-root) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.parlor-root *,
+.parlor-root *::before,
+.parlor-root *::after {
+  box-sizing: border-box;
+}
+
+.parlor-root :where(h1, h2, h3, p, ol, ul) {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+}
+
+.parlor-root :where(ol, ul) {
+  list-style: none;
+}
+
+.parlor-root button {
+  margin: 0;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.parlor-root button:disabled {
+  cursor: default;
+}
+
+.parlor-root :is(button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- shell */
+
+.parlor-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 6px;
+}
+
+.parlor-header__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.parlor-root .parlor-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  font-size: 1.08rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.parlor-header p {
+  overflow: hidden;
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.parlor-header__buttons {
+  display: flex;
+  gap: 5px;
+}
+
+.parlor-live {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+.parlor-live.is-ok {
+  background: var(--good);
+}
+
+.parlor-root .parlor-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.parlor-root .parlor-icon.is-on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.parlor-root .parlor-icon:disabled {
+  opacity: 0.45;
+}
+
+.parlor-root .parlor-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.parlor-root .parlor-btn--main {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.parlor-root .parlor-btn--danger {
+  border-color: transparent;
+  background: var(--danger);
+  color: #fff;
+}
+
+.parlor-root .parlor-btn--quiet {
+  background: transparent;
+}
+
+.parlor-root .parlor-btn--wide {
+  width: 100%;
+}
+
+.parlor-root .parlor-btn:disabled {
+  opacity: 0.5;
+}
+
+.parlor-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0790b0, #075f78);
+  color: #fff;
+  font-weight: 700;
+}
+
+.parlor-avatar--sm {
+  width: 30px;
+  height: 30px;
+  font-size: 0.8rem;
+}
+
+.parlor-avatar--lg {
+  width: 66px;
+  height: 66px;
+  font-size: 1.5rem;
+}
+
+.parlor-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.parlor-card,
+.police-chit {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------------------------------------------------------------- menu */
+
+.parlor-menu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 640px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 4px 12px 14px;
+  overflow-y: auto;
+}
+
+.parlor-menu > * {
+  flex: none;
+}
+
+.parlor-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.parlor-hero__art {
+  display: flex;
+  justify-content: center;
+  height: clamp(56px, 13vh, 104px);
+}
+
+.police-hero > *,
+.callbreak-hero > * {
+  width: auto;
+  height: 100%;
+  animation: parlor-rise 420ms var(--ease) both;
+}
+
+.police-hero > :nth-child(odd),
+.callbreak-hero > :nth-child(odd) {
+  transform: rotate(-6deg);
+}
+
+.callbreak-hero > * + * {
+  margin-left: -14px;
+}
+
+.pool-hero {
+  width: auto;
+}
+
+.parlor-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.parlor-root .parlor-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+  text-align: center;
+}
+
+.parlor-mode i {
+  color: var(--accent);
+  font-size: 1.35rem;
+}
+
+.parlor-mode strong {
+  font-size: 0.86rem;
+  line-height: 1.2;
+}
+
+.parlor-mode span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.parlor-root .parlor-saved h2 {
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+}
+
+.parlor-saved__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.parlor-saved__game,
+.parlor-invite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.parlor-root .parlor-saved__open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.parlor-saved__open > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.parlor-saved__open :is(strong, em, small) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-style: normal;
+}
+
+.parlor-saved__open em {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.parlor-saved__open em.is-turn {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.parlor-saved__open small,
+.parlor-muted {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.parlor-invites {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.parlor-invite p {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.parlor-notice {
+  padding: 9px 12px;
+  border: 1px solid var(--warn);
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.parlor-notice--over {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+  left: 10px;
+  z-index: 8;
+}
+
+.parlor-message {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.parlor-message p {
+  max-width: 340px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.parlor-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: parlor-spin 0.8s linear infinite;
+}
+
+/* ------------------------------------------------------- dialogs, covers */
+
+.parlor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 12px;
+  background: rgba(5, 10, 18, 0.66);
+  animation: parlor-fade 200ms both;
+}
+
+.parlor-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(400px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--raised);
+  color: var(--text);
+  text-align: center;
+  animation: parlor-rise 280ms var(--ease) both;
+}
+
+.parlor-root .parlor-dialog h2 {
+  font-size: 1.15rem;
+}
+
+.parlor-dialog__text {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.parlor-dialog__actions,
+.parlor-setup,
+.parlor-people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.parlor-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.parlor-setup h3 {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.parlor-choices,
+.parlor-levels {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+
+.parlor-root :is(.parlor-choices, .parlor-levels) button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised-2);
+  font-size: 0.82rem;
+}
+
+.parlor-levels span {
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.25;
+}
+
+.parlor-root :is(.parlor-choices, .parlor-levels) button[aria-checked="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.parlor-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised-2);
+}
+
+.parlor-root :is(.parlor-search input, .parlor-field) {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.parlor-root .parlor-field {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised-2);
+}
+
+.parlor-people__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: min(190px, 26vh);
+  overflow-y: auto;
+}
+
+.parlor-people__list p {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.parlor-root .parlor-people__list button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+}
+
+.parlor-root .parlor-people__list button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.parlor-people__list button span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.parlor-people__list em {
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-style: normal;
+}
+
+.parlor-seatpick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.parlor-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.parlor-switch input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.parlor-how {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+
+.parlor-how li {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.86rem;
+}
+
+.parlor-how span {
+  color: var(--muted);
+}
+
+.parlor-game {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 900px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 2px 8px 8px;
+}
+
+.parlor-cover,
+.parlor-pass {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: rgba(5, 10, 18, 0.72);
+  animation: parlor-fade 220ms both;
+}
+
+.parlor-cover__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(340px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--raised);
+  text-align: center;
+  animation: parlor-rise 300ms var(--ease) both;
+}
+
+.parlor-cover__card p {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.parlor-cover__icon {
+  color: var(--accent);
+  font-size: 1.6rem;
+}
+
+.parlor-cover__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.parlor-cover__actions .parlor-btn {
+  flex: 1 1 130px;
+}
+
+.parlor-seats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.parlor-seats li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.parlor-seats li > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.parlor-seats li.is-free > span:nth-child(2) {
+  color: var(--muted);
+}
+
+.parlor-seats em {
+  color: var(--warn);
+  font-size: 0.75rem;
+  font-style: normal;
+}
+
+.parlor-root .parlor-seats button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--raised-2);
+  font-size: 0.78rem;
+}
+
+/* The phone changes hands: nothing shows through. */
+.parlor-pass {
+  gap: 10px;
+  border-radius: 18px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.parlor-pass p {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.parlor-pass__chit {
+  height: min(230px, 45%);
+  animation: parlor-unfold 420ms var(--ease) both;
+}
+
+.parlor-pass__chit .police-chit {
+  width: auto;
+}
+
+.parlor-banner {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: var(--raised);
+  animation: parlor-rise 260ms var(--ease) both;
+}
+
+.parlor-banner.is-wait {
+  border-color: var(--warn);
+}
+
+.parlor-banner p {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.86rem;
+}
+
+.parlor-root .parlor-corner {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 30;
+}
+
+.parlor-result__cup {
+  color: var(--warn);
+  font-size: 2.2rem;
+  animation: parlor-pop 600ms var(--ease) both;
+}
+
+.parlor-result.is-lost .parlor-result__cup {
+  color: var(--muted);
+}
+
+.parlor-result__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.parlor-result__list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.parlor-result__list li.is-winner {
+  background: rgba(245, 184, 31, 0.18);
+}
+
+.parlor-result__list span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.parlor-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.parlor-confetti span {
+  position: absolute;
+  top: -16px;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  animation: parlor-fall linear forwards;
+}
+
+.parlor-scores {
+  width: 100%;
+  font-size: 0.82rem;
+}
+
+.parlor-scores table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: var(--text);
+}
+
+.parlor-scores :is(th, td) {
+  overflow: hidden;
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.parlor-scores tfoot {
+  font-weight: 800;
+}
+
+/* ----------------------------------------------------------- Chor Police */
+
+.police-table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.police-headline {
+  flex: none;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  font-weight: 700;
+  text-align: center;
+}
+
+.police-headline.is-right {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.police-headline.is-wrong {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.police-seats {
+  display: grid;
+  flex: 1;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 0;
+}
+
+.police-seat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--felt);
+  color: var(--felt-text);
+}
+
+.police-seat.is-police {
+  border-color: #6ea8ff;
+}
+
+.police-seat.is-suspect {
+  border-color: var(--warn);
+  animation: parlor-glow 1.6s ease-in-out infinite;
+}
+
+.police-seat.is-named {
+  border-width: 3px;
+  border-color: #6ea8ff;
+}
+
+.police-seat__who {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.police-seat__who span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.parlor-root .police-peek {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  background: rgba(4, 20, 24, 0.55);
+  color: #eafaf5;
+}
+
+.police-seat__chit {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  animation: parlor-unfold 420ms var(--ease) both;
+}
+
+.police-seat__chit .police-chit {
+  position: absolute;
+  inset: 0;
+}
+
+.police-gain {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #0b7a52;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  animation: parlor-pop 600ms 200ms var(--ease) both;
+}
+
+.police-gain.is-none {
+  background: #52606f;
+}
+
+.police-seat > .parlor-btn,
+.police-seat__note {
+  flex: none;
+  min-height: 36px;
+}
+
+.police-seat__note {
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.police-foot {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* The time until the next round goes by itself. */
+.parlor-root .police-next {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0 0) left / 0% 100% no-repeat, var(--accent);
+  animation: parlor-wait 7s linear forwards;
+}
+
+/* ------------------------------------------------------------ Call Break */
+
+.callbreak-table {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.callbreak-felt {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: 5px solid #5a3a24;
+  border-radius: 28px;
+  background: var(--felt);
+  color: var(--felt-text);
+}
+
+.callbreak-seat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 46%;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 99px;
+  background: rgba(4, 20, 24, 0.55);
+  color: #eafaf5;
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
+
+.callbreak-seat > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.callbreak-seat :is(strong, span) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.callbreak-seat.is-turn {
+  border-color: #ffd36b;
+  box-shadow: 0 0 0 2px #ffd36b;
+}
+
+.callbreak-seat em {
+  color: #ffd36b;
+  font-style: normal;
+}
+
+.callbreak-root .callbreak-dealer,
+.callbreak-dealer {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #ffd36b;
+  color: #2b1d00;
+  font-size: 0.65rem;
+}
+
+.callbreak-felt .callbreak-seat {
+  position: absolute;
+}
+
+.callbreak-felt .callbreak-seat.is-top {
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 70%;
+}
+
+.callbreak-felt .callbreak-seat.is-left {
+  bottom: 6px;
+  left: 6px;
+}
+
+.callbreak-felt .callbreak-seat.is-right {
+  right: 6px;
+  bottom: 6px;
+}
+
+.callbreak-trick {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.callbreak-played {
+  position: absolute;
+  width: var(--card);
+  height: calc(var(--card) * 1.4);
+  margin: calc(var(--card) * -0.7) 0 0 calc(var(--card) * -0.5);
+  transform: translate(var(--x, 0), var(--y, 0));
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+  transition: transform 360ms var(--ease), opacity 360ms;
+}
+
+.callbreak-played.is-bottom {
+  --x: 0px;
+  --y: calc(var(--card) * 0.62);
+  animation: callbreak-from-bottom 260ms var(--ease) both;
+}
+
+.callbreak-played.is-top {
+  --x: 0px;
+  --y: calc(var(--card) * -0.62);
+  animation: callbreak-from-top 260ms var(--ease) both;
+}
+
+.callbreak-played.is-left {
+  --x: calc(var(--card) * -0.95);
+  --y: 0px;
+  animation: callbreak-from-left 260ms var(--ease) both;
+}
+
+.callbreak-played.is-right {
+  --x: calc(var(--card) * 0.95);
+  --y: 0px;
+  animation: callbreak-from-right 260ms var(--ease) both;
+}
+
+/* Swept towards whoever took the trick. */
+.callbreak-played.is-going {
+  animation-duration: 0s;
+}
+
+.callbreak-played.to-bottom {
+  animation: callbreak-go-bottom 420ms 640ms ease-in forwards;
+}
+
+.callbreak-played.to-top {
+  animation: callbreak-go-top 420ms 640ms ease-in forwards;
+}
+
+.callbreak-played.to-left {
+  animation: callbreak-go-left 420ms 640ms ease-in forwards;
+}
+
+.callbreak-played.to-right {
+  animation: callbreak-go-right 420ms 640ms ease-in forwards;
+}
+
+.callbreak-panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(330px, calc(100% - 12px));
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--text);
+  transform: translate(-50%, -50%);
+  animation: parlor-fade 220ms both;
+}
+
+.parlor-root .callbreak-panel h2 {
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.callbreak-bids > div {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+
+.parlor-root .callbreak-bids button {
+  height: clamp(30px, 6vh, 42px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised-2);
+  font-weight: 700;
+}
+
+.callbreak-panel ul {
+  width: 100%;
+  font-size: 0.84rem;
+}
+
+.callbreak-panel li {
+  display: grid;
+  grid-template-columns: 1fr auto 48px;
+  gap: 10px;
+}
+
+.callbreak-panel li strong {
+  text-align: right;
+}
+
+.callbreak-panel .is-good {
+  color: var(--good);
+}
+
+.callbreak-panel .is-bad {
+  color: var(--danger);
+}
+
+.callbreak-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.callbreak-bar p {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.parlor-root .callbreak-bar .parlor-btn {
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.callbreak-hand {
+  position: relative;
+  flex: none;
+  margin-top: 6px;
+}
+
+.parlor-root .callbreak-card {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  transition: transform 160ms var(--ease), left 240ms var(--ease);
+  animation: parlor-rise 300ms var(--ease) backwards;
+}
+
+.parlor-root .callbreak-card.is-legal {
+  transform: translateY(-6px);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.parlor-root .callbreak-card.is-dim {
+  filter: brightness(0.62);
+}
+
+@media (hover: hover) {
+  .parlor-root .callbreak-card.is-legal:hover {
+    transform: translateY(-13px);
+  }
+}
+
+/* ------------------------------------------------------- short screens */
+
+@media (max-height: 620px) {
+  .parlor-hero p {
+    display: none;
+  }
+
+  .parlor-mode span {
+    display: none;
+  }
+
+  .police-seat {
+    padding: 4px;
+  }
+
+  .police-seat > .parlor-btn,
+  .police-seat__note {
+    min-height: 30px;
+  }
+
+  .parlor-root .police-headline {
+    padding: 4px 8px;
+    font-size: 0.85rem;
+  }
+
+  .parlor-root .police-foot .parlor-btn {
+    min-height: 32px;
+  }
+}
+
+/* A phone on its side: the four in a row, and the hand under a low table. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .police-seats {
+    grid-template: minmax(0, 1fr) / repeat(4, minmax(0, 1fr));
+  }
+
+  .parlor-root .parlor-header {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .parlor-header p {
+    display: none;
+  }
+
+  .callbreak-felt {
+    border-width: 3px;
+    border-radius: 18px;
+  }
+
+  .callbreak-felt .callbreak-seat.is-top {
+    left: 6px;
+    transform: none;
+    top: 4px;
+  }
+
+  .callbreak-felt .callbreak-seat.is-left {
+    bottom: 4px;
+  }
+
+  .callbreak-hand {
+    margin-top: 2px;
+  }
+
+  .callbreak-bar .callbreak-seat {
+    display: none;
+  }
+
+  .callbreak-panel {
+    padding: 6px;
+    gap: 3px;
+  }
+}
+
+@keyframes parlor-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes parlor-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@keyframes parlor-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  60% {
+    scale: 1.15;
+  }
+}
+
+@keyframes parlor-unfold {
+  from {
+    opacity: 0;
+    transform: rotateY(90deg) scale(0.9);
+  }
+}
+
+@keyframes parlor-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes parlor-glow {
+  50% {
+    box-shadow: 0 0 0 3px rgba(245, 184, 31, 0.45);
+  }
+}
+
+@keyframes parlor-fall {
+  to {
+    transform: translate(20px, 110vh) rotate(720deg);
+  }
+}
+
+@keyframes parlor-wait {
+  to {
+    background-size: 100% 100%, auto;
+  }
+}
+
+@keyframes callbreak-from-bottom {
+  from {
+    opacity: 0;
+    transform: translate(0, calc(var(--card) * 2));
+  }
+}
+
+@keyframes callbreak-from-top {
+  from {
+    opacity: 0;
+    transform: translate(0, calc(var(--card) * -2));
+  }
+}
+
+@keyframes callbreak-from-left {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--card) * -2.4), 0);
+  }
+}
+
+@keyframes callbreak-from-right {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--card) * 2.4), 0);
+  }
+}
+
+@keyframes callbreak-go-bottom {
+  to {
+    opacity: 0;
+    transform: translate(0, calc(var(--card) * 2.2));
+  }
+}
+
+@keyframes callbreak-go-top {
+  to {
+    opacity: 0;
+    transform: translate(0, calc(var(--card) * -2.2));
+  }
+}
+
+@keyframes callbreak-go-left {
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--card) * -2.6), 0);
+  }
+}
+
+@keyframes callbreak-go-right {
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--card) * 2.6), 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parlor-root *,
+  .parlor-root *::before,
+  .parlor-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .parlor-confetti {
+    display: none;
+  }
+}

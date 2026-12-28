@@ -1,0 +1,449 @@
+/* The 8 Ball table. Colours of the chrome come from .parlor-root. */
+
+.pool-table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pool-players {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pool-player {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.pool-player.is-turn {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.pool-player__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.8rem;
+}
+
+.pool-player__text > * {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.pool-player__text > span {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.pool-tray,
+.pool-down {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.pool-down {
+  flex-basis: 100%;
+  justify-content: center;
+}
+
+.pool-mini {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ball);
+}
+
+.pool-mini.is-stripe {
+  background: linear-gradient(#f8f5ea 22%, var(--ball) 22% 78%, #f8f5ea 78%);
+}
+
+.pool-mini.is-free {
+  border: 1px solid var(--line);
+  background: none;
+}
+
+.pool-mini > span {
+  display: none;
+}
+
+.pool-down .pool-mini,
+.pool-tray .pool-mini[data-mini="8"] {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.pool-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 6px;
+}
+
+.pool-table.is-portrait .pool-main {
+  flex-direction: column;
+}
+
+.pool-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pool-frame {
+  position: absolute;
+}
+
+.pool-art,
+.pool-play {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pool-art {
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+.pool-play {
+  overflow: visible;
+  touch-action: none;
+  outline: none;
+}
+
+.pool-play.is-active {
+  cursor: crosshair;
+}
+
+.pool-play:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pool-number {
+  font-size: 18px;
+  font-weight: 800;
+  fill: #10151c;
+}
+
+/* ------------------------------------------------------------------ aim */
+
+.pool-aim,
+.pool-cue {
+  pointer-events: none;
+}
+
+.pool-line line {
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 14 16;
+}
+
+.pool-line .pool-line__edge {
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 11;
+}
+
+.pool-line.is-object line:not(.pool-line__edge) {
+  stroke: #ffe27a;
+  stroke-dasharray: none;
+}
+
+.pool-line.is-faint {
+  opacity: 0.55;
+}
+
+.pool-aim.is-them,
+.pool-aim.is-bot {
+  opacity: 0.75;
+}
+
+.pool-ghost {
+  fill: rgba(255, 255, 255, 0.14);
+  stroke: #fff;
+  stroke-width: 5;
+}
+
+.pool-ghost.is-wrong,
+.pool-cross {
+  fill: none;
+  stroke: #ff6b76;
+  stroke-width: 7;
+}
+
+.pool-hand {
+  fill: none;
+  stroke: #ffe27a;
+  stroke-width: 6;
+  stroke-dasharray: 18 12;
+}
+
+.pool-cue.is-striking {
+  animation: pool-strike 380ms ease-out both;
+}
+
+@keyframes pool-strike {
+  0% {
+    transform: translateX(-30px);
+    opacity: 1;
+  }
+  35% {
+    transform: translateX(34px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(34px);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------- controls */
+
+.pool-controls {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 56px;
+  min-height: 0;
+}
+
+.pool-table.is-portrait .pool-controls {
+  flex-direction: row;
+  width: 100%;
+}
+
+.pool-power {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  cursor: grab;
+  touch-action: none;
+}
+
+.pool-power.is-vertical {
+  width: 100%;
+  height: auto;
+}
+
+.pool-power.is-off {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pool-power:focus-visible,
+.pool-spin__ball:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pool-power__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(90deg, #34d399, #f5b81f 60%, #ef4444) 0 0 / 100vw;
+}
+
+.pool-power.is-vertical .pool-power__fill {
+  right: 0;
+  bottom: auto;
+  background: linear-gradient(#34d399, #f5b81f 60%, #ef4444) 0 0 / 100% 100vh;
+}
+
+.pool-power__text {
+  position: relative;
+  font-size: 0.8rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.pool-power.is-vertical .pool-power__text {
+  writing-mode: vertical-rl;
+}
+
+.pool-spin {
+  flex: none;
+}
+
+.pool-root .pool-spin__button,
+.pool-spin__ball {
+  position: relative;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #d9d3bf 75%);
+}
+
+.pool-root .pool-spin__button {
+  width: 44px;
+  height: 44px;
+}
+
+.pool-root .pool-spin__button:disabled {
+  opacity: 0.45;
+}
+
+.pool-spin__dot {
+  position: absolute;
+  width: 20%;
+  height: 20%;
+  border-radius: 50%;
+  background: #d8262f;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.pool-spin__panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 7;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: min(230px, 90%);
+  max-height: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--raised);
+  transform: translate(-50%, -50%);
+}
+
+.pool-spin__ball {
+  width: min(140px, 30vh);
+  height: min(140px, 30vh);
+  margin: 0 30px;
+  touch-action: none;
+}
+
+/* ------------------------------------------------------- over the table */
+
+.pool-root .pool-pocket {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 3px dashed #ffe27a;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-weight: 800;
+  transform: translate(-50%, -50%);
+}
+
+.pool-root .pool-pocket[aria-pressed="true"] {
+  border-style: solid;
+  background: #141a22;
+}
+
+.pool-said {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: 92%;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: parlor-fade 200ms both;
+}
+
+.pool-said.is-foul {
+  border-color: var(--danger);
+}
+
+.pool-said.is-good {
+  border-color: var(--good);
+}
+
+.pool-choice {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(280px, 94%);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--raised);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.pool-hint {
+  flex: none;
+  min-height: 1.2em;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.pool-sr {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pool-cue.is-striking {
+    display: none;
+  }
+
+  .pool-said {
+    animation: none;
+  }
+}

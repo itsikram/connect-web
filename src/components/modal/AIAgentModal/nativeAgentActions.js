@@ -65,6 +65,9 @@ const ACTIONS = [
   ["OPEN_LUDO", "Open Ludo"],
   ["INVITE_LUDO_PLAYER", "Invite Ludo player", true, false, "userName | userId"],
   ["INVITE_CARROM_PLAYER", "Invite carrom player", true, false, "userName | userId"],
+  ["INVITE_CHORPOLICE_PLAYER", "Invite Chor Police player", true, false, "userName | userId"],
+  ["INVITE_CALLBREAK_PLAYER", "Invite Call Break player", true, false, "userName | userId"],
+  ["INVITE_POOL_PLAYER", "Invite pool player", true, false, "userName | userId"],
   ["navigate_home", "Open Home"],
   ["navigate_connects", "Open Connects"],
   ["navigate_videos", "Open Videos"],
@@ -97,6 +100,9 @@ const ACTIONS = [
   ["start_ludo", "Start Ludo"],
   ["start_chess", "Start Chess"],
   ["start_carrom", "Start Carrom"],
+  ["start_chor_police", "Start Chor Police"],
+  ["start_call_break", "Start Call Break"],
+  ["start_pool", "Start 8 Ball Pool"],
   ["speak_text", "Read text aloud", false, false, "messageText"],
   ["logout", "Log out", true, true],
   ["clear_agent_chat", "Clear agent chat", true, true],
@@ -161,6 +167,11 @@ const ACTION_ALIASES = {
   INVITE_CARROM: "INVITE_CARROM_PLAYER",
   INVITE_CARROM_FRIEND: "INVITE_CARROM_PLAYER",
   INVITE_FRIEND_TO_CARROM: "INVITE_CARROM_PLAYER",
+  INVITE_CHORPOLICE: "INVITE_CHORPOLICE_PLAYER",
+  INVITE_CALLBREAK: "INVITE_CALLBREAK_PLAYER",
+  INVITE_POOL: "INVITE_POOL_PLAYER",
+  INVITE_CHOR_POLICE: "INVITE_CHORPOLICE_PLAYER",
+  INVITE_CALL_BREAK: "INVITE_CALLBREAK_PLAYER",
   ADD_NOTE: "CREATE_NOTE",
   NEW_NOTE: "CREATE_NOTE",
   WRITE_NOTE: "CREATE_NOTE",
@@ -201,6 +212,12 @@ const ACTION_ALIASES = {
   PLAY_CHESS: "start_chess",
   OPEN_CARROM: "start_carrom",
   PLAY_CARROM: "start_carrom",
+  OPEN_CHOR_POLICE: "start_chor_police",
+  PLAY_CHOR_POLICE: "start_chor_police",
+  OPEN_CALL_BREAK: "start_call_break",
+  PLAY_CALL_BREAK: "start_call_break",
+  OPEN_POOL: "start_pool",
+  PLAY_POOL: "start_pool",
   PLAY_LUDO: "start_ludo",
   FITNESS_DASHBOARD: "FITNESS_SUMMARY",
   FITNESS_RECOMMENDATIONS: "FOOD_RECOMMENDATIONS",
@@ -304,6 +321,9 @@ const SCREEN_ROUTES = {
   ludo: "/ludo-game",
   chess: "/chess-game",
   carrom: "/carrom-game",
+  chorpolice: "/chor-police-game",
+  callbreak: "/call-break-game",
+  pool: "/pool-game",
   youtube: "/youtube",
   mediaplayer: "/media-player",
   downloads: "/downloads",
@@ -353,7 +373,7 @@ const KNOWN_CLEAN_PATHS = new Map(
   [...KNOWN_PATHS].filter((path) => path.startsWith("/")).map((path) => [cleanPath(path), path]),
 );
 // Pages whose own sub-pages may be opened directly.
-const OPEN_SECTIONS = /^\/(?:health|rehab|ludo-game|chess-game|carrom-game|watch|post|story|message)\/[\w-]+(?:\/[\w-]+)?$/i;
+const OPEN_SECTIONS = /^\/(?:health|rehab|ludo-game|chess-game|carrom-game|chor-police-game|call-break-game|pool-game|watch|post|story|message)\/[\w-]+(?:\/[\w-]+)?$/i;
 
 /** A real page for a path the model wrote, or null. */
 const resolvePath = (path) => {
@@ -624,6 +644,18 @@ export const nativeActionToWebIntent = (raw = {}) => {
       return intent("INVITE_CARROM", { targetName: person, targetId: personId, ...nativeAction });
     case "start_carrom":
       return intent("CREATE_CARROM", { ...nativeAction });
+    case "INVITE_CHORPOLICE_PLAYER":
+      return intent("INVITE_CHORPOLICE", { targetName: person, targetId: personId, ...nativeAction });
+    case "start_chor_police":
+      return intent("CREATE_CHORPOLICE", { ...nativeAction });
+    case "INVITE_CALLBREAK_PLAYER":
+      return intent("INVITE_CALLBREAK", { targetName: person, targetId: personId, ...nativeAction });
+    case "start_call_break":
+      return intent("CREATE_CALLBREAK", { ...nativeAction });
+    case "INVITE_POOL_PLAYER":
+      return intent("INVITE_POOL", { targetName: person, targetId: personId, ...nativeAction });
+    case "start_pool":
+      return intent("CREATE_POOL", { ...nativeAction });
     case "speak_text":
       return intent("SPEAK_TEXT", {
         messageText: text(parameters.messageText, parameters.text, raw.messageText),

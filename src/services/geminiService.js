@@ -68,6 +68,9 @@ const ACTION_PARAM_HINTS = {
   INVITE_LUDO: `${PERSON} (comma-separate several)`,
   INVITE_CHESS: PERSON,
   INVITE_CARROM: PERSON,
+  INVITE_CHORPOLICE: PERSON,
+  INVITE_CALLBREAK: PERSON,
+  INVITE_POOL: PERSON,
   ACCEPT_CONNECT: "searchQuery=requester name (optional)",
   DECLINE_CONNECT: "searchQuery=requester name (optional)",
   NAVIGATE: "targetRoute (from ROUTES)",
@@ -335,7 +338,7 @@ const extractJsonObject = (text = "") => {
 const AGENT_JSON_PROMPT = `Connect command parser. Return JSON only:
 {"reply":"","actions":[],"ask":{"field":null,"question":null}}
 Use at most 1 action. Never guess names; resolve him/that/yes from context.
-NAVIGATE routes: / /message /connects /watch /notes /tasks /settings /ludo-game /carrom-game /yt-download.`;
+NAVIGATE routes: / /message /connects /watch /notes /tasks /settings /ludo-game /carrom-game /chor-police-game /call-break-game /pool-game /yt-download.`;
 
 const omitEmpty = (value) => {
   if (Array.isArray(value)) {

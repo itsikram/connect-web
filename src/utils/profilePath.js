@@ -5,7 +5,7 @@
 // the static route, so such profiles keep using their id in the URL.
 const RESERVED_PROFILE_SLUGS = new Set([
   "about", "account", "admin", "api", "assets", "blogs", "cache", "calendar",
-  "call", "camera", "carrom-game", "chess-game", "comments", "connects", "contact",
+  "call", "camera", "call-break-game", "carrom-game", "chess-game", "chor-police-game", "pool-game", "comments", "connects", "contact",
   "downloads", "emotion-detector", "expo", "face", "fitness", "flashcards", "forgot-password",
   "groups", "habits", "health", "home", "images", "login", "logout",
   "ludo-game", "marketplace", "media-player", "menu", "message", "notes", "notification",

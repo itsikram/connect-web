@@ -3,6 +3,8 @@
  * Rewrites common command phrases into English the local intent parser already understands.
  */
 
+import { PARLOR_AGENT } from "./parlorAgent";
+
 const STRONG_TOKENS = new Set([
   "pathao",
   "pathan",
@@ -279,6 +281,20 @@ const COMMAND_REWRITES = [
     /^(?:carr?[ao]m|k[ae]rr?om)(?:\s+(?:khela|board))?\s+(?:(?:shuru|suru|start|create)\s*)?kor(?:o|un)?$/i,
     () => "create carrom game",
   ],
+  ...PARLOR_AGENT.flatMap((game) => [
+    [
+      new RegExp(`^(.+?)\\s+ke\\s+${game.words}(?:\\s+(?:khela|game))?(?:\\s+(?:te|e))?(?:\\s+khelte)?\\s+(?:invite\\s+)?kor(?:o|un)?$`, "i"),
+      (match) => `invite ${trimName(match[1])} to ${game.name.toLowerCase()}`,
+    ],
+    [
+      new RegExp(`^(.+?)(?:\\s+e?r)?\\s+(?:sathe|sathei|niye|nia)\\s+${game.words}(?:\\s+(?:khela|game))?\\s+(?:khel(?:o|un|bo)|kor(?:o|un)?)$`, "i"),
+      (match) => `play ${game.name.toLowerCase()} with ${trimName(match[1])}`,
+    ],
+    [
+      new RegExp(`^${game.words}(?:\\s+(?:khela|game))?\\s+(?:(?:shuru|suru|start|create)\\s*)?kor(?:o|un)?$`, "i"),
+      () => `create ${game.name.toLowerCase()} game`,
+    ],
+  ]),
   [
     /^(.+?)(?:\s+er|\s+r|'s)\s+profile(?:\s+e)?(?:\s+(?:jao|jan|dekho|dekhen|open|kholo))?$/i,
     (match) => `go to ${trimName(match[1])}'s profile`,
