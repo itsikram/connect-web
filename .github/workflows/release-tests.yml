@@ -1,0 +1,87 @@
+# Test only, never merge: the website's whole test suite and its production build.
+name: Release tests (test only)
+
+on:
+  push:
+    branches: ['test/release-checks-2441']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tests-2441
+  cancel-in-progress: true
+
+jobs:
+  jest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          path: web
+      # The Ludo and chess tests run the real game server from beside the website
+      - uses: actions/checkout@v5
+        with:
+          repository: itsikram/connect-server
+          ref: web-hosting-delux-compatible
+          persist-credentials: false
+          path: server
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install the server's packages
+        working-directory: server
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund || npm install --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Install
+        working-directory: web
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+      # This Jest is too old to split its tests itself: every sixth file goes to this part
+      - name: Tests, part ${{ matrix.part }} of 6
+        working-directory: web
+        run: |
+          git ls-files src | grep -E '\.test\.jsx?$' | sort | awk 'NR % 6 == ${{ matrix.part }} % 6' > /tmp/files
+          echo "$(wc -l < /tmp/files) test files"; test -s /tmp/files
+          CI=true npx react-scripts test --watchAll=false --testTimeout=30000 --runTestsByPath $(cat /tmp/files)
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Server page tests
+        run: ls scripts/*.test.js && node --test scripts/*.test.js
+      - name: Production build
+        run: CI=false NODE_OPTIONS=--max-old-space-size=8192 npm run build 2>&1 | tee /tmp/build.log
+      # react-scripts can print type errors, write no scripts and still say it worked
+      - name: The build really made the site
+        run: |
+          ! grep -nE 'type errors|Failed to compile|ERROR in' /tmp/build.log
+          n=$(ls build/static/js/*.js | wc -l); echo "$n script files, $(du -sh build | cut -f1)"
+          test "$n" -gt 20
+          test -s build/index.html && test -s build/asset-manifest.json
+          node -e '
+            const m=require("./build/asset-manifest.json"),fs=require("fs");
+            const missing=Object.values(m.files).filter(f=>/^\//.test(f)&&!fs.existsSync("build"+f));
+            console.log(Object.keys(m.files).length+" files listed, missing: "+missing.length);
+            if(missing.length)process.exit(1)'
+      - name: The site's own server answers
+        run: |
+          PORT=4123 node server.js > /tmp/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4123/ && break; sleep 1; done
+          for p in / /login /asset-manifest.json /sw.js; do printf '%s %s\n' "$(curl -s -o /tmp/o -w '%{http_code} %{size_download}' -A 'Mozilla/5.0' http://127.0.0.1:4123$p)" "$p"; done | tee /tmp/codes
+          ! grep -vE '^200 ' /tmp/codes || { tail -30 /tmp/server.log; exit 1; }
