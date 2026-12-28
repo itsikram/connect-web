@@ -32,7 +32,7 @@ const TILE_EXTRAS = {
   chess: { words: "play board games computer online with a friend pass and play" },
   carrom: { words: "carom karom caram striker board games play friend computer ক্যারাম" },
   chorpolice: { words: "chor police chor dakat babu thief robber chit paper game play friend computer চোর পুলিশ ডাকাত বাবু" },
-  callbreak: { words: "call break callbreak cards card game taas tash spades trick bid play friend computer কল ব্রেক তাস" },
+  callbreak: { words: "call break callbreak cards card game taas tash spades trick bid play friend computer কল ব্রেক তাস", after: true },
   pool: { words: "8 ball eight ball pool billiard billiards snooker cue board game play friend computer পুল বিলিয়ার্ড" },
   "yt-download": { words: "yt save video mp3 mp4" },
   notes: { words: "note write memo ideas" },

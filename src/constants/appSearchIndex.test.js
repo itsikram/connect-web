@@ -69,6 +69,8 @@ describe("searching", () => {
     ["carom", "Screen: Carrom Game"],
     ["striker", "Screen: Carrom Game"],
     ["ক্যারম", "Screen: Carrom Game"],
+    ["call", "Feature: Voice and video calls"],
+    ["call break", "Screen: Call Break"],
     ["bp", "Screen: Blood Pressure"],
     ["todo", "Screen: Tasks"],
     ["music", "Screen: Media Player"],
