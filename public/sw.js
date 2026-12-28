@@ -11,6 +11,9 @@ const THUMBNAIL_CACHE_NAME = "connect-thumbnails-v1";
 // The face model for expressions, saved by the page
 // (src/utils/onDeviceExpressions.js) so it is downloaded once per device.
 const FACE_MODEL_CACHE_NAME = "connect-face-model-v1";
+// My own profile kept for use without internet, with the pictures at its top
+// (src/offline/myProfileCache.js).
+const MY_PROFILE_CACHE_NAME = "connect-my-profile-v1";
 const ASSET_MANIFEST_URL = "/asset-manifest.json";
 // The accounts signed in on this browser, written by the page. Same names as in
 // src/utils/accountWorker.js.
@@ -255,7 +258,11 @@ async function respondWithThumbnail(request) {
     const saved = await cache.match(request.url);
     if (saved) return saved;
   } catch (_) {}
-  return fetch(request);
+  return fetch(request).catch(async (error) => {
+    const picture = await savedProfilePicture(request.url);
+    if (picture) return picture;
+    throw error;
+  });
 }
 
 let imageTrimTimer = null;
@@ -291,6 +298,17 @@ async function fetchAndStoreImage(cache, key) {
   return response;
 }
 
+// The saved copy of a picture at the top of my profile, whatever size was
+// saved. Only after the network failed: it is for being offline.
+async function savedProfilePicture(url) {
+  try {
+    const cache = await caches.open(MY_PROFILE_CACHE_NAME);
+    return await cache.match(url, { ignoreSearch: true });
+  } catch (_) {
+    return undefined;
+  }
+}
+
 async function respondWithCachedImage(event, request, kind) {
   const key = request.url;
   let cache = null;
@@ -312,6 +330,8 @@ async function respondWithCachedImage(event, request, kind) {
       if (response && response.ok) return response;
     } catch (_) {}
   }
+  const saved = await savedProfilePicture(key);
+  if (saved) return saved;
   return respondWithThumbnail(request);
 }
 
@@ -557,7 +577,8 @@ self.addEventListener("activate", (event) => {
               cacheName !== IMAGE_CACHE_NAME &&
               cacheName !== THUMBNAIL_CACHE_NAME &&
               cacheName !== FACE_MODEL_CACHE_NAME &&
-              cacheName !== SESSION_CACHE_NAME
+              cacheName !== SESSION_CACHE_NAME &&
+              cacheName !== MY_PROFILE_CACHE_NAME
             ) {
               console.log("Service Worker: Deleting old cache:", cacheName);
               return caches.delete(cacheName);

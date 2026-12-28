@@ -19,6 +19,19 @@ import ProfilePic from "../components/Profile/ProfilePic";
 import OptionsDropdown from "../components/post/OptionsDropdown";
 import ReportModal from "../components/modal/ReportModal";
 import VerifiedName from "../components/feed/VerifiedName";
+import { useDispatch } from "react-redux";
+import { getProfileSuccess } from "../services/actions/profileActions";
+import { getSessionProfileId } from "../utils/bootCache";
+import { showErrorToast } from "../utils/toastUtils";
+import { screenImage } from "../utils/imageUrl";
+import { sanitizeProfileImageUrl } from "../utils/profileImage";
+import {
+  isOfflineError,
+  readMyProfile,
+  saveMyProfile,
+  saveMyProfilePicture,
+} from "../offline/myProfileCache";
+import { setSectionOffline, useProfileOffline } from "../offline/offlineState";
 
 let Profile = (props) => {
   let params = useParams();
@@ -26,6 +39,8 @@ let Profile = (props) => {
   let navigate = useNavigate();
   let myProfileData = useSelector((state) => state.profile) || {};
   let myProfileId = myProfileData._id;
+  const dispatch = useDispatch();
+  const offline = useProfileOffline();
   let [profileData, setProfileData] = useState(null);
   let [profileLoading, setProfileLoading] = useState(true);
   let [loadedProfileIdentifier, setLoadedProfileIdentifier] = useState(null);
@@ -92,6 +107,19 @@ let Profile = (props) => {
         setLoadedProfileIdentifier(profileIdentifier);
       } catch (e) {
         console.error("Failed to load profile:", e);
+        // My own page without internet, when the app has not loaded my
+        // profile yet: the copy saved in this browser.
+        const ownId = getSessionProfileId();
+        const saved = await readMyProfile(ownId, "profile");
+        if (
+          active &&
+          saved &&
+          (profileIdentifier === ownId || profileIdentifier === saved.username)
+        ) {
+          if (!myProfileData._id) dispatch(getProfileSuccess(saved));
+          setProfileData(saved);
+          setLoadedProfileIdentifier(profileIdentifier);
+        }
       } finally {
         if (active) {
           setProfileLoading(false);
@@ -133,6 +161,78 @@ let Profile = (props) => {
 
     return () => { active = false; };
   }, [profileData?._id, isAuth, isConnect]);
+
+  // Keep my own profile and the two pictures at its top for offline use.
+  const ownPage = Boolean(profileData?._id) && profileData._id === getSessionProfileId();
+  useEffect(() => {
+    if (!ownPage) return;
+    const current = myProfileData._id === profileData._id ? myProfileData : profileData;
+    saveMyProfile(current._id, "profile", current);
+    saveMyProfilePicture(current._id, "cover", screenImage(current.coverPic || "", 1280));
+    saveMyProfilePicture(
+      current._id,
+      "avatar",
+      sanitizeProfileImageUrl(current.profilePic || "", 400),
+    );
+  }, [ownPage, profileData, myProfileData, offline]);
+
+  // My own page asks the server each time it is opened: that brings the saved
+  // copy up to date, and notices when there is no internet (also on Wi-Fi with
+  // none). Without it, it asks again now and then until there is.
+  useEffect(() => {
+    if (!ownPage) return undefined;
+    let active = true;
+    let timer = null;
+    let offlineSeen = false;
+    const look = async () => {
+      clearTimeout(timer);
+      try {
+        const response = await api.get("/profile", {
+          params: { profileId: profileData._id },
+          skipGetCache: true,
+        });
+        const fresh = response?.data?.profile || response?.data;
+        if (!active) return;
+        offlineSeen = false;
+        setSectionOffline("profile", false);
+        if (fresh?._id === profileData._id) {
+          dispatch(getProfileSuccess(fresh));
+          setProfileData((current) => (current?._id === fresh._id ? { ...current, ...fresh } : current));
+        }
+      } catch (error) {
+        if (!active || !isOfflineError(error)) return;
+        offlineSeen = true;
+        setSectionOffline("profile", true);
+        timer = setTimeout(look, 15000);
+      }
+    };
+    const back = () => {
+      if (offlineSeen) look();
+    };
+    look();
+    window.addEventListener("online", back);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      window.removeEventListener("online", back);
+      setSectionOffline("profile", false);
+    };
+  }, [ownPage, profileData?._id]);
+
+  // Without internet, what needs it says so instead of doing nothing.
+  useEffect(() => {
+    if (!api.interceptors?.response?.use) return undefined;
+    let last = 0;
+    const id = api.interceptors.response.use(undefined, (error) => {
+      const method = String(error?.config?.method || "get").toLowerCase();
+      if (method !== "get" && isOfflineError(error) && Date.now() - last > 3000) {
+        last = Date.now();
+        showErrorToast("No internet connection.");
+      }
+      return Promise.reject(error);
+    });
+    return () => api.interceptors.response.eject(id);
+  }, []);
 
   let profilePath = profileData ? getProfilePath(profileData) : "/";
 
@@ -200,6 +300,11 @@ let Profile = (props) => {
           </div>
         ) : (
           <>
+            {offline && ownPage && (
+              <div className="profile-offline-note" role="status">
+                No internet. Showing what was saved in this browser.
+              </div>
+            )}
             <div className="profile-header">
               <CoverPic profileData={profileData}></CoverPic>
               <div className="profile-info-container">

@@ -7689,3 +7689,25 @@ html {
   border-top-left-radius: 0 !important;
   border-bottom-left-radius: 0 !important;
 }
+
+// Profile page without internet (src/offline).
+.profile-offline-note {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.18);
+  font-size: 13px;
+  text-align: center;
+}
+
+.profile-image-unavailable {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.18);
+  font-size: 12.5px;
+  text-align: center;
+}

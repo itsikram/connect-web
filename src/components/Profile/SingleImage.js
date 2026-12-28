@@ -8,10 +8,15 @@ import { useEffect } from 'react';
 const SingleImage = ({ imageData, setImageIndex, setIsLightbox, imageIndex }) => {
     const isVideo = isVideoFileUrl(imageData.photos)
     let [isLoaded, setIsloaded] = useState(isVideo)
+    // A picture that was never downloaded cannot show without internet.
+    let [failed, setFailed] = useState(false)
 
     useEffect(() => {
         if (isVideo) return
-        checkImgLoading(sizedImage(imageData.photos, 320), setIsloaded)
+        checkImgLoading(sizedImage(imageData.photos, 320), (loaded) => {
+            setIsloaded(loaded)
+            setFailed(!loaded)
+        })
     }, [])
 
     let handleImageClick = useCallback((e) => {
@@ -41,6 +46,14 @@ const SingleImage = ({ imageData, setImageIndex, setIsLightbox, imageIndex }) =>
                         </Link> */}
                         </div>
                     </>
+
+                    : failed ?
+
+                    <div className='image-item'>
+                        <div className='profile-image-container profile-image-unavailable'>
+                            Not available offline
+                        </div>
+                    </div>
 
                     :
 

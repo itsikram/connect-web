@@ -10,6 +10,7 @@ import $ from 'jquery'
 import PostSkeleton from "../../skletons/post/PostSkeleton";
 import { useRef } from "react";
 import { fetchProfileCached } from "../../utils/requestCache";
+import useProfileSection from "../../offline/useProfileSection";
 
 
 let ProfileVideos = () => {
@@ -17,19 +18,11 @@ let ProfileVideos = () => {
     let myProfileData = useSelector(state => state.profile) || {}
     let isAuth = myProfileData._id === profile || myProfileData.username === profile
     let [profileData, setProfileData] = useState(false)
-    const [watches,setWatches] = useState([])
+    const { items: watches, setItems: setWatches, ready, unavailable } = useProfileSection('videos', profile, () =>
+        api.get('/watch/myWatchs', { params: { profile } })
+            .then(res => (Array.isArray(res.data) ? res.data : res.data?.watchs || [])))
     const nfWatches = useRef();
     useEffect(() => {
-        api.get('/watch/myWatchs',{
-            params: {
-                profile
-            }
-        }).then(res => {
-            if(res.status === 200) {
-                setWatches(res.data)
-            }
-        })
-
         fetchProfileCached(profile, { ttlMs: 60000, storageTtlMs: 300000 })
             .then((profileResponse) => {
                 setProfileData(profileResponse)
@@ -75,6 +68,10 @@ let ProfileVideos = () => {
                             onDelete={(deletedId) => setWatches(prev => prev.filter(item => item._id !== deletedId))}
                         ></Watch>
                     })
+                    : ready ?
+                    <div className="no-posts-message text-center py-4">
+                        <p>{unavailable ? 'Connect to the internet to load your videos.' : 'No videos yet'}</p>
+                    </div>
                     :
                     <PostSkeleton  count={3}/>
                 

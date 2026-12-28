@@ -1,39 +1,30 @@
-import React, { Fragment, useEffect, useState } from 'react';
+import React, { Fragment } from 'react';
 import useProfileRouteId from "../../hooks/useProfileRouteId";
 import api from '../../api/api';
 import { useSelector } from 'react-redux'
 import PFI from './PFI';
 import PfiSkleton from '../../skletons/profile/PfiSkleton';
+import useProfileSection from '../../offline/useProfileSection';
 const ProfileConnects = () => {
 
     let myProfile = useSelector(state => state.profile)
-    let [connectsData, setConnectsData] = useState([])
-    let [hasConnectsData, setHasConnectsData] = useState(true)
-    let [isAuth, setIsAuth] = useState(false)
-
     let profileId = useProfileRouteId()
+    const isAuth = profileId === myProfile._id
 
-    useEffect(() => {
-        let isAuth = profileId === myProfile._id ? true : false
-        setIsAuth(isAuth)
+    const { items: connectsData, ready, unavailable } = useProfileSection('connects', profileId, () =>
         api.get('/connects/getConnects', {
             params: {
                 profile: profileId,
                 _t: Date.now()
             }
-
         }).then(res => {
-            setHasConnectsData(res.data.length > 0 ? true : false)
             const seen = new Set()
-            setConnectsData((Array.isArray(res.data) ? res.data : []).filter((connect) => {
+            return (Array.isArray(res.data) ? res.data : []).filter((connect) => {
                 if (!connect?._id || seen.has(connect._id)) return false
                 seen.add(connect._id)
                 return true
-            }))
-        }).catch(e => console.log(e))
-
-    }, [profileId, myProfile])
-
+            })
+        }), [myProfile])
 
     return (
         <Fragment>
@@ -63,9 +54,10 @@ const ProfileConnects = () => {
                         :
                         <>
                             {
-                                hasConnectsData && <div className='connect-items-container'>
+                                !ready ? <div className='connect-items-container'>
                                     <PfiSkleton count={6} />
                                 </div>
+                                : unavailable && <p>Connect to the internet to load your connects.</p>
                             }
 
                         </>
