@@ -22,10 +22,10 @@ const profiles = {
 let dir, api, site, port;
 
 const listen = (server) => new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server.address().port)));
-const get = (url) =>
+const get = (url, headers = {}) =>
   new Promise((resolve, reject) => {
     const target = new URL(url);
-    http.get({ host: target.hostname, port: target.port, path: url.slice(target.origin.length), agent: false }, (res) => {
+    http.get({ host: target.hostname, port: target.port, path: url.slice(target.origin.length), agent: false, headers }, (res) => {
       let body = "";
       res.setEncoding("utf8");
       res.on("data", (chunk) => (body += chunk));
@@ -50,7 +50,7 @@ before(async () => {
   const probe = http.createServer();
   port = await listen(probe);
   await new Promise((resolve) => probe.close(resolve));
-  site = spawn(process.execPath, ["server.js"], { cwd: dir, env: { ...process.env, PORT: String(port), PORTFOLIO_API_BASES: `http://127.0.0.1:${apiPort}` }, stdio: ["ignore", "pipe", "ignore"] });
+  site = spawn(process.execPath, ["server.js"], { cwd: dir, env: { ...process.env, PORT: String(port), PORTFOLIO_API_BASES: `http://127.0.0.1:${apiPort}`, APPLE_TEAM_ID: "" }, stdio: ["ignore", "pipe", "ignore"] });
   await new Promise((resolve) => site.stdout.once("data", resolve));
 });
 after(async () => {
@@ -128,4 +128,35 @@ test("scripts written into the page run for visitors only", () => {
   // A whole CDN would serve anybody's script.
   for (const rules of [visitor, signedIn]) assert.ok(!rules.includes("https://cdn.jsdelivr.net"));
   assert.ok(scriptRules("localhost", true).includes("'unsafe-inline'"), "the development server");
+});
+
+// Android accepts the file only from the address itself, never after a redirect.
+test("tells Android which apps may open links, on both hosts", async () => {
+  for (const host of ["connect-bd.online", "www.connect-bd.online"]) {
+    const { status, headers, body } = await get(`http://127.0.0.1:${port}/.well-known/assetlinks.json`, { Host: host });
+    assert.equal(status, 200, host);
+    assert.equal(headers["content-type"], "application/json");
+    const apps = JSON.parse(body);
+    assert.deepEqual(apps.map((app) => app.target.package_name), ["com.connect.app", "online.connectbd.app"]);
+    for (const { relation, target } of apps) {
+      assert.deepEqual(relation, ["delegate_permission/common.handle_all_urls"]);
+      assert.equal(target.namespace, "android_app");
+      assert.ok(target.sha256_cert_fingerprints.length > 0);
+      for (const key of target.sha256_cert_fingerprints) assert.match(key, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    }
+  }
+  const page = await get(`http://127.0.0.1:${port}/login`, { Host: "www.connect-bd.online" });
+  assert.equal(page.status, 301);
+  assert.equal(page.headers.location, "https://connect-bd.online/login");
+});
+
+test("tells iPhones nothing until the Apple team is known", async () => {
+  assert.equal((await get(`http://127.0.0.1:${port}/.well-known/apple-app-site-association`)).status, 404);
+  const source = fs.readFileSync(process.env.SERVER_JS || path.join(root, "server.js"), "utf8");
+  const start = source.indexOf("const APPLE_TEAM_ID");
+  const code = source.slice(start, source.indexOf("const sendAppLinkFile"));
+  const files = (team) => vm.runInNewContext(`const ANDROID_APPS = []; ${code} APP_LINK_FILES`, { process: { env: { APPLE_TEAM_ID: team } } });
+  const answer = files("ABCDE12345")["/.well-known/apple-app-site-association"];
+  assert.equal(answer.applinks.details[0].appIDs[0], "ABCDE12345.com.connect.app");
+  assert.ok(!files("not a team")["/.well-known/apple-app-site-association"]);
 });

@@ -916,8 +916,60 @@ const sendIosProfile = (req, res) => {
   });
 };
 
+// --- Links that open in the installed app ----------------------------------
+// Android and Apple ask here which apps may open links to this site instead of
+// the browser. Neither follows a redirect, so www answers by itself.
+// The app's side: src/lib/appLinkTargets.ts and android/.../links in the app.
+const ANDROID_APPS = [
+  {
+    // From this website: signed with our own key (.github/scripts/sign-apk.sh).
+    package_name: "com.connect.app",
+    sha256_cert_fingerprints: [
+      "04:5E:6B:76:BA:F8:D3:BE:6B:8D:9E:57:B3:E6:57:2A:75:A6:4E:93:8C:6C:DB:9B:C3:CF:39:3E:A2:F4:39:FB",
+    ],
+  },
+  {
+    // From Google Play: signed with the keys Google keeps (Play Console, App signing).
+    package_name: "online.connectbd.app",
+    sha256_cert_fingerprints: [
+      // Its first key, then the newer one Google is moving installs to. Keep both.
+      "1D:37:39:67:0A:9D:26:F2:E3:61:DF:07:2E:A7:D4:FF:3B:7C:4B:94:3A:4D:F1:2E:4F:25:46:CD:A2:58:3A:65",
+      "9F:44:E9:9C:BE:02:90:28:90:5F:1B:94:50:C8:68:5F:C4:75:EC:90:20:00:0C:10:D6:9A:E1:4F:B2:59:12:85",
+    ],
+  },
+];
+// The iPhone app needs the Team ID of a paid Apple developer account. Until
+// APPLE_TEAM_ID is set on the server, links stay in Safari.
+const APPLE_TEAM_ID = /^[A-Z0-9]{10}$/.test(process.env.APPLE_TEAM_ID || "") ? process.env.APPLE_TEAM_ID : "";
+const APP_LINK_FILES = {
+  "/.well-known/assetlinks.json": ANDROID_APPS.map((app) => ({
+    relation: ["delegate_permission/common.handle_all_urls"],
+    target: { namespace: "android_app", ...app },
+  })),
+  "/.well-known/apple-app-site-association": APPLE_TEAM_ID && {
+    applinks: { details: [{ appIDs: [`${APPLE_TEAM_ID}.com.connect.app`], components: [{ "/": "*" }] }] },
+  },
+};
+const sendAppLinkFile = (req, res, content) => {
+  if (!content) {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    return res.end("Not found");
+  }
+  const body = JSON.stringify(content);
+  res.writeHead(200, {
+    "Content-Type": "application/json",
+    "Content-Length": Buffer.byteLength(body),
+    "Cache-Control": "public, max-age=3600",
+  });
+  return res.end(req.method === "HEAD" ? undefined : body);
+};
+
 const handleRequest = (req, res) => {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
+  const appLinkFile = String(req.url || "").split("?")[0];
+  if (Object.keys(APP_LINK_FILES).includes(appLinkFile) && (req.method === "GET" || req.method === "HEAD")) {
+    return sendAppLinkFile(req, res, APP_LINK_FILES[appLinkFile]);
+  }
   if (DUPLICATE_HOSTS.has(requestHost(req))) {
     const target = String(req.url || "/").startsWith("/") ? req.url : "/";
     res.writeHead(301, {
