@@ -106,6 +106,21 @@ test("a turn the server ends lets go of the button", async () => {
   expect(talks()).toEqual([true, true]);
 });
 
+test("the microphone is let go after the server ends a turn with the button still held", async () => {
+  const track = fakeMic();
+  const e = createWalkieEngine({ send: () => {}, micIdleMs: 20 });
+  e.join("peer");
+  e.handle("walkie:joined", joined("me1"));
+  e.pressTalk();
+  await settle();
+  e.handle("walkie:floor", { holder: "me1" });
+  e.handle("walkie:floor", { holder: null }); // the time limit for one turn
+  e.releaseTalk(); // the finger lifts afterwards
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  expect(track.stop).toHaveBeenCalled();
+  e.destroy();
+});
+
 test("letting go and pressing again at once keeps the new turn", async () => {
   fakeMic();
   const { e, state, talks } = openSession();

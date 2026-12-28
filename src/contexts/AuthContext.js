@@ -16,6 +16,7 @@ import {
   removeStorageItem,
 } from "../utils/storageUtils";
 import { forgetCachedResources } from "../utils/requestCache";
+import { forgetMyProfile } from "../offline/myProfileCache";
 import { BOOT_SLICES, removeBootCache } from "../utils/bootCache";
 import ProfileCacheManager from "../utils/profileCacheManager";
 import MessageCacheManager from "../utils/messageCacheManager";
@@ -430,10 +431,16 @@ export const AuthProvider = ({ children }) => {
       others.forEach((account) => {
         endAccountNotifications(account.session, account.profileId, null);
       });
-      readAccounts().forEach((account) => forgetAccount(account.userId));
+      readAccounts().forEach((account) => {
+        forgetMyProfile(account.profileId);
+        forgetAccount(account.userId);
+      });
     } else if (userId && !expired) {
       forgetAccount(userId);
     }
+
+    // The profile kept for offline use belongs to this login.
+    forgetMyProfile(ownProfileId);
 
     // What this account has seen must not wait here for the next person. All of
     // it is on the server; what exists only in this browser stays (accountData).
@@ -564,6 +571,7 @@ export const AuthProvider = ({ children }) => {
       const browserId = require("../services/webNotificationService").default.getBrowserId();
       endAccountNotifications(account.session, account.profileId, browserId);
     }
+    forgetMyProfile(account.profileId);
     return forgetAccount(account.userId);
   }, []);
 

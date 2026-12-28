@@ -9,6 +9,7 @@ import api from "../../api/api";
 import $ from 'jquery'
 import PostSkeleton from "../../skletons/post/PostSkeleton";
 import { fetchProfileCached, fetchProfilePostsCached, primeCachedResource } from "../../utils/requestCache";
+import useProfileSection from "../../offline/useProfileSection";
 
 
 let PorfilePosts = () => {
@@ -16,44 +17,42 @@ let PorfilePosts = () => {
     let myProfileData = useSelector(state => state.profile) || {}
     let isAuth = myProfileData._id === profile
     let [profileData, setProfileData] = useState(false)
-    const [posts, setPosts] = useState([])
     const [bio, setBio] = useState(myProfileData.bio)
     let navigate = useNavigate()
     let postContainer = useRef(null)
-    const [hasLoadedPosts, setHasLoadedPosts] = useState(false)
+    // My own posts are also kept for when there is no internet (offline/).
+    const {
+        items: posts,
+        setItems: setPosts,
+        ready: hasLoadedPosts,
+        unavailable,
+    } = useProfileSection('posts', profile, () =>
+        fetchProfilePostsCached(profile, { ttlMs: 60000, storageTtlMs: 180000 }))
 
     useEffect(() => {
         if (!profile) return;
 
-        setHasLoadedPosts(false)
-
-        Promise.all([
-            fetchProfilePostsCached(profile, { ttlMs: 60000, storageTtlMs: 180000 }),
-            fetchProfileCached(profile, { ttlMs: 60000, storageTtlMs: 300000 }),
-        ]).then(([postsResponse, profileResponse]) => {
-            setPosts(Array.isArray(postsResponse) ? postsResponse : [])
-            setProfileData(profileResponse)
-            setBio(profileResponse?.bio || myProfileData.bio || '')
-        }).catch(e => {
-            console.log(e)
-            setPosts([])
-        }).finally(() => {
-            setHasLoadedPosts(true)
-        })
-
+        setBio(myProfileData.bio || '')
+        fetchProfileCached(profile, { ttlMs: 60000, storageTtlMs: 300000 })
+            .then((profileResponse) => {
+                setProfileData(profileResponse)
+                setBio(profileResponse?.bio || myProfileData.bio || '')
+            })
+            .catch(e => console.log(e))
     }, [profile, myProfileData.bio])
 
 
 
     useEffect(() => {
-        if (!profile || !hasLoadedPosts) return
+        // Not an empty list that only says the posts could not be loaded.
+        if (!profile || !hasLoadedPosts || unavailable) return
 
         primeCachedResource(`profilePosts:${profile}`, posts)
-    }, [hasLoadedPosts, posts, profile])
+    }, [hasLoadedPosts, unavailable, posts, profile])
 
     const handlePostDeleted = useCallback((postId) => {
         setPosts(currentPosts => currentPosts.filter(post => post?._id !== postId))
-    }, [])
+    }, [setPosts])
 
     const handlePostUpdated = useCallback((updatedPost) => {
         if (!updatedPost?._id) return
@@ -61,7 +60,7 @@ let PorfilePosts = () => {
         setPosts(currentPosts => currentPosts.map(post =>
             post?._id === updatedPost._id ? { ...post, ...updatedPost } : post
         ))
-    }, [])
+    }, [setPosts])
 
     // handle edit bio functions
     let updateBioData = (e) => {
@@ -133,7 +132,11 @@ let PorfilePosts = () => {
                     {posts.length > 0 ? posts.map((data, index) => {
                         return <Post key={data._id} myProfile={myProfileData} postContainer={postContainer} data={data} index={index} onPostDeleted={handlePostDeleted} onPostUpdated={handlePostUpdated}></Post>
                     })
-                        : hasLoadedPosts ? (
+                        : unavailable ? (
+                            <div className="no-posts-message text-center py-4">
+                                <p>Connect to the internet to load your posts.</p>
+                            </div>
+                        ) : hasLoadedPosts ? (
                             <div className="no-posts-message text-center py-4">
                                 <h4>No posts yet</h4>
                                 <p>{isAuth ? "Share your first post to get started." : "This user hasn't posted anything yet."}</p>

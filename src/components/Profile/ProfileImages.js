@@ -1,31 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import api from '../../api/api';
 import { useLocation } from 'react-router-dom';
 import useProfileRouteId from "../../hooks/useProfileRouteId";
 import SingleImage from './SingleImage';
 import Masonry, { ResponsiveMasonry } from "react-responsive-masonry"
 import Lightbox from '../Message/Lightbox';
+import useProfileSection from '../../offline/useProfileSection';
 const ProfileImages = () => {
 
-    let [profileImages, setProfileImages] = useState([])
     let profile = useProfileRouteId()
     let location = useLocation()
-    let [images, setImages] = useState([])
     let [isLightBox, setIsLightbox] = useState(false);
     let [imageIndex, setImageIndex] = useState(0);
 
 
-    useEffect(() => {
+    const { items: profileImages, unavailable } = useProfileSection('images', profile, () =>
         api.get('profile/getImages', {
             params: {
                 profileId: profile
             }
-        }).then(res => {
-            setProfileImages(res.data)
-            setImages([...res.data.map((imagedata) => imagedata.photos)])
-
-        })
-    }, [location, profile])
+        }).then(res => res.data), [location.key])
+    const images = profileImages.map((imagedata) => imagedata.photos)
 
     // columnsCountBreakPoints={{350: 1, 750: 2, 900: 3}}
     //                 gutterBreakpoints={{350: "12px", 750: "16px", 900: "24px"}}
@@ -52,7 +47,7 @@ const ProfileImages = () => {
 
                                 :
 
-                                <p>No Images To Show</p>
+                                <p>{unavailable ? 'Connect to the internet to load your images.' : 'No Images To Show'}</p>
                         }
                     </Masonry>
                 </ResponsiveMasonry>
