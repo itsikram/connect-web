@@ -308,6 +308,24 @@ const ACTIONS = [
         icon: "fa-carrom",
         prompt: "go to carrom game",
       },
+      {
+        id: "ac_chorpolice",
+        label: "Play Chor Police",
+        icon: "fa-chor-police",
+        prompt: "go to chor police game",
+      },
+      {
+        id: "ac_callbreak",
+        label: "Play Call Break",
+        icon: "fa-call-break",
+        prompt: "go to call break game",
+      },
+      {
+        id: "ac_pool",
+        label: "Play 8 Ball Pool",
+        icon: "fa-pool-8",
+        prompt: "go to 8 ball pool game",
+      },
     ],
   },
 

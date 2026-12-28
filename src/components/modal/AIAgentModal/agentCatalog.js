@@ -4,6 +4,7 @@
  */
 
 import { parseProfilePatch, parseSettingsPatch } from "./agentActionHelpers";
+import { PARLOR_AGENT } from "./parlorAgent";
 
 export const QUERY_TYPES = [
   "search",
@@ -43,12 +44,18 @@ export const AGENT_ACTIONS = {
   INVITE_LUDO: "INVITE_LUDO",
   INVITE_CHESS: "INVITE_CHESS",
   INVITE_CARROM: "INVITE_CARROM",
+  INVITE_CHORPOLICE: "INVITE_CHORPOLICE",
+  INVITE_CALLBREAK: "INVITE_CALLBREAK",
+  INVITE_POOL: "INVITE_POOL",
 
   // Navigation / games
   NAVIGATE: "NAVIGATE",
   CREATE_LUDO: "CREATE_LUDO",
   CREATE_CHESS: "CREATE_CHESS",
   CREATE_CARROM: "CREATE_CARROM",
+  CREATE_CHORPOLICE: "CREATE_CHORPOLICE",
+  CREATE_CALLBREAK: "CREATE_CALLBREAK",
+  CREATE_POOL: "CREATE_POOL",
   LIST_CONNECTS: "LIST_CONNECTS",
   OPEN_CONNECTS: "OPEN_CONNECTS",
   OPEN_MESSAGES: "OPEN_MESSAGES",
@@ -139,6 +146,9 @@ export const CONNECT_REQUIRED_ACTIONS = new Set([
   AGENT_ACTIONS.INVITE_LUDO,
   AGENT_ACTIONS.INVITE_CHESS,
   AGENT_ACTIONS.INVITE_CARROM,
+  AGENT_ACTIONS.INVITE_CHORPOLICE,
+  AGENT_ACTIONS.INVITE_CALLBREAK,
+  AGENT_ACTIONS.INVITE_POOL,
   AGENT_ACTIONS.BLOCK,
   AGENT_ACTIONS.UNBLOCK,
   AGENT_ACTIONS.VIEW_PROFILE,
@@ -163,6 +173,9 @@ export const NO_CONNECT_ACTIONS = new Set([
   AGENT_ACTIONS.CREATE_LUDO,
   AGENT_ACTIONS.CREATE_CHESS,
   AGENT_ACTIONS.CREATE_CARROM,
+  AGENT_ACTIONS.CREATE_CHORPOLICE,
+  AGENT_ACTIONS.CREATE_CALLBREAK,
+  AGENT_ACTIONS.CREATE_POOL,
   AGENT_ACTIONS.LIST_CONNECTS,
   AGENT_ACTIONS.OPEN_MESSAGES,
   AGENT_ACTIONS.OPEN_CONNECTS,
@@ -268,6 +281,9 @@ export const CONNECT_ROUTES = [
   { route: "/ludo-game", label: "Ludo" },
   { route: "/chess-game", label: "Chess" },
   { route: "/carrom-game", label: "Carrom" },
+  { route: "/chor-police-game", label: "Chor Police" },
+  { route: "/call-break-game", label: "Call Break" },
+  { route: "/pool-game", label: "8 Ball Pool" },
   { route: "/marketplace", label: "Marketplace" },
   { route: "/groups", label: "Groups" },
   { route: "/notes", label: "Notes" },
@@ -332,6 +348,11 @@ export const normalizeAgentAction = (action) => {
     PROFILE_INFO: "GET_MY_DETAILS",
     PLAY_CHESS: "CREATE_CHESS",
     PLAY_CARROM: "CREATE_CARROM",
+    PLAY_CHORPOLICE: "CREATE_CHORPOLICE",
+    PLAY_CHOR_POLICE: "CREATE_CHORPOLICE",
+    PLAY_CALLBREAK: "CREATE_CALLBREAK",
+    PLAY_CALL_BREAK: "CREATE_CALLBREAK",
+    PLAY_POOL: "CREATE_POOL",
     PLAY_LUDO: "CREATE_LUDO",
     NEW_POST: "CREATE_POST",
     WRITE_POST: "CREATE_POST",
@@ -810,6 +831,8 @@ export const getSlotQuestion = (intent, slots = []) => {
       return "Who should I invite to Ludo?";
     }
     if (action === "INVITE_CARROM") return "Who should I invite to Carrom?";
+    const parlor = PARLOR_AGENT.find(({ id }) => action === `INVITE_${id}`);
+    if (parlor) return `Who should I invite to ${parlor.name}?`;
     if (action === "GET_LOCATION") return "Whose location do you want?";
     if (action === "GET_BIO") return "Whose bio should I look up?";
     if (action === "VIEW_PROFILE" || action === "NAVIGATE_PROFILE") {

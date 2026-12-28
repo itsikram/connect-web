@@ -248,6 +248,48 @@
   border-color: rgba(245, 223, 180, 0.55);
 }
 
+/* Chor Police: the police's blue. */
+.ludo-invite-toast--police {
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.ludo-invite-toast--police .ludo-invite-toast__title {
+  color: #cfe0ff;
+}
+
+.ludo-invite-toast--police .ludo-invite-toast__avatar {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Call Break: the card felt. */
+.ludo-invite-toast--callbreak {
+  background: linear-gradient(135deg, #14604f 0%, #0f172a 100%);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.ludo-invite-toast--callbreak .ludo-invite-toast__title {
+  color: #eafaf5;
+}
+
+.ludo-invite-toast--callbreak .ludo-invite-toast__avatar {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* 8 Ball Pool: the table cloth. */
+.ludo-invite-toast--pool {
+  background: linear-gradient(135deg, #0b7285 0%, #0f172a 100%);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.ludo-invite-toast--pool .ludo-invite-toast__title {
+  color: #dff7fd;
+}
+
+.ludo-invite-toast--pool .ludo-invite-toast__avatar {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ludo-invite-toast {
     animation: none;

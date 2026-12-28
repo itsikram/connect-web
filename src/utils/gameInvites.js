@@ -14,7 +14,16 @@ import {
   resolveCarromInviteNotifications,
   shouldShowCarromInviteAlert,
 } from "./carromInviteUtils";
-import { showCarromInviteToast, showChessInviteToast, showLudoInviteToast } from "./toastUtils";
+import { PARLOR_INVITES } from "./parlorInviteUtils";
+import { PARLOR_TOASTS, showCarromInviteToast, showChessInviteToast, showLudoInviteToast } from "./toastUtils";
+
+const parlorParts = (key) => ({
+  shouldShow: PARLOR_INVITES[key].shouldShowInviteAlert,
+  markHandled: PARLOR_INVITES[key].markInviteHandled,
+  resolve: PARLOR_INVITES[key].resolveInviteNotifications,
+  showToast: (...args) => PARLOR_TOASTS[key](...args),
+  acceptInvite: () => true,
+});
 
 // `acceptInvite` is what the game's page finds in the route state when an
 // invite was accepted elsewhere: Ludo needs the seat, the games for two don't.
@@ -40,6 +49,9 @@ const PARTS = {
     showToast: showCarromInviteToast,
     acceptInvite: () => true,
   },
+  police: parlorParts("police"),
+  callbreak: parlorParts("callbreak"),
+  pool: parlorParts("pool"),
 };
 
 /** Every game with what its invitations need. */

@@ -4,7 +4,7 @@
 const RESERVED = new Set(
   (
     'menu wallet video-call call youtube expo download-app downloads search login signup ' +
-    'forgot-password reset-password story post connects watch message ludo-game chess-game carrom-game ' +
+    'forgot-password reset-password story post connects watch message ludo-game chess-game carrom-game chor-police-game call-break-game pool-game ' +
     'media-player video-player marketplace groups yt-download camera notes tasks timer flashcards calendar ' +
     'habits health rehab emotion-detector settings test-notifications privacy terms about portfolio api static ' +
     'assets privacy-policy terms-of-service delete-account child-safety face images'

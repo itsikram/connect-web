@@ -1,4 +1,5 @@
 import { normalizeBanglishChatText } from "./banglish";
+import { PARLOR_AGENT } from "./parlorAgent";
 
 const trimName = (value = "") =>
   String(value || "")
@@ -21,6 +22,9 @@ const BANGLA_DESTINATIONS = {
   লুডো: "ludo",
   ক্যারম: "carrom",
   ক্যারাম: "carrom",
+  "চোর পুলিশ": "chor police",
+  "কল ব্রেক": "call break",
+  "পুল": "pool",
   হোম: "home",
   প্রোফাইল: "profile",
   নোট: "notes",
@@ -67,6 +71,16 @@ const BANGLA_COMMAND_REWRITES = [
     /^(?:ক্যা|কে)রা?ম(?:\s*(?:খেলা|বোর্ড))?\s*(?:শুরু|স্টার্ট|তৈরি)\s*কর(?:ো|ুন)?$/u,
     () => "create carrom game",
   ],
+  ...PARLOR_AGENT.flatMap((game) => [
+    [
+      new RegExp(`^(.+?)\\s*কে\\s*(?:${game.bangla})(?:\\s*(?:খেলা|গেম))?(?:তে|ে)?\\s*(?:খেলতে\\s*)?(?:ইনভাইট\\s*)?কর(?:ো|ুন)?$`, "u"),
+      (match) => `invite ${trimName(match[1])} to ${game.name.toLowerCase()}`,
+    ],
+    [
+      new RegExp(`^(?:${game.bangla})(?:\\s*(?:খেলা|গেম))?\\s*(?:শুরু|স্টার্ট|তৈরি)\\s*কর(?:ো|ুন)?$`, "u"),
+      () => `create ${game.name.toLowerCase()} game`,
+    ],
+  ]),
   [
     /^(?:সেটিংস?|সেটিং)(?:ে)?\s*(?:যাও|খোলো|খুলে দাও)$/u,
     () => "go to settings",
@@ -101,13 +115,13 @@ export const normalizeBanglaCommand = (text = "") => {
 };
 
 const CONNECT_NOUNS =
-  /\b(settings?|profile|account|privacy|notification|inbox|messages?|connects?|watch|notes?|tasks?|calendar|health|rehab|youtube|ludo|chess|carrom|post|story|video player|yt-download)\b/i;
+  /\b(settings?|profile|account|privacy|notification|inbox|messages?|connects?|watch|notes?|tasks?|calendar|health|rehab|youtube|ludo|chess|carrom|chor police|call ?break|pool|post|story|video player|yt-download)\b/i;
 
 export const looksLikeAppCommand = (text = "") => {
   const source = String(text || "").trim();
   if (!source) return false;
   if (
-    /\b(open|go to|navigate|call|message|invite|create|download|play|start|send|post|delete|block|unblock|bump|settings|ludo|chess|carrom|note|task|event|profile|search|find|show me|list my)\b/i.test(
+    /\b(open|go to|navigate|call|message|invite|create|download|play|start|send|post|delete|block|unblock|bump|settings|ludo|chess|carrom|chor|pool|note|task|event|profile|search|find|show me|list my)\b/i.test(
       source,
     )
   ) {
@@ -140,7 +154,7 @@ export const looksLikeConnectCommand = (text = "") => {
     return true;
   }
   if (
-    /\b(koro|korun|jao|pathao|pathan|bolo|bolun)\b.+\b(atik|profile|ludo|chess|carrom|mesej|settings?)\b/i.test(
+    /\b(koro|korun|jao|pathao|pathan|bolo|bolun)\b.+\b(atik|profile|ludo|chess|carrom|chor police|call ?break|pool|mesej|settings?)\b/i.test(
       source,
     )
   ) {
@@ -329,6 +343,19 @@ export const describeUpcomingAction = (
         name ? `${name}-কে ক্যারমে ইনভাইট করছি।` : "ক্যারম খুলছি।",
         name ? `${name} ke carrom e invite korchi.` : "Carrom khulchi.",
       );
+    case "INVITE_CHORPOLICE":
+    case "CREATE_CHORPOLICE":
+    case "INVITE_CALLBREAK":
+    case "CREATE_CALLBREAK":
+    case "INVITE_POOL":
+    case "CREATE_POOL": {
+      const game = PARLOR_AGENT.find(({ id }) => intent.action.endsWith(id));
+      return line(
+        name ? `Inviting ${name} to ${game.name}.` : `Opening ${game.name}.`,
+        name ? `${name}-কে ${game.name} খেলায় ইনভাইট করছি।` : `${game.name} খুলছি।`,
+        name ? `${name} ke ${game.name} e invite korchi.` : `${game.name} khulchi.`,
+      );
+    }
     case "VIEW_PROFILE":
       return line(
         `Opening ${name || "their"} profile.`,

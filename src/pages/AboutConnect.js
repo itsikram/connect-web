@@ -120,7 +120,7 @@ const AboutConnect = () => {
               </div>
               <div className="feature-card">
                 <h3>Games &amp; tools</h3>
-                <p>Play Ludo, chess and carrom with friends, and use built-in notes, tasks, habits and timers.</p>
+                <p>Play Ludo, chess, carrom, pool and card games with friends, and use built-in notes, tasks, habits and timers.</p>
               </div>
             </div>
           </section>

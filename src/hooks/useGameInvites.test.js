@@ -24,6 +24,7 @@ jest.mock("../utils/toastUtils", () => ({
   showLudoInviteToast: jest.fn(),
   showChessInviteToast: jest.fn(),
   showCarromInviteToast: jest.fn(),
+  PARLOR_TOASTS: { police: jest.fn(), callbreak: jest.fn(), pool: jest.fn() },
   dismissToast: jest.fn(),
 }));
 
@@ -32,7 +33,13 @@ const GAMES = [
   ["ludo", "Ludo", "/ludo-game", "showLudoInviteToast", { slotIndex: 2 }],
   ["chess", "Chess", "/chess-game", "showChessInviteToast", true],
   ["carrom", "Carrom", "/carrom-game", "showCarromInviteToast", true],
+  ["police", "Chor Police", "/chor-police-game", "police", true],
+  ["callbreak", "Call Break", "/call-break-game", "callbreak", true],
+  ["pool", "8 Ball Pool", "/pool-game", "pool", true],
 ];
+
+// The table games keep their toasts together, by game.
+const toastOf = (name) => toasts[name] || toasts.PARLOR_TOASTS[name];
 
 const invite = (extra) => ({ gameId: "g1", by: "ann", name: "Ann", avatar: "ann.webp", to: "me", slotIndex: 2, ts: 5, ...extra });
 const send = (event, payload) => act(async () => socket.handlers.get(event)(payload));
@@ -47,7 +54,7 @@ beforeEach(() => {
   localStorage.clear();
   window.history.pushState({}, "", "/");
   api.post.mockResolvedValue({ status: 200 });
-  GAMES.forEach(([, , , toast]) => toasts[toast].mockReturnValue(`${toast}-id`));
+  GAMES.forEach(([, , , toast]) => toastOf(toast).mockReturnValue(`${toast}-id`));
 });
 
 describe.each(GAMES)("%s", (key, name, path, toast, acceptInvite) => {
@@ -64,11 +71,11 @@ describe.each(GAMES)("%s", (key, name, path, toast, acceptInvite) => {
     const { result } = open();
     await send(`${key}:invite`, invite());
     await send(`${key}:invite`, invite());
-    expect(toasts[toast]).toHaveBeenCalledTimes(1);
-    expect(toasts[toast].mock.calls[0].slice(0, 2)).toEqual(["Ann", "ann.webp"]);
+    expect(toastOf(toast)).toHaveBeenCalledTimes(1);
+    expect(toastOf(toast).mock.calls[0].slice(0, 2)).toEqual(["Ann", "ann.webp"]);
     expect(result.current[key]).toHaveLength(1);
 
-    await act(async () => toasts[toast].mock.calls[0][2]());
+    await act(async () => toastOf(toast).mock.calls[0][2]());
     expect(navigate).toHaveBeenCalledWith(`${path}/g1`, { state: { acceptInvite } });
     expect(toasts.dismissToast).toHaveBeenCalledWith(`${toast}-id`);
     expect(api.post).toHaveBeenCalledWith(`/notification/resolve-${key}-invite`, { gameId: "g1", inviterId: "ann" });
@@ -76,9 +83,9 @@ describe.each(GAMES)("%s", (key, name, path, toast, acceptInvite) => {
 
     // Answered: the same invite is not announced again, a new request for the same game is.
     await send(`${key}:invites`, { invites: [invite({ inviteId: "again" })] });
-    expect(toasts[toast]).toHaveBeenCalledTimes(1);
+    expect(toastOf(toast)).toHaveBeenCalledTimes(1);
     await send(`${key}:invite`, invite({ inviteId: "re", reinvite: true }));
-    expect(toasts[toast]).toHaveBeenCalledTimes(2);
+    expect(toastOf(toast)).toHaveBeenCalledTimes(2);
   });
 
   test("the notification menu answers through the window", async () => {
@@ -104,9 +111,9 @@ describe.each(GAMES)("%s", (key, name, path, toast, acceptInvite) => {
     await send(`${key}:invite`, invite());
     window.history.pushState({}, "", "/");
     await send(`${key}:invite`, invite({ gameId: "g3", to: "bob" }));
-    expect(toasts[toast]).not.toHaveBeenCalled();
+    expect(toastOf(toast)).not.toHaveBeenCalled();
     await send(`${key}:invite`, invite({ gameId: "g4" }));
-    expect(toasts[toast]).toHaveBeenCalledTimes(1);
+    expect(toastOf(toast)).toHaveBeenCalledTimes(1);
     await send(`${key}:invites`, { invites: [] });
     expect(toasts.dismissToast).toHaveBeenCalledWith(`${toast}-id`);
   });

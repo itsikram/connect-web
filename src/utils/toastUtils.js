@@ -314,6 +314,13 @@ export const showCarromInviteToast = gameInviteToast('custom-toast-carrom-invite
   variant: 'carrom',
 });
 
+/** Chor Police, Call Break and 8 Ball Pool, by game key. */
+export const PARLOR_TOASTS = {
+  police: gameInviteToast('custom-toast-police-invite', { gameName: 'Chor Police', placeholderEmoji: '🕵️', variant: 'police' }),
+  callbreak: gameInviteToast('custom-toast-callbreak-invite', { gameName: 'Call Break', placeholderEmoji: '🃏', variant: 'callbreak' }),
+  pool: gameInviteToast('custom-toast-pool-invite', { gameName: '8 Ball Pool', placeholderEmoji: '🎱', variant: 'pool' }),
+};
+
 // Dismiss all toasts
 export const dismissAllToasts = () => {
   toast.dismiss();

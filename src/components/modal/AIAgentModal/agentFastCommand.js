@@ -10,6 +10,7 @@
  * Kept in step with the Connect app: src/services/agentFastCommand.ts.
  */
 import { findRelation, matchRelationConnects, stripHonorifics } from "./agentRelations";
+import { PARLOR_AGENT, parlorGameOf } from "./parlorAgent";
 
 const nfc = (value) => String(value || "").normalize("NFC");
 const rx = (source) => new RegExp(nfc(source), "iu");
@@ -108,10 +109,12 @@ const PROFILE_PATTERNS = [
 // Carrom is spelled in many ways, and often called by its board.
 const CARROM = "(?:carr?[ao]m|k[ae]rr?om)(?:\\s+board)?";
 const CARROM_BANGLA = "(?:ক্যারা?ম|কেরা?ম)(?:\\s*বোর্ড)?";
+const PARLOR_WORDS = PARLOR_AGENT.map((game) => game.words).join("|");
+const PARLOR_BANGLA = PARLOR_AGENT.map((game) => game.bangla).join("|");
 const GAME_PATTERNS = [
-  rx(`^(?:open|play|start|launch|let['’]?s play)\\s+(?:a\\s+|the\\s+)?(?:game of\\s+)?(ludo|chess|${CARROM})(?:\\s+game)?$`),
-  rx(`^(ludo|chess|daba|${CARROM})(?:\\s+(?:game|khela))?\\s+(?:khelbo|khelte chai|kheli|shuru\\s+(?:koro|korun)|start\\s+(?:koro|korun)|chalu\\s+(?:koro|korun)|kholo|open\\s+(?:koro|korun))$`),
-  rx(`^(লুডো|লুডু|দাবা|চেস|${CARROM_BANGLA})\\s*(?:খেলা|গেম)?\\s*(?:খেলবো|খেলব|খেলতে চাই|খেলি|খোলো|শুরু\\s*(?:করো|করুন)|চালু\\s*(?:করো|করুন))$`),
+  rx(`^(?:open|play|start|launch|let['’]?s play)\\s+(?:a\\s+|the\\s+)?(?:game of\\s+)?(ludo|chess|${CARROM}|${PARLOR_WORDS})(?:\\s+game)?$`),
+  rx(`^(ludo|chess|daba|${CARROM}|${PARLOR_WORDS})(?:\\s+(?:game|khela))?\\s+(?:khelbo|khelte chai|kheli|shuru\\s+(?:koro|korun)|start\\s+(?:koro|korun)|chalu\\s+(?:koro|korun)|kholo|open\\s+(?:koro|korun))$`),
+  rx(`^(লুডো|লুডু|দাবা|চেস|${CARROM_BANGLA}|${PARLOR_BANGLA})\\s*(?:খেলা|গেম)?\\s*(?:খেলবো|খেলব|খেলতে চাই|খেলি|খোলো|শুরু\\s*(?:করো|করুন)|চালু\\s*(?:করো|করুন))$`),
 ];
 
 const THEME_PATTERNS = [
@@ -170,6 +173,8 @@ export const parseFastCommand = (text = "") => {
   const game = firstMatch(GAME_PATTERNS, clean);
   if (game) {
     if (/^(?:ludo|লুড)/iu.test(game[1])) return command("start_ludo");
+    const parlor = parlorGameOf(game[1]);
+    if (parlor) return command(parlor.start);
     return command(/^(?:chess|daba|দাবা|চেস)/iu.test(game[1]) ? "start_chess" : "start_carrom");
   }
 

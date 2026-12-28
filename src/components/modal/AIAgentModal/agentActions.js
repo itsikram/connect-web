@@ -59,6 +59,7 @@ import {
 } from "./agentActionHelpers";
 import { getProfilePath } from "../../../utils/profilePath";
 import { getActiveCallKind, newCallChannelName } from "../../../utils/callSession";
+import { PARLOR_AGENT } from "./parlorAgent";
 
 // App languages the settings endpoint accepts (see PreferenceSetting).
 const SETTING_LANGUAGE_CODES = { english: "eng", bengali: "bn" };
@@ -418,13 +419,13 @@ const startOnlineLudo = async ({ invitees = [], myProfile, go }) => {
 const MATCH_GAMES = {
   chess: { name: "Chess", path: "/chess-game", emoji: "♟️", options: { color: "w" } },
   carrom: { name: "Carrom", path: "/carrom-game", emoji: "🎯", options: { variant: "classic", color: "w" } },
+  ...Object.fromEntries(PARLOR_AGENT.map((game) => [game.key, game])),
 };
 
 const startOnlineMatch = async (game, { connect, myProfile, go }) => {
-  const { name: gameName, path, emoji, options } = MATCH_GAMES[game];
+  const { name: gameName, path, emoji, options, create } = MATCH_GAMES[game];
   const result = await createGameOnServer(`${game}:create`, {
-    opponent: { kind: "invite", profileId: connect._id },
-    ...options,
+    ...(create ? create(connect) : { opponent: { kind: "invite", profileId: connect._id }, ...options }),
     host: {
       name: myProfile?.fullName,
       avatar: myProfile?.profilePic,
@@ -1089,6 +1090,15 @@ export const executeAction = async ({
       case "INVITE_CARROM":
         return startOnlineMatch("carrom", { connect, myProfile, go });
 
+      case "INVITE_CHORPOLICE":
+        return startOnlineMatch("police", { connect, myProfile, go });
+
+      case "INVITE_CALLBREAK":
+        return startOnlineMatch("callbreak", { connect, myProfile, go });
+
+      case "INVITE_POOL":
+        return startOnlineMatch("pool", { connect, myProfile, go });
+
       // ── Block ──────────────────────────────────────────────────────────────
       case "BLOCK": {
         const res = await api.post("connects/block", { connectId: connect._id });
@@ -1324,6 +1334,14 @@ export const executeAction = async ({
       case "CREATE_CARROM": {
         go("/carrom-game");
         return { success: true, message: "🎯 Opening Carrom…" };
+      }
+
+      case "CREATE_CHORPOLICE":
+      case "CREATE_CALLBREAK":
+      case "CREATE_POOL": {
+        const game = PARLOR_AGENT.find(({ id }) => action === `CREATE_${id}`);
+        go(game.path);
+        return { success: true, message: `${game.emoji} Opening ${game.name}…` };
       }
 
       case "OPEN_SEARCH": {
@@ -2476,6 +2494,12 @@ export const getActionMeta = (action) => {
     CREATE_LUDO: { label: "Play Ludo", icon: "fa-gamepad", color: "#06acce" },
     CREATE_CHESS: { label: "Play Chess", icon: "fa-chess", color: "#06acce" },
     CREATE_CARROM: { label: "Play Carrom", icon: "fa-carrom", color: "#06acce" },
+    ...Object.fromEntries(
+      PARLOR_AGENT.flatMap((game) => [
+        [`INVITE_${game.id}`, { label: `Invite to ${game.name}`, icon: game.icon, color: "#12c8ea" }],
+        [`CREATE_${game.id}`, { label: `Play ${game.name}`, icon: game.icon, color: "#06acce" }],
+      ]),
+    ),
     CREATE_POST: { label: "Create Post", icon: "fa-pen", color: "#12c8ea" },
     DELETE_POST: { label: "Delete Post", icon: "fa-trash", color: "#ef4444" },
     DOWNLOAD_YOUTUBE: {
