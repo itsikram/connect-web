@@ -50,6 +50,9 @@ export function toMessageEdit(edit) {
     isEdited: edit.isEdited === undefined ? true : Boolean(edit.isEdited),
     hasEditedAt: Object.prototype.hasOwnProperty.call(edit, "editedAt"),
     editedAt: edit.editedAt ?? null,
+    // An unlocked secure message comes as an edit that also says what kind of
+    // message it is from now on.
+    kind: edit.messageType ? { messageType: edit.messageType, attachment: edit.attachment ?? null } : null,
   };
 }
 
@@ -60,6 +63,7 @@ export function applyMessageEdit(messages, editPayload) {
   const edit = toMessageEdit(editPayload);
   if (!edit) return list;
   let changed = false;
+  const newKind = (msg) => edit.kind && msg.messageType !== edit.kind.messageType;
   const next = list.map((msg) => {
     if (!msg) return msg;
     if (idOf(msg._id) === edit.id) {
@@ -67,13 +71,15 @@ export function applyMessageEdit(messages, editPayload) {
       if (
         msg.message === edit.message &&
         Boolean(msg.isEdited) === edit.isEdited &&
-        String(msg.editedAt ?? "") === String(editedAt ?? "")
+        String(msg.editedAt ?? "") === String(editedAt ?? "") &&
+        !newKind(msg)
       ) {
         return msg;
       }
       changed = true;
       return {
         ...msg,
+        ...(newKind(msg) ? { ...edit.kind, secure: undefined } : {}),
         message: edit.message,
         isEdited: edit.isEdited,
         editedAt,
@@ -84,10 +90,10 @@ export function applyMessageEdit(messages, editPayload) {
       parent &&
       typeof parent === "object" &&
       idOf(parent._id) === edit.id &&
-      parent.message !== edit.message
+      (parent.message !== edit.message || newKind(parent))
     ) {
       changed = true;
-      return { ...msg, parent: { ...parent, message: edit.message } };
+      return { ...msg, parent: { ...parent, ...edit.kind, message: edit.message } };
     }
     return msg;
   });
@@ -107,6 +113,21 @@ export function applyMessageEditToContacts(contacts, editPayload) {
     return { ...contact, messages };
   });
   return changed ? next : contacts;
+}
+
+// What happened to a secure message (`secureMessageOpened`, or on this
+// device): "opened", "expired", or "sealed" again because the receiver kept it
+// to see later. Only this state is stored, never the content.
+export function applySecureState(messages, { messageId, state = "opened", openedAt, expiresAt } = {}) {
+  const id = idOf(messageId);
+  return (Array.isArray(messages) ? messages : []).map((msg) => {
+    if (!id || idOf(msg?._id) !== id) return msg;
+    const secure =
+      state === "sealed"
+        ? { state, openedAt: null, expiresAt, kept: true }
+        : { ...(msg.secure || {}), state, openedAt: openedAt || msg.secure?.openedAt || null };
+    return { ...msg, secure };
+  });
 }
 
 // Edit/save rules shared by every chat surface (mirrors the server): my own,

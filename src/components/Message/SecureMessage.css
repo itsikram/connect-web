@@ -112,6 +112,10 @@
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   animation: secure-fade-in 0.18s ease-out;
+  /* Press and hold pauses the time: no selection or phone menu instead. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 html[data-theme="light"] .secure-viewer-backdrop {
@@ -209,9 +213,6 @@ html[data-theme="light"] .secure-viewer-backdrop {
   padding: 12px 24px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
   background:
     linear-gradient(var(--sv-card) 40%, transparent) center top / 100% 36px no-repeat local,
     linear-gradient(transparent, var(--sv-card) 60%) center bottom / 100% 36px no-repeat local,
@@ -349,9 +350,8 @@ html[data-theme="light"] .secure-viewer-backdrop {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px 14px 20px;
-  border-top: 1px solid var(--sv-line);
+  gap: 8px;
+  padding: 10px 16px 16px;
 }
 
 .secure-viewer-foot.is-last-call {
@@ -389,18 +389,51 @@ html[data-theme="light"] .secure-viewer-backdrop {
   transition: stroke-dashoffset 0.2s linear, stroke 0.3s ease;
 }
 
+.secure-viewer-ring i {
+  position: relative;
+  font-size: 14px;
+}
+
 .secure-viewer-note {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 12px 20px 0;
+  border-top: 1px solid var(--sv-line);
   font-size: 13px;
   line-height: 1.4;
   color: var(--sv-muted);
 }
 
+.secure-viewer-action {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sv-fill);
+  color: var(--sv-text);
+  font-size: 17px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.secure-viewer-action:hover {
+  color: var(--sv-accent);
+}
+
+.secure-viewer-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .secure-viewer-done {
   flex: 0 0 auto;
   min-height: 44px;
-  padding: 0 24px;
+  margin-left: auto;
+  padding: 0 20px;
   border: 0;
   border-radius: 14px;
   background: var(--sv-accent);
@@ -419,6 +452,21 @@ html[data-theme="light"] .secure-viewer-backdrop {
 .secure-viewer-card a:focus-visible {
   outline: 2px solid var(--sv-accent);
   outline-offset: 2px;
+}
+
+/* The narrowest phones: the buttons and Done still on one line. */
+@media (max-width: 359px) {
+  .secure-viewer-foot {
+    gap: 6px;
+    padding: 10px 12px 14px;
+  }
+  .secure-viewer-action {
+    width: 40px;
+    height: 40px;
+  }
+  .secure-viewer-done {
+    padding: 0 14px;
+  }
 }
 
 @keyframes secure-rise-in {

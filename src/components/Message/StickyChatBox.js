@@ -49,6 +49,7 @@ import {
   idOf,
   isConversationMessage,
   applyMessageEdit,
+  applySecureState,
   applySeenToMessages,
   mergeInitialHistory,
   messageKey,
@@ -838,21 +839,7 @@ const StickyChatBox = ({
     };
     const handleSecureOpened = (data = {}) => {
       if (!isConversationMessage(data, userId, connectId)) return;
-      const openedId = idOf(data.messageId || data._id);
-      setMessages((prev) =>
-        prev.map((msg) =>
-          idOf(msg?._id) === openedId
-            ? {
-                ...msg,
-                secure: {
-                  ...(msg.secure || {}),
-                  state: "opened",
-                  openedAt: data.openedAt || new Date().toISOString(),
-                },
-              }
-            : msg,
-        ),
-      );
+      setMessages((prev) => applySecureState(prev, data));
     };
     // Either participant deleted the whole conversation (socket for the other
     // side and other tabs, window event for this tab).

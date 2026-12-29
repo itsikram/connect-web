@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import api from "../../api/api";
 import { showErrorToast } from "../../utils/toastUtils";
+import { copyText } from "../../utils/messageCopy";
 import { requireDeviceUnlock } from "../../utils/deviceUnlock";
 import { SecureMessageBubble, SecureMessageViewer, secureStateOf } from "./SecureMessage";
 
 jest.mock("../../api/api", () => ({ __esModule: true, default: { post: jest.fn() } }));
 jest.mock("../../utils/toastUtils", () => ({ showErrorToast: jest.fn() }));
+jest.mock("../../utils/messageCopy", () => ({ copyText: jest.fn() }));
 jest.mock("../../utils/deviceUnlock", () => ({ requireDeviceUnlock: jest.fn(() => Promise.resolve(true)) }));
 
 const inOneHour = () => new Date(Date.now() + 3600 * 1000).toISOString();
@@ -45,6 +47,7 @@ describe("SecureMessageBubble", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByText("meet at 7")).not.toBeInTheDocument();
+    expect(api.post).toHaveBeenLastCalledWith("/message/secure/finish", { messageId: "m1" });
     expect(onStateChange).toHaveBeenCalledWith("m1", "opened", expect.any(String));
   });
 
@@ -63,6 +66,73 @@ describe("SecureMessageBubble", () => {
     });
     expect(screen.queryByText("short")).not.toBeInTheDocument();
     expect(onStateChange).toHaveBeenCalledWith("m1", "opened", expect.any(String));
+  });
+
+  const openPopup = async (props) => {
+    api.post.mockResolvedValueOnce({ data: { content: { text: "meet at 7", attachment: "" } } });
+    render(<SecureMessageBubble msg={sealed()} isMine={false} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open secure message" }));
+    await screen.findByText("meet at 7");
+    api.post.mockClear();
+  };
+
+  it("keeps the message to see again later", async () => {
+    const onStateChange = jest.fn();
+    await openPopup({ onStateChange });
+    api.post.mockResolvedValue({ data: { state: "sealed", expiresAt: "2027-01-01T00:00:00.000Z", kept: true } });
+
+    fireEvent.click(screen.getByRole("button", { name: "See again later" }));
+    await waitFor(() => expect(screen.queryByText("meet at 7")).not.toBeInTheDocument());
+    // Not wiped, and not reported as opened.
+    expect(api.post.mock.calls).toEqual([["/message/secure/keep", { messageId: "m1" }]]);
+    expect(onStateChange.mock.calls).toEqual([["m1", "sealed", null, "2027-01-01T00:00:00.000Z"]]);
+  });
+
+  it("unlocks the message into an ordinary one", async () => {
+    const onUnlocked = jest.fn();
+    const onStateChange = jest.fn();
+    await openPopup({ onUnlocked, onStateChange });
+    const unlocked = { messageId: "m1", message: "meet at 7", messageType: "text" };
+    api.post.mockResolvedValue({ data: unlocked });
+
+    fireEvent.click(screen.getByRole("button", { name: /^Unlock/ }));
+    await waitFor(() => expect(onUnlocked).toHaveBeenCalledWith(unlocked));
+    expect(api.post.mock.calls).toEqual([["/message/secure/unlock", { messageId: "m1" }]]);
+    expect(onStateChange).not.toHaveBeenCalled();
+  });
+
+  it("stays open with the reason when keeping fails", async () => {
+    await openPopup();
+    api.post.mockRejectedValue({ response: { data: { message: "This secure message has already vanished" } } });
+    fireEvent.click(screen.getByRole("button", { name: "See again later" }));
+    expect(await screen.findByText("This secure message has already vanished")).toBeInTheDocument();
+    expect(screen.getByText("meet at 7")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "See again later" })).not.toBeDisabled();
+  });
+
+  it("does not wipe a message that is being kept while the popup is closed", async () => {
+    const onStateChange = jest.fn();
+    await openPopup({ onStateChange });
+    let answer;
+    api.post.mockReturnValueOnce(new Promise((resolve, reject) => { answer = { resolve, reject }; }));
+    fireEvent.click(screen.getByRole("button", { name: "See again later" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByText("meet at 7")).not.toBeInTheDocument();
+    expect(onStateChange).not.toHaveBeenCalled();
+    // It fails after all: now the message vanishes like any other.
+    api.post.mockResolvedValue({ data: {} });
+    await act(async () => answer.reject(new Error("offline")));
+    expect(onStateChange).toHaveBeenCalledWith("m1", "opened", expect.any(String));
+    expect(api.post).toHaveBeenLastCalledWith("/message/secure/finish", { messageId: "m1" });
+  });
+
+  it("says when a message was kept", () => {
+    const secure = { state: "sealed", expiresAt: inOneHour(), kept: true };
+    const { rerender } = render(<SecureMessageBubble msg={sealed({ secure })} isMine />);
+    expect(screen.getByText("Opened · kept to see again")).toBeInTheDocument();
+    rerender(<SecureMessageBubble msg={sealed({ secure })} isMine={false} />);
+    expect(screen.getByText(/^Kept to see again · Expires in/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open secure message" })).toBeInTheDocument();
   });
 
   it("never offers the sender a way to open it", () => {
@@ -157,11 +227,51 @@ describe("SecureMessageViewer", () => {
     after(30);
     expect(onClose).not.toHaveBeenCalled();
     setVisible(true);
-    expect(screen.getByText("You can only open this once")).toBeInTheDocument();
+    expect(screen.getByText("Press and hold to pause")).toBeInTheDocument();
     after(2.4);
     expect(onClose).not.toHaveBeenCalled();
     after(1);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["finger", "touchStart", "touchEnd"],
+    ["mouse", "mouseDown", "mouseUp"],
+  ])("stops the time while it is held with a %s", (_name, down, up) => {
+    const onClose = open({ text: "ok", attachment: "" });
+    after(2);
+    fireEvent[down](screen.getByText("ok"));
+    expect(screen.getByText("Paused")).toBeInTheDocument();
+    after(60);
+    expect(onClose).not.toHaveBeenCalled();
+    // Let go anywhere on the page.
+    fireEvent[up](window);
+    expect(screen.queryByText("Paused")).not.toBeInTheDocument();
+    after(2.4);
+    expect(onClose).not.toHaveBeenCalled();
+    after(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not take a press on a button for holding", () => {
+    open({ text: "ok", attachment: "" });
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByText("Paused")).not.toBeInTheDocument();
+  });
+
+  it("copies the text", async () => {
+    copyText.mockResolvedValue(true);
+    open({ text: "code 4711", attachment: "" });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy text" })); });
+    expect(copyText).toHaveBeenCalledWith("code 4711");
+    expect(screen.getByText("Copied")).toBeInTheDocument();
+    after(3.1);
+    expect(screen.queryByText("Copied")).not.toBeInTheDocument();
+  });
+
+  it("has no copy button for a photo without text", () => {
+    open({ text: "", attachment: "https://x.test/p.jpg" });
+    expect(screen.queryByRole("button", { name: "Copy text" })).not.toBeInTheDocument();
   });
 
   it("vanishes when it is left hidden for a minute", () => {
@@ -204,6 +314,10 @@ describe("SecureMessageViewer", () => {
     fireEvent.click(screen.getByText("hi"));
     expect(behind).not.toHaveBeenCalled();
     fireEvent.keyDown(window, { key: "Tab" });
+    expect(screen.getByRole("button", { name: "Copy text" })).toHaveFocus();
+    fireEvent.keyDown(window, { key: "Tab" });
     expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(screen.getByRole("button", { name: "Copy text" })).toHaveFocus();
   });
 });

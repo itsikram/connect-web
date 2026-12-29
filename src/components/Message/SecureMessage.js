@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import api from "../../api/api";
+import { copyText } from "../../utils/messageCopy";
 import { showErrorToast } from "../../utils/toastUtils";
 import { requireDeviceUnlock } from "../../utils/deviceUnlock";
 import { PROFILE_IMG_REFERRER_POLICY, sanitizeProfileImageUrl } from "../../utils/profileImage";
@@ -40,6 +41,8 @@ const HIDDEN_LIMIT_MS = 60 * 1000;
 // A photo that takes longer than this to load counts as failed.
 const PHOTO_LOAD_LIMIT_MS = 30 * 1000;
 const TICK_MS = 200;
+// "Copied" and errors take the place of the hint for this long.
+const NOTICE_MS = 3000;
 // From here on the countdown turns amber.
 const LAST_CALL_MS = 5000;
 // Short messages are shown in larger type.
@@ -52,14 +55,18 @@ const isImageUrl = (url) =>
   /\.(png|jpe?g|gif|webp|heic|heif|bmp|svg)(\?|$)|\/image\/upload\//i.test(String(url || ""));
 
 /**
- * Full-screen one-time viewer. The content only lives in this component's
- * state: it is never written to the message list, Redux or any cache.
+ * Full-screen viewer. The content only lives in this component's state: it is
+ * never written to the message list, Redux or any cache.
  *
  * It stays open for as long as the message takes to read (secureReadMs), and
  * only time the message can actually be read counts: not while a photo is
- * loading, nor while the page is in the background.
+ * loading, nor while the page is in the background. Pressing and holding
+ * anywhere stops the time as well.
+ *
+ * onUnlock and onKeep ("see again later") are async; when one fails, its error
+ * message is shown and the time goes on.
  */
-export const SecureMessageViewer = ({ content, senderName, senderPic, onClose }) => {
+export const SecureMessageViewer = ({ content, senderName, senderPic, onClose, onUnlock, onKeep }) => {
   const text = content?.text || "";
   const attachment = content?.attachment || "";
   const photo = attachment && isImageUrl(attachment) ? attachment : "";
@@ -71,6 +78,13 @@ export const SecureMessageViewer = ({ content, senderName, senderPic, onClose })
     typeof document !== "undefined" && document.visibilityState !== "visible",
   );
 
+  const [holding, setHolding] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [notice, setNotice] = useState(null);
+
+  // Pressed and held, or waiting for the server.
+  const stoppedRef = useRef(false);
+  stoppedRef.current = holding || Boolean(busy);
   const cardRef = useRef(null);
   const bodyRef = useRef(null);
   const revealRef = useRef(null);
@@ -98,7 +112,7 @@ export const SecureMessageViewer = ({ content, senderName, senderPic, onClose })
           loading = 0;
           setPhotoState("failed");
         }
-      } else {
+      } else if (!stoppedRef.current) {
         read += step;
         setLeftMs(Math.max(0, total - read));
       }
@@ -152,6 +166,45 @@ export const SecureMessageViewer = ({ content, senderName, senderPic, onClose })
     };
   }, [total]);
 
+  // Letting go counts wherever it happens. Touch events and not pointer events:
+  // those end as soon as the finger scrolls the message.
+  useEffect(() => {
+    if (!holding) return undefined;
+    const release = () => setHolding(false);
+    const events = ["mouseup", "touchend", "touchcancel", "blur"];
+    events.forEach((name) => window.addEventListener(name, release));
+    return () => events.forEach((name) => window.removeEventListener(name, release));
+  }, [holding]);
+
+  const hold = (event) => {
+    if (event.button || event.target.closest("button, a")) return;
+    setHolding(true);
+  };
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const copy = async () => {
+    const copied = await copyText(text);
+    setNotice({ copied, text: copied ? "Copied" : "Couldn't copy" });
+  };
+
+  const run = async (name, action) => {
+    if (busy) return;
+    setBusy(name);
+    setNotice(null);
+    try {
+      await action();
+    } catch (error) {
+      setNotice({ text: error?.message || "Something went wrong" });
+    } finally {
+      setBusy("");
+    }
+  };
+
   // Move the keyboard (and a phone's on-screen keyboard) away from the
   // composer; the arrow keys then scroll a long message.
   useEffect(() => {
@@ -180,15 +233,35 @@ export const SecureMessageViewer = ({ content, senderName, senderPic, onClose })
   }, [obscured]);
 
   const loading = photoState === "loading";
-  const paused = obscured || loading;
+  const paused = obscured || loading || holding || Boolean(busy);
   const lastCall = !paused && leftMs <= LAST_CALL_MS;
-  let note = "You can only open this once";
+  let note = "Press and hold to pause";
   if (obscured) note = "Paused while hidden";
+  else if (notice) note = notice.text;
   else if (loading) note = "Time starts when the photo loads";
+  else if (holding) note = "Paused";
+
+  const actions = [
+    text && { name: "copy", label: "Copy text", icon: notice?.copied ? "fa-check" : "fa-copy", onClick: copy },
+    onUnlock && {
+      name: "unlock",
+      label: "Unlock: turn it into a normal message",
+      icon: "fa-lock-open",
+      onClick: () => run("unlock", onUnlock),
+    },
+    onKeep && {
+      name: "keep",
+      label: "See again later",
+      icon: "fa-history",
+      onClick: () => run("keep", onKeep),
+    },
+  ].filter(Boolean);
 
   return createPortal(
     <div
       className="secure-viewer-backdrop"
+      onMouseDown={hold}
+      onTouchStart={hold}
       onContextMenu={(e) => e.preventDefault()}
       // React sends clicks in a portal to the message bubble behind it.
       onClick={(e) => e.stopPropagation()}
@@ -270,6 +343,9 @@ export const SecureMessageViewer = ({ content, senderName, senderPic, onClose })
           ) : null}
         </div>
 
+        <p className="secure-viewer-note" role="status">
+          {note}
+        </p>
         <div className={`secure-viewer-foot${lastCall ? " is-last-call" : ""}`}>
           <span className="secure-viewer-ring" role="timer" aria-label={`${formatReadTime(leftMs)} left to read`}>
             <svg viewBox="0 0 44 44" aria-hidden="true">
@@ -283,9 +359,25 @@ export const SecureMessageViewer = ({ content, senderName, senderPic, onClose })
                 strokeDashoffset={RING_LENGTH * (1 - leftMs / total)}
               />
             </svg>
-            <span aria-hidden="true">{formatReadTime(leftMs)}</span>
+            {holding ? (
+              <i className="fas fa-pause" aria-hidden="true"></i>
+            ) : (
+              <span aria-hidden="true">{formatReadTime(leftMs)}</span>
+            )}
           </span>
-          <span className="secure-viewer-note">{note}</span>
+          {actions.map(({ name, label, icon, onClick }) => (
+            <button
+              key={name}
+              type="button"
+              className="secure-viewer-action"
+              title={label}
+              aria-label={label}
+              disabled={Boolean(busy) || obscured}
+              onClick={onClick}
+            >
+              <i className={`fas ${busy === name ? "fa-spinner fa-spin" : icon}`} aria-hidden="true"></i>
+            </button>
+          ))}
           <button type="button" className="secure-viewer-done" onClick={onClose}>
             Done
           </button>
@@ -297,7 +389,7 @@ export const SecureMessageViewer = ({ content, senderName, senderPic, onClose })
 };
 
 /** The bubble content for a secure message (both sides). */
-export const SecureMessageBubble = ({ msg, isMine, senderName, senderPic, onStateChange }) => {
+export const SecureMessageBubble = ({ msg, isMine, senderName, senderPic, onStateChange, onUnlocked }) => {
   const [opening, setOpening] = useState(false);
   const [content, setContent] = useState(null);
   const [, forceTick] = useState(0);
@@ -341,10 +433,40 @@ export const SecureMessageBubble = ({ msg, isMine, senderName, senderPic, onStat
     }
   };
 
+  // The popup is gone: so is the message, here and on the server. (If this
+  // request is lost, the server wipes it by itself a little later.)
+  const vanish = () => {
+    markState("opened", new Date().toISOString());
+    api.post("/message/secure/finish", { messageId: msg._id }).catch(() => {});
+  };
+
+  // Unlock or "see again later". Closing the popup meanwhile leaves the message
+  // to this request: it vanishes only if the request fails.
+  const actionRef = useRef(null);
+  const act = async (name, onDone) => {
+    const action = { closed: false };
+    actionRef.current = action;
+    try {
+      const { data } = await api.post(`/message/secure/${name}`, { messageId: msg._id });
+      setContent(null);
+      onDone(data);
+    } catch (error) {
+      if (action.closed) vanish();
+      throw new Error(error?.response?.data?.message || "That didn't work. Please try again.");
+    } finally {
+      actionRef.current = null;
+    }
+  };
+  const unlock = () => act("unlock", (data) => onUnlocked?.(data));
+  const keep = () => act("keep", (data) => onStateChange?.(msg._id, "sealed", null, data.expiresAt));
+
   const closeViewer = () => {
     setContent(null);
-    markState("opened", new Date().toISOString());
+    if (actionRef.current) actionRef.current.closed = true;
+    else vanish();
   };
+
+  const kept = Boolean(msg.secure?.kept);
 
   let icon = "fa-lock";
   let title = SECURE_PLACEHOLDER.replace("🔒 ", "");
@@ -356,7 +478,12 @@ export const SecureMessageBubble = ({ msg, isMine, senderName, senderPic, onStat
     detail = isMine ? "Opened" : "Opened · this message has vanished";
   } else if (state === "expired") {
     icon = "fa-hourglass-end";
-    detail = isMine ? "Expired before it was opened" : "Expired";
+    detail = "Expired";
+    if (isMine) detail = kept ? "Opened" : "Expired before it was opened";
+  } else if (kept) {
+    detail = isMine
+      ? "Opened · kept to see again"
+      : `Kept to see again · ${timeLeftLabel(msg.secure.expiresAt)}`;
   } else if (isMine) {
     detail = `Not opened yet · ${timeLeftLabel(msg.secure?.expiresAt) || "vanishes after it's read"}`;
   } else {
@@ -395,6 +522,8 @@ export const SecureMessageBubble = ({ msg, isMine, senderName, senderPic, onStat
           senderName={senderName}
           senderPic={senderPic}
           onClose={closeViewer}
+          onUnlock={unlock}
+          onKeep={keep}
         />
       ) : null}
     </>

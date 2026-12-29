@@ -24,7 +24,7 @@ import { ReactBurstImg } from "../post/ReactPicker";
 import { SecureMessageBubble, isSecureMessage } from "./SecureMessage";
 import GameInviteCard from "./GameInviteCard";
 import { gameOfMessage } from "../../utils/gameMessage";
-import { applyMessageEdit, canEditMessage } from "../../utils/optimisticMessage";
+import { applyMessageEdit, applySecureState, canEditMessage } from "../../utils/optimisticMessage";
 import { showErrorToast, showSuccessToast } from "../../utils/toastUtils";
 import { copyText, messageCopyText, messageLinks } from "../../utils/messageCopy";
 import MessageStatusIcon from "./MessageStatusIcon";
@@ -707,17 +707,12 @@ const SingleMessage = ({
 
   // Only the state (sealed / opened / expired) is stored; the content of a
   // secure message never enters the message list.
-  const handleSecureStateChange = (messageId, state, openedAt) => {
-    setMessages?.((prevMessages) =>
-      prevMessages.map((message) =>
-        String(message?._id) === String(messageId)
-          ? {
-              ...message,
-              secure: { ...(message.secure || {}), state, openedAt: openedAt || message.secure?.openedAt || null },
-            }
-          : message,
-      ),
-    );
+  const handleSecureStateChange = (messageId, state, openedAt, expiresAt) => {
+    setMessages?.((prevMessages) => applySecureState(prevMessages, { messageId, state, openedAt, expiresAt }));
+  };
+  // Unlocked: from now on it is an ordinary message.
+  const handleSecureUnlocked = (unlocked) => {
+    setMessages?.((prevMessages) => applyMessageEdit(prevMessages, unlocked));
   };
   // A photo alone: the card is the picture itself, exactly as wide as it.
   const isPhoto = !isSecure && (hasImageAttachment(msg) || privateFile?.[2] === "image");
@@ -1064,6 +1059,7 @@ const SingleMessage = ({
           senderName={getProfileDisplayName(connectProfile, "")}
           senderPic={connectProfile?.profilePic}
           onStateChange={handleSecureStateChange}
+          onUnlocked={handleSecureUnlocked}
         />
       ) : gameInvite ? (
         <GameInviteCard invite={gameInvite} isMine={isSent} />

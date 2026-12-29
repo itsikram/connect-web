@@ -1,6 +1,7 @@
 import {
   applyMessageEdit,
   applyMessageEditToContacts,
+  applySecureState,
   canEditMessage,
   mergeContactsPreferNewer,
   reconcileWithSnapshot,
@@ -55,6 +56,19 @@ describe("applyMessageEdit", () => {
     expect(applyMessageEdit(list, { messageId: "1" })).toBe(list);
     const edited = applyMessageEdit(list, edit("1", "x"));
     expect(applyMessageEdit(edited, edit("1", "x"))).toBe(edited);
+  });
+
+  it("turns an unlocked secure message into an ordinary one", () => {
+    const secret = msg("1", { messageType: "secure", message: "🔒 Secure message", secure: { state: "opened" } });
+    const reply = msg("2", { parent: { _id: "1", messageType: "secure", message: "🔒 Secure message" } });
+    const unlocked = {
+      messageId: "1", message: "look", attachment: "https://x.test/p.jpg", messageType: "image", isEdited: false, editedAt: null,
+    };
+    const next = applyMessageEdit([secret, reply], unlocked);
+    expect(next[0]).toMatchObject({ message: "look", attachment: "https://x.test/p.jpg", messageType: "image", isEdited: false });
+    expect(next[0].secure).toBeUndefined();
+    expect(next[1].parent).toMatchObject({ message: "look", messageType: "image" });
+    expect(applyMessageEdit(next, unlocked)).toBe(next);
   });
 
   it("can restore the previous values (rollback)", () => {
@@ -119,5 +133,17 @@ describe("refreshes never bring back the old text", () => {
     const server = [{ person: { _id: "them" }, messages: [msg("3")] }];
     expect(mergeContactsPreferNewer(server, local)[0].messages[0].message).toBe("fixed");
     expect(mergeContactsPreferNewer(server, [{ person: { _id: "them" }, messages: [msg("3")] }])[0]).toBe(server[0]);
+  });
+});
+
+describe("applySecureState", () => {
+  const secret = msg("1", { messageType: "secure", secure: { state: "sealed", expiresAt: "a" } });
+
+  it("marks a message opened, and sealed again when it was kept", () => {
+    const [opened, other] = applySecureState([secret, msg("2")], { messageId: "1", openedAt: "t" });
+    expect(opened.secure).toEqual({ state: "opened", expiresAt: "a", openedAt: "t" });
+    expect(other.secure).toBeUndefined();
+    const [kept] = applySecureState([opened], { messageId: "1", state: "sealed", openedAt: null, expiresAt: "b", kept: true });
+    expect(kept.secure).toEqual({ state: "sealed", openedAt: null, expiresAt: "b", kept: true });
   });
 });

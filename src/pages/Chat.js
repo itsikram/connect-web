@@ -43,6 +43,7 @@ import {
   idOf,
   isConversationMessage,
   applyMessageEdit,
+  applySecureState,
   applySeenToMessages,
   messageKey,
   prependOlderMessages,
@@ -786,21 +787,7 @@ const Chat = () => {
 
     const handleSecureOpened = (data = {}) => {
       if (!isConversationMessage(data, userId, connectId)) return;
-      const openedId = idOf(data.messageId || data._id);
-      setMessages((prev) =>
-        prev.map((msg) =>
-          idOf(msg?._id) === openedId
-            ? {
-                ...msg,
-                secure: {
-                  ...(msg.secure || {}),
-                  state: "opened",
-                  openedAt: data.openedAt || new Date().toISOString(),
-                },
-              }
-            : msg,
-        ),
-      );
+      setMessages((prev) => applySecureState(prev, data));
     };
 
     const handleReactionUpdate = (payload) => {

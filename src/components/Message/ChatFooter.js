@@ -1125,7 +1125,8 @@ const ChatFooter = ({
             <i className="fas fa-lock" aria-hidden="true"></i>
             <span>
               Secure mode: messages are encrypted, hidden from notifications
-              and vanish after they're opened (or in 24h).
+              and vanish after they're opened (or in 24h), unless the receiver
+              keeps them.
             </span>
             <button type="button" onClick={toggleSecureMode}>
               Turn off
