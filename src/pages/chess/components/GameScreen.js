@@ -8,6 +8,7 @@ import {
   resolveChessInviteNotifications,
   setActiveChessGameId,
 } from "../../../utils/chessInviteUtils";
+import { LockedRoom, RoomPanel, useGameRoom } from "../../../components/GameRoom";
 import { useConnectionHealth } from "../../ludo/hooks/useConnectionHealth";
 import { useBoardRoom } from "../../ludo/hooks/useBoardRoom";
 import { useConnectSearch } from "../../ludo/hooks/useConnectSearch";
@@ -77,7 +78,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
   const navigate = useNavigate();
   const location = useLocation();
   const { effects, shaking, onMoveEvent, onEnd, later } = useBoardEffects(sound.play);
-  const room = useBoardRoom(".chess-frame", { max: 760 });
+  const boardRoom = useBoardRoom(".chess-frame", { max: 760 });
   const [removed, setRemoved] = useState(null);
   const [flipped, setFlipped] = useState(false); // against the usual side
   const [turnBoard, setTurnBoard] = useState(() => {
@@ -232,6 +233,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
   }, [acceptInvite, joinInfo, state, isMember, lobby, gameId, actions, report, setNotice]);
 
   const toMenu = useCallback(() => navigate("/chess-game"), [navigate]);
+  const { room, setPassword } = useGameRoom({ request: conn.request, game: "chess", gameId, open: lobby && isMember && conn.connected });
 
   const move = async (step) => {
     resumeAudioFromGesture();
@@ -290,6 +292,14 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
       <>
         <Header title="Chess" onBack={toMenu} backLabel="Back to chess" />
         <Message title={title} text={text} action="Back to chess" onAction={toMenu} testId="chess-gone" />
+      </>
+    );
+  }
+  if (joinInfo.status === "password") {
+    return (
+      <>
+        <Header title="Chess" onBack={toMenu} backLabel="Back to chess" />
+        <LockedRoom request={conn.request} connected={conn.connected} game="chess" gameId={gameId} onEntered={actions.join} onBack={toMenu} />
       </>
     );
   }
@@ -469,8 +479,8 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
 
       <main
         className={`chess-game ${ended ? "is-over" : ""}`}
-        ref={room.pageRef}
-        style={room.size ? { "--board": `${room.size}px` } : undefined}
+        ref={boardRoom.pageRef}
+        style={boardRoom.size ? { "--board": `${boardRoom.size}px` } : undefined}
       >
         <div className="chess-table">
           {barFor(isFlipped ? "w" : "b")}
@@ -491,10 +501,11 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
                     <Avatar player={other?.invited ? { name: other.invited.name, avatar: other.invited.avatar } : other} size="lg" />
                   </span>
                   <h2>{other?.invited ? `Waiting for ${other.invited.name}` : "Waiting for a player"}</h2>
-                  <p>{other?.invited ? "They get a notification. The game starts when they join." : "Send the link. The game starts when someone joins."}</p>
+                  <p>{other?.invited ? "They get a notification. The game starts when they join." : "Share the room ID. The game starts when someone joins."}</p>
+                  <RoomPanel room={room} name="Chess" setPassword={setPassword} />
                   <div className="chess-cover__actions">
-                    <button type="button" className="chess-btn chess-btn--main" onClick={shareLink}>
-                      {copied ? "Link copied" : other?.invited ? "Share link" : "Share the link"}
+                    <button type="button" className="chess-btn" onClick={shareLink}>
+                      {copied ? "Link copied" : "Share link"}
                     </button>
                     {isHost && (
                       <button type="button" className="chess-btn" onClick={() => setInviting(true)}>

@@ -7,7 +7,7 @@ import { keepAskingGameServer } from "../../../utils/keepAskingGameServer";
  * One server-hosted carrom game on screen: joins its room (again after every
  * reconnect), follows `carrom:state`, and offers the player's actions.
  *
- * joinInfo.status: "joining" | "ready" | "not_found" | "error"
+ * joinInfo.status: "joining" | "ready" | "not_found" | "password" | "error"
  */
 export const useCarromGame = ({ socket, connected, request, gameId, onEvent, onAim, onRemoved }) => {
   const [, render] = useReducer((n) => n + 1, 0);
@@ -57,8 +57,8 @@ export const useCarromGame = ({ socket, connected, request, gameId, onEvent, onA
         canJoin: Boolean(result.canJoin),
         invite: result.invite || null,
       });
-    } else if (result?.error === "not_found") {
-      setJoinInfo({ status: "not_found", seat: -1, canJoin: false, invite: null });
+    } else if (result?.error === "not_found" || result?.error === "password") {
+      setJoinInfo({ status: result.error, seat: -1, canJoin: false, invite: null });
     } else {
       setJoinInfo((prev) => ({ ...prev, status: prev.status === "ready" ? "ready" : "error", message: result?.message }));
     }

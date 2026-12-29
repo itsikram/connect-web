@@ -8,6 +8,7 @@ import {
   resolveCarromInviteNotifications,
   setActiveCarromGameId,
 } from "../../../utils/carromInviteUtils";
+import { LockedRoom, RoomPanel, useGameRoom } from "../../../components/GameRoom";
 import ConnectPicker from "../../chess/components/ConnectPicker";
 import Dialog from "../../chess/components/Dialog";
 import Header from "../../chess/components/Header";
@@ -58,7 +59,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
   const navigate = useNavigate();
   const location = useLocation();
   const { effects, said, shaking, onTableEvent, onEnd, say, later } = useTableEffects(sound.play);
-  const room = useBoardRoom(".carrom-frame", { max: 760 });
+  const boardRoom = useBoardRoom(".carrom-frame", { max: 760 });
   const [removed, setRemoved] = useState(null);
   const [turnBoard, setTurnBoard] = useState(() => {
     try {
@@ -243,6 +244,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
   }, [acceptInvite, joinInfo, state, isMember, lobby, actions, report, answered, setNotice]);
 
   const toMenu = useCallback(() => navigate("/carrom-game"), [navigate]);
+  const { room, setPassword } = useGameRoom({ request: conn.request, game: "carrom", gameId, open: lobby && isMember && conn.connected });
 
   const closeHint = () => {
     setHint(false);
@@ -288,6 +290,14 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
       <>
         <Header title="Carrom" onBack={toMenu} backLabel="Back to carrom" />
         <Message title={title} text={text} action="Back to carrom" onAction={toMenu} testId="carrom-gone" />
+      </>
+    );
+  }
+  if (joinInfo.status === "password") {
+    return (
+      <>
+        <Header title="Carrom" onBack={toMenu} backLabel="Back to carrom" />
+        <LockedRoom request={conn.request} connected={conn.connected} game="carrom" gameId={gameId} onEntered={actions.join} onBack={toMenu} />
       </>
     );
   }
@@ -444,8 +454,8 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
 
       <main
         className={`chess-game carrom-game ${ended ? "is-over" : ""}`}
-        ref={room.pageRef}
-        style={room.size ? { "--board": `${room.size}px` } : undefined}
+        ref={boardRoom.pageRef}
+        style={boardRoom.size ? { "--board": `${boardRoom.size}px` } : undefined}
       >
         <div className="chess-table carrom-table">
           {barFor(1 - bottom)}
@@ -470,6 +480,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
                 isHost={isHost}
                 copied={copied}
                 busy={busy}
+                room={<RoomPanel room={room} name="Carrom" setPassword={setPassword} />}
                 onShare={shareLink}
                 onInvite={() => setInviting(true)}
                 onComputer={() => run(() => actions.start())}

@@ -11,6 +11,7 @@ import { invalidateCachedResource } from "../../utils/requestCache";
 import { allMessagesRead } from "../../services/actions/messageActions";
 import { getMessageStatus } from "../../utils/messageStatus";
 import { showErrorToast } from "../../utils/toastUtils";
+import { gameMessagePreview, isGameMessage } from "../../utils/gameMessage";
 import MessageStatusIcon from "../../components/Message/MessageStatusIcon";
 import "./HeaderMessageMenu.css";
 
@@ -56,6 +57,8 @@ function getLastMessagePreview(lastMessage) {
   ) {
     return "Start a conversation...";
   }
+
+  if (isGameMessage(lastMessage)) return gameMessagePreview(lastMessage);
 
   if (lastMessage.messageType === "call") {
     const isVideo = lastMessage.callType === "video";

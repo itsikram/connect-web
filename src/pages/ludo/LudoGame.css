@@ -485,6 +485,10 @@ html:has(.ludo-root) body {
     backdrop-filter: blur(2px);
 }
 
+.ludo-overlay--lobby {
+    container-type: size;
+}
+
 .ludo-overlay--warn {
     z-index: 59;
     background: rgba(20, 8, 8, 0.72);
@@ -501,6 +505,12 @@ html:has(.ludo-root) body {
     color: var(--ludo-text);
     box-shadow: var(--ludo-shadow);
     animation: ludo-fade-up 0.3s ease;
+}
+
+/* The waiting room may be taller than a small board. */
+.ludo-overlay > .ludo-card {
+    max-height: 100%;
+    overflow-y: auto;
 }
 
 .ludo-card--danger {
@@ -1263,6 +1273,55 @@ html:has(.ludo-root) body {
     height: 14px;
     border-radius: 50%;
     border: 2px solid rgba(255, 255, 255, 0.85);
+}
+
+.ludo-levels,
+.ludo-free-seats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.ludo-free-seats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ludo-level {
+    justify-content: flex-start;
+    padding: 12px 8px;
+    text-align: center;
+}
+
+.ludo-level__name {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ludo-text);
+}
+
+.ludo-level__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 16px;
+}
+
+.ludo-level__bars > span {
+    width: 5px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--ludo-border-strong);
+}
+
+.ludo-level__bars > span:nth-child(2) {
+    height: 11px;
+}
+
+.ludo-level__bars > span:nth-child(3) {
+    height: 16px;
+}
+
+.ludo-level__bars > .is-on {
+    background: var(--ludo-accent);
 }
 
 .ludo-section-title {
@@ -2172,7 +2231,7 @@ html:has(.ludo-root) body {
 }
 
 /* On a small board the cards over it keep only what is needed, so they fit. */
-@container (max-height: 460px) {
+@container (max-height: 560px) {
     .ludo-overlay {
         padding: 8px;
     }

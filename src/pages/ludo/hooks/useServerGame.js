@@ -6,7 +6,7 @@ import { keepAskingGameServer } from "../../../utils/keepAskingGameServer";
  * One server-hosted game on screen: joins its room (again after every
  * reconnect), follows `ludo:state`, and exposes the player's actions.
  *
- * joinInfo.status: "joining" | "ready" | "not_found" | "error"
+ * joinInfo.status: "joining" | "ready" | "not_found" | "password" | "error"
  */
 export const useServerGame = ({ socket, connected, request, gameId, onEvent, onRemoved, onSeatReplaced }) => {
   const [, render] = useReducer((n) => n + 1, 0);
@@ -61,8 +61,8 @@ export const useServerGame = ({ socket, connected, request, gameId, onEvent, onR
         canJoin: Boolean(result.canJoin),
         invite: result.invite || null,
       });
-    } else if (result?.error === "not_found") {
-      setJoinInfo({ status: "not_found", seat: -1, canJoin: false, invite: null });
+    } else if (result?.error === "not_found" || result?.error === "password") {
+      setJoinInfo({ status: result.error, seat: -1, canJoin: false, invite: null });
     } else {
       setJoinInfo((prev) => ({ ...prev, status: prev.status === "ready" ? "ready" : "error", message: result?.message }));
     }
@@ -113,10 +113,10 @@ export const useServerGame = ({ socket, connected, request, gameId, onEvent, onR
     move: (pieceIndex) => act("ludo:move", { pieceIndex }),
     pause: (name) => act("ludo:pause", { name }),
     resume: () => act("ludo:resume"),
-    start: () => act("ludo:start"),
+    start: (level) => act("ludo:start", { level }),
     invite: (to, slotIndex) => act("ludo:invite", { to, slotIndex }),
     reinvite: () => act("ludo:reinvite"),
-    replaceWithComputer: (playerIndex) => act("ludo:replace:bot", { playerIndex }),
+    replaceWithComputer: (playerIndex, level) => act("ludo:replace:bot", { playerIndex, level }),
     updateSeat: (playerIndex, seat) => act("ludo:seat:update", { playerIndex, ...seat }),
     leave: () => act("ludo:leave"),
     reload: async () => {

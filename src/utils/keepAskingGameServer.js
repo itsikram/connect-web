@@ -1,4 +1,6 @@
 const AGAIN_MS = 4000;
+// Asking again changes nothing: the game is gone, or its room has a password.
+const FINAL = new Set(["not_found", "password"]);
 
 /**
  * Asks the game server for something a page can't do without, and again while
@@ -9,7 +11,7 @@ export const keepAskingGameServer = (ask) => {
   let timer;
   const run = async () => {
     const result = await ask();
-    if (stopped || result?.ok || result?.error === "not_found") return;
+    if (stopped || result?.ok || FINAL.has(result?.error)) return;
     timer = setTimeout(run, AGAIN_MS);
   };
   run();

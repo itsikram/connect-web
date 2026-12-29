@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { JoinRoomButton, JoinRoomDialog, useRoomInAddress } from "../../../components/GameRoom";
 import { keepAskingGameServer } from "../../../utils/keepAskingGameServer";
 import { GAME_TAGLINES, LEVEL_NAMES, firstName } from "../lib/words";
 import NewGame, { MODES } from "./NewGame";
@@ -51,7 +52,9 @@ const MenuScreen = ({ game, links, me, myProfile, sound, invites, notice, setNot
   const navigate = useNavigate();
   const location = useLocation();
   const { online, device } = links;
+  const roomInAddress = useRoomInAddress();
   const [mode, setMode] = useState(location.state?.newGame ? "online" : null);
+  const [joining, setJoining] = useState(roomInAddress !== null);
   const [local, setLocal] = useState([]);
   const [remote, setRemote] = useState(null);
   const [creating, setCreating] = useState(false);
@@ -165,6 +168,13 @@ const MenuScreen = ({ game, links, me, myProfile, sound, invites, notice, setNot
           ))}
         </section>
 
+        <JoinRoomButton
+          onClick={() => {
+            sound.play("click");
+            setJoining(true);
+          }}
+        />
+
         <section className="parlor-saved" aria-label="Your games">
           <h2>Your games</h2>
           <div className="parlor-saved__list" data-testid={`${game.key}-your-games`}>
@@ -195,6 +205,9 @@ const MenuScreen = ({ game, links, me, myProfile, sound, invites, notice, setNot
         </section>
       </main>
 
+      {joining && (
+        <JoinRoomDialog request={online.request} connected={online.connected} code={roomInAddress} onClose={() => setJoining(false)} />
+      )}
       {mode && (
         <NewGame
           game={game}

@@ -47,6 +47,7 @@ import MessageStatusIcon from "./MessageStatusIcon";
 import RequestActions from "./RequestActions";
 import { applyRelationshipToContacts, contactTime, requestText } from "../../utils/requestContacts";
 import { getUserFromStorage } from "../../utils/storageUtils";
+import { gameMessagePreview, isGameMessage } from "../../utils/gameMessage";
 // const isProfileActive = (id) => {
 //     return true
 //     socket.emit('is_active', { profileId: id, myId: profileId })
@@ -87,6 +88,8 @@ function getLastMessagePreview(lastMessage) {
   }
 
   if (lastMessage.messageType === "secure") return "🔒 Secure message";
+
+  if (isGameMessage(lastMessage)) return gameMessagePreview(lastMessage);
 
   if (lastMessage.messageType === "call") {
     const isVideo = lastMessage.callType === "video";

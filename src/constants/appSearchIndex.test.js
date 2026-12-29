@@ -32,7 +32,7 @@ describe("the list", () => {
     const sub = `${read("pages", "fitness", "FitnessRoutes.js")}${read("pages", "recovery", "RecoveryRoutes.js")}`;
     for (const { url } of items) {
       if (!url || url.startsWith("/rahim/")) continue;
-      const [root, page] = url.split("#")[0].replace(/^\/|\/$/g, "").split("/");
+      const [root, page] = url.split(/[?#]/)[0].replace(/^\/|\/$/g, "").split("/");
       if (!root) continue; // Home
       expect(routes.some((route) => route === root || route === `${root}/*`)).toBe(true);
       if (page) expect(routes.includes(page) || sub.includes(`path="${page}"`)).toBe(true);

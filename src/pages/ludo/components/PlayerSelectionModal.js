@@ -1,5 +1,6 @@
 import React from "react";
 import { COLORS, PLAYER_LETTERS } from "../constants/gameConstants";
+import { LevelPicker } from "./LevelPicker";
 
 export const PlayerSelectionModal = ({
   show,
@@ -34,6 +35,10 @@ export const PlayerSelectionModal = ({
   onConfirmPlayerCount,
   onJoinGame,
   onDeleteLiveGame,
+  level,
+  onLevelChange,
+  freeSeats = "computer",
+  onFreeSeatsChange,
 }) => {
   if (!show) return null;
 
@@ -61,6 +66,10 @@ export const PlayerSelectionModal = ({
       : 0;
 
   const visibleConnects = connectSearchQuery ? searchResults : connectList;
+
+  // Online: who takes the seats nobody was invited to.
+  const hasFreeSeats = onlineMode && selectedConnects.length < maxConnectSlots;
+  const usesLevel = playWithComputer || (hasFreeSeats && freeSeats === "computer");
 
   const click =
     (fn) =>
@@ -152,7 +161,7 @@ export const PlayerSelectionModal = ({
                       Play with Computer
                     </div>
                     <div className="ludo-mode-row__desc">
-                      Empty seats are filled by CPU opponents
+                      Easy, medium or hard. They take the empty seats
                     </div>
                   </div>
                 </div>
@@ -178,7 +187,7 @@ export const PlayerSelectionModal = ({
                       Play Online with Connects
                     </div>
                     <div className="ludo-mode-row__desc">
-                      Invite connects to join remotely
+                      Invite connects or share a room ID
                     </div>
                   </div>
                 </div>
@@ -196,6 +205,39 @@ export const PlayerSelectionModal = ({
               </div>
             </div>
           </section>
+
+          {hasFreeSeats && (
+            <section className="ludo-modal__section">
+              <div className="ludo-section-title">
+                {selectedConnects.length ? "Seats nobody is invited to" : "Other seats"}
+              </div>
+              <div className="ludo-free-seats" role="radiogroup" aria-label="Free seats">
+                {[
+                  ["room", "Room ID", "Friends join with the ID you share"],
+                  ["computer", "Computer", "They play from the start"],
+                ].map(([id, name, text]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={freeSeats === id}
+                    className={`ludo-choice ludo-level ${freeSeats === id ? "ludo-choice--active" : ""}`}
+                    onClick={click(() => onFreeSeatsChange(id))}
+                  >
+                    <span className="ludo-level__name">{name}</span>
+                    <span className="ludo-choice__label">{text}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {usesLevel && (
+            <section className="ludo-modal__section">
+              <div className="ludo-section-title">Computer Level</div>
+              <LevelPicker level={level} onChange={click(onLevelChange)} />
+            </section>
+          )}
 
           {onlineMode && (
             <section className="ludo-modal__section">
@@ -378,7 +420,9 @@ export const PlayerSelectionModal = ({
                             ? "Joined"
                             : invitedName
                               ? `Invited: ${invitedName}`
-                              : "Waiting…"}
+                              : freeSeats === "computer"
+                                ? "Computer"
+                                : "Room ID"}
                         </div>
                       </div>
                     );
@@ -581,7 +625,7 @@ export const PlayerSelectionModal = ({
             className="ludo-btn ludo-btn--primary ludo-btn--lg"
             onClick={click(onConfirmPlayerCount)}
           >
-            Start Game
+            {hasFreeSeats && freeSeats === "room" ? "Create Room" : "Start Game"}
           </button>
         </div>
       </div>

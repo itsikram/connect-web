@@ -9,6 +9,7 @@ import HowToPlay from "./HowToPlay";
 import MiniTable from "./MiniTable";
 import NewGame, { MODES } from "./NewGame";
 import { PieceArt } from "./PieceArt";
+import { JoinRoomButton, JoinRoomDialog, useRoomInAddress } from "../../../components/GameRoom";
 import { keepAskingGameServer } from "../../../utils/keepAskingGameServer";
 
 export const carromPath = (gameId) => `/carrom-game/${encodeURIComponent(gameId)}`;
@@ -62,7 +63,9 @@ const MenuScreen = ({ conn, me, myProfile, sound, invites, notice, setNotice }) 
   const navigate = useNavigate();
   const location = useLocation();
   const { request, connected, socket } = conn;
+  const roomInAddress = useRoomInAddress();
   const [mode, setMode] = useState(location.state?.newGame ? "online" : null);
+  const [joining, setJoining] = useState(roomInAddress !== null);
   const [games, setGames] = useState(null);
   const [creating, setCreating] = useState(false);
   const [removing, setRemoving] = useState(null);
@@ -166,6 +169,13 @@ const MenuScreen = ({ conn, me, myProfile, sound, invites, notice, setNotice }) 
           ))}
         </section>
 
+        <JoinRoomButton
+          onClick={() => {
+            sound.play("click");
+            setJoining(true);
+          }}
+        />
+
         <section className="chess-saved" aria-label="Your games">
           <h2 className="chess-saved__title">Your games</h2>
           {games === null && (
@@ -205,6 +215,7 @@ const MenuScreen = ({ conn, me, myProfile, sound, invites, notice, setNotice }) 
         </section>
       </main>
 
+      {joining && <JoinRoomDialog request={request} connected={connected} code={roomInAddress} onClose={() => setJoining(false)} />}
       {mode && <NewGame mode={mode} me={me} busy={creating || !connected} onStart={start} onClose={() => setMode(null)} />}
       {reading && <HowToPlay onClose={() => setReading(false)} />}
       {removing && (

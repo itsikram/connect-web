@@ -21,7 +21,7 @@ const Cover = ({ testId, children, className = "", role }) => (
 );
 
 /** The waiting room: who sits where, and what the host can do about empty seats. */
-export const LobbyCover = ({ game, players, isHost, copied, busy, onShare, onInvite, onComputer, onCancel }) => (
+export const LobbyCover = ({ game, players, isHost, copied, busy, room, onShare, onInvite, onComputer, onCancel }) => (
   <Cover testId={`${game.key}-lobby`}>
     <h2>Waiting for players</h2>
     <ul className="parlor-seats">
@@ -42,9 +42,10 @@ export const LobbyCover = ({ game, players, isHost, copied, busy, onShare, onInv
         );
       })}
     </ul>
+    {room}
     <div className="parlor-cover__actions">
-      <Button tone="main" onClick={onShare}>
-        {copied ? "Link copied" : "Share the link"}
+      <Button onClick={onShare}>
+        {copied ? "Link copied" : "Share link"}
       </Button>
       {isHost && (
         <Button disabled={busy} onClick={onComputer}>

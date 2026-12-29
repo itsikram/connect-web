@@ -28,6 +28,7 @@ import {
   chatNotificationName,
   isViewingChatWith,
 } from "../utils/messagePreview";
+import { isGameMessage } from "../utils/gameMessage";
 import "react-toastify/dist/ReactToastify.css";
 import "../components/Toast/CustomToast.css";
 import webNotificationService from "../services/webNotificationService";
@@ -121,6 +122,13 @@ import FeatureGate from "../components/FeatureGate.js";
 // How old a remembered chat list may be and still be painted at start-up
 // while the current one loads.
 const CHAT_LIST_STALE_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * "Call ended" notes and invitations to games: they are in the chat, but don't
+ * ring. An invitation has its own alert (hooks/useGameInvites.js).
+ */
+const isQuietMessage = (message) =>
+  isGameMessage(message) || (message.messageType === "call" && message.callEvent !== "missed");
 
 const Profile = lazy(() => import("./Profile"));
 const Connects = lazy(() => import("./Connects"));
@@ -1190,12 +1198,10 @@ const Main = () => {
           const sentAt = new Date(updatedMessage.timestamp || 0).getTime();
           const isRecent =
             Number.isFinite(sentAt) && fetchTime - sentAt < RECENT_MESSAGE_TOAST_MS;
-          const isQuietCallLog =
-            updatedMessage.messageType === "call" &&
-            updatedMessage.callEvent !== "missed";
+          const isQuiet = isQuietMessage(updatedMessage);
           if (
             isRecent &&
-            !isQuietCallLog &&
+            !isQuiet &&
             !isViewingChatWith(updatedMessage.senderId)
           ) {
             const senderName = updatedMessage.senderName || "Connect";
@@ -1295,17 +1301,14 @@ const Main = () => {
           updatedMessage.senderId,
         );
 
-        // "Call ended" logs are informational; only missed calls alert.
-        const isQuietCallLog =
-          updatedMessage.messageType === "call" &&
-          updatedMessage.callEvent !== "missed";
+        const isQuiet = isQuietMessage(updatedMessage);
         const senderName = data.senderName || "Connect";
         const senderPP = data.senderPP || config?.defaultProfile;
         const preview = chatMessagePreview(updatedMessage);
 
         // Voice / photo / video messages used to produce no alert at all
         // (only non-empty text did), and the chat on screen still toasted.
-        if (!isQuietCallLog && !isViewingChatWith(updatedMessage.senderId)) {
+        if (!isQuiet && !isViewingChatWith(updatedMessage.senderId)) {
           if (document.visibilityState === "visible") {
             notify(
               truncateToTenWords(preview),
@@ -1335,7 +1338,7 @@ const Main = () => {
 
         // Handle sticky chat opening
         const isOnMessagePage = window.location.pathname.startsWith("/message");
-        if (!isOnMessagePage && updatedMessage.senderId && !isQuietCallLog) {
+        if (!isOnMessagePage && updatedMessage.senderId && !isQuiet) {
           let isChatOpen = false;
           try {
             isChatOpen =

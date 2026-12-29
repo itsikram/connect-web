@@ -43,6 +43,8 @@ import {
   setActiveLudoGameId,
 } from "../../utils/ludoInviteUtils";
 import { keepAskingGameServer } from "../../utils/keepAskingGameServer";
+import { JoinRoomDialog, LockedRoom, RoomPanel, useGameRoom, useRoomInAddress } from "../../components/GameRoom";
+import { LEVEL_NAMES, computerGameName, levelOf, readLevel, rememberLevel } from "./utils/levels";
 
 // The dice sits in the 3x3 centre, a little smaller than it so each colour's
 // triangle keeps an outer band where finished tokens are shown (in cells).
@@ -278,6 +280,8 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
   const location = useLocation();
   const { request, connected, socket } = conn;
   const [showSelection, setShowSelection] = useState(Boolean(location.state?.newGame));
+  const roomInAddress = useRoomInAddress();
+  const [joiningRoom, setJoiningRoom] = useState(roomInAddress !== null);
   const [games, setGames] = useState([]);
   const [creating, setCreating] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(null);
@@ -286,6 +290,8 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
   const [playerCount, setPlayerCount] = useState(4);
   const [onlineMode, setOnlineMode] = useState(false);
   const [playWithComputer, setPlayWithComputer] = useState(false);
+  const [level, setLevel] = useState(readLevel);
+  const [pickedFreeSeats, setPickedFreeSeats] = useState(null); // "room" | "computer"
   const [selectedConnects, setSelectedConnects] = useState([]);
   const [invitedSlots, setInvitedSlots] = useState({}); // connectId -> seat
   const [localSeats, setLocalSeats] = useState({}); // seat -> { name, avatar, cover, profileId? }
@@ -339,6 +345,10 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
 
   const seatName = (index) => PLAYER_NAMES[boardSeatOf(index, playerCount)];
 
+  // Nobody invited: whoever gets the room ID comes. Otherwise the game starts
+  // as soon as the invited people are there. The host can pick the other one.
+  const freeSeats = pickedFreeSeats || (selectedConnects.length ? "computer" : "room");
+
   const connectById = (id) =>
     [...selectedConnects, ...search.list, ...search.results].find((c) => String(c?._id) === String(id));
 
@@ -372,11 +382,12 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
       if (local?.profileId || (!onlineMode && local)) {
         return { id: i, name: local.name || seatName(i), avatar: local.avatar, color, profileId: local.profileId };
       }
+      if (onlineMode && freeSeats === "room") return { id: i, name: seatName(i), color };
       if (playWithComputer || onlineMode) return { id: i, name: `Computer ${i}`, color, isBot: playWithComputer };
       return { id: i, name: local?.name || seatName(i), avatar: local?.avatar, color };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playerCount, invitedSlots, localSeats, onlineMode, playWithComputer, myProfile, me, selectedConnects, search.list, search.results]);
+  }, [playerCount, invitedSlots, localSeats, onlineMode, playWithComputer, freeSeats, myProfile, me, selectedConnects, search.list, search.results]);
 
   const invitedStatusByConnectId = useMemo(() => {
     const status = {};
@@ -516,12 +527,15 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
       if (onlineMode && bySlot[i]) {
         const connect = connectById(bySlot[i]);
         seats.push({ kind: "invite", profileId: bySlot[i], name: connect?.fullName, avatar: connect?.profilePic });
+      } else if (onlineMode && freeSeats === "room") {
+        seats.push({ kind: "open" });
       } else if (onlineMode || (playWithComputer && !local?.profileId)) {
-        seats.push({ kind: "bot" });
+        seats.push({ kind: "bot", level });
       } else {
         seats.push({ kind: "local", name: local?.name || seatName(i), avatar: local?.avatar, cover: local?.cover });
       }
     }
+    if (seats.some((seat) => seat.kind === "bot")) rememberLevel(level);
     setCreating(true);
     const result = await request("ludo:create", {
       playerCount,
@@ -596,6 +610,10 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
           onPlaySound={fx.playSound}
           onCancel={() => setShowSelection(false)}
           onConfirmPlayerCount={confirmPlayerCount}
+          level={level}
+          onLevelChange={setLevel}
+          freeSeats={freeSeats}
+          onFreeSeatsChange={setPickedFreeSeats}
         />
         <PlayerEditorModal
           show={editing != null}
@@ -666,6 +684,14 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
           <button type="button" className="ludo-btn ludo-btn--primary" onClick={() => setShowSelection(true)}>
             Start Game
           </button>
+          <button
+            type="button"
+            className="ludo-btn ludo-btn--ghost"
+            onClick={() => setJoiningRoom(true)}
+            data-testid="join-room-button"
+          >
+            <i className="fas fa-key" aria-hidden="true" /> Join with room ID
+          </button>
           {games.length > 0 && (
             <button type="button" className="ludo-btn ludo-btn--ghost" onClick={refreshGames}>
               Refresh Games
@@ -693,7 +719,7 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
                 const others = (game.players || []).filter((p) => p.seat !== game.mySeat);
                 const label =
                   game.mode === "computer"
-                    ? "Vs computer"
+                    ? computerGameName(game.players)
                     : game.mode === "local"
                       ? "Pass & play"
                       : others
@@ -748,6 +774,9 @@ const MenuScreen = ({ conn, me, myProfile, fx, invites, notice, setNotice }) => 
         )}
       </div>
 
+      {joiningRoom && (
+        <JoinRoomDialog request={request} connected={connected} code={roomInAddress} onClose={() => setJoiningRoom(false)} />
+      )}
       {confirmRemove && (
         <div className="ludo-modal-backdrop" role="presentation" onClick={() => setConfirmRemove(null)}>
           <div
@@ -793,6 +822,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
   const [editing, setEditing] = useState(null);
   const [editName, setEditName] = useState("");
   const [editAvatar, setEditAvatar] = useState("");
+  const [editLevel, setEditLevel] = useState(readLevel);
   const [inviteCopied, setInviteCopied] = useState(false);
   const [controlMode, setControlMode] = useState(false);
   const [showDicePicker, setShowDicePicker] = useState(false);
@@ -871,6 +901,12 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
   });
 
   const search = useConnectSearch(me, editing != null);
+  const { room, setPassword } = useGameRoom({
+    request: conn.request,
+    game: "ludo",
+    gameId,
+    open: lobby && isMember && conn.connected,
+  });
 
   // While this game is open, invites to it are handled here, not as toasts.
   useEffect(() => {
@@ -968,7 +1004,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
     if (!state) return;
     setBusyAction(true);
     const seats = players.slice(1).map((p) =>
-      p.kind === "local" ? { kind: "local", name: p.name, avatar: p.avatar, cover: p.cover } : { kind: "bot" },
+      p.kind === "local" ? { kind: "local", name: p.name, avatar: p.avatar, cover: p.cover } : { kind: "bot", level: levelOf(p.level) },
     );
     const created = await conn.request("ludo:create", {
       playerCount,
@@ -998,6 +1034,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
   const openEditor = (index) => {
     if (index == null || !players[index]) return;
     setEditing(index);
+    setEditLevel(players[index].kind === "bot" ? levelOf(players[index].level) : readLevel());
     setEditName(players[index]?.name || "");
     setEditAvatar(players[index]?.avatar || "");
   };
@@ -1014,16 +1051,18 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
         await actions.updateSeat(editing, {
           name: editName.trim(),
           avatar: avatar && !avatar.startsWith("data:") ? avatar : undefined,
+          ...(seat.kind === "bot" ? { level: editLevel } : {}),
         }),
       );
     }
     closeEditor();
   };
 
-  const replaceWithComputer = async (index) => {
+  const replaceWithComputer = async (index, level = readLevel()) => {
     fx.playSound("buttonClick");
     closeEditor();
-    report(await actions.replaceWithComputer(index));
+    rememberLevel(level);
+    report(await actions.replaceWithComputer(index, level));
   };
 
   // ------------------------------------------------------------ views
@@ -1047,6 +1086,22 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
             </button>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (joinInfo.status === "password") {
+    return (
+      <div className="ludo-root">
+        <AnimatedBackground />
+        <LockedRoom
+          request={conn.request}
+          connected={conn.connected}
+          game="ludo"
+          gameId={gameId}
+          onEntered={actions.join}
+          onBack={exitToMenu}
+        />
       </div>
     );
   }
@@ -1272,7 +1327,7 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
   const editingSeat = editing != null ? players[editing] : null;
   const winnerPlayer = winnerToShow != null ? players[winnerToShow] : null;
   const subtitle =
-    state.mode === "computer" ? "Vs computer" : state.mode === "local" ? "Pass & play" : "Online match";
+    state.mode === "computer" ? computerGameName(players) : state.mode === "local" ? "Pass & play" : "Online match";
 
   return (
     <div
@@ -1369,6 +1424,73 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
             {notice}
           </div>
         )}
+        {/* Over the whole page and not only the board, which is small on a phone. */}
+        {lobby && (
+          <div className="ludo-overlay ludo-overlay--lobby" data-testid="ludo-lobby">
+            <div className="ludo-card">
+              <div className="ludo-card__title">{isHost ? "Waiting for players…" : "Waiting for others…"}</div>
+              <div className="ludo-card__body">
+                {isHost && players.some((seat) => seat.kind === "open" && !seat.invited)
+                  ? "Share the room ID. The match starts when everyone joins."
+                  : isHost
+                    ? "Invites sent. The match starts when everyone joins."
+                    : "The match starts when all players have joined."}
+              </div>
+              <RoomPanel room={room} name="Ludo" setPassword={setPassword} />
+              <div className="ludo-muted" style={{ margin: "8px 0" }}>
+                Joined {joinedCount}/{playerCount}
+              </div>
+              <div className="ludo-seat-list">
+                {players.map((seat, i) => {
+                  const joined = seat.kind !== "open";
+                  const photo = seat.avatar || seat.invited?.avatar;
+                  return (
+                    <div key={`seatstat-${i}`} className="ludo-seat">
+                      <div className="ludo-seat__avatar">
+                        {photo ? <img src={photo} alt="" /> : <span>{PLAYER_LETTERS[i] || "P"}</span>}
+                      </div>
+                      <div className="ludo-seat__name">{seat.name || `Seat ${i + 1}`}</div>
+                      <div
+                        className={`ludo-seat__badge ${joined ? "ludo-seat__badge--joined" : "ludo-seat__badge--waiting"}`}
+                      >
+                        {seat.kind === "bot"
+                          ? LEVEL_NAMES[levelOf(seat.level)]
+                          : joined
+                            ? "Joined"
+                            : seat.invited
+                              ? `Invited: ${seat.invited.name}`
+                              : "Waiting…"}
+                      </div>
+                      {isHost && seat.kind === "open" && (
+                        <button
+                          type="button"
+                          className="ludo-btn ludo-btn--sm ludo-btn--ghost"
+                          onClick={() => openEditor(i)}
+                        >
+                          {seat.invited ? "Change" : "Invite"}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {isHost && (
+                <button
+                  type="button"
+                  className="ludo-btn ludo-btn--primary ludo-btn--block ludo-waiting-replace"
+                  onClick={async () => {
+                    setBusyAction(true);
+                    report(await actions.start(readLevel()));
+                    setBusyAction(false);
+                  }}
+                  disabled={busyAction}
+                >
+                  {busyAction ? "Starting game…" : "Replace with computer"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <div className={`ludo-board-wrap${fx.boardFx ? ` ${fx.boardFx}` : ""}`} style={{ width: BOARD_SIZE, height: BOARD_SIZE }}>
           <FunFxLayer bursts={fx.fxBursts} onDone={fx.removeFxBurst} />
           <PausedOverlay
@@ -1388,70 +1510,6 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
           <div className="ludo-tokens" style={{ width: `${BOARD_SIZE}px`, height: `${BOARD_SIZE}px` }}>
             {renderOrder.map((seat) => (pieces[seat] || []).map((steps, piece) => tokenNode(seat, piece, steps)))}
           </div>
-
-          {lobby && (
-            <div className="ludo-overlay">
-              <div className="ludo-card">
-                <div className="ludo-card__title">{isHost ? "Waiting for players…" : "Waiting for others…"}</div>
-                <div className="ludo-card__body">
-                  {isHost
-                    ? "Invites sent. The match starts when everyone joins."
-                    : "The match starts when all players have joined."}
-                </div>
-                <div className="ludo-muted" style={{ marginBottom: 8 }}>
-                  Joined {joinedCount}/{playerCount}
-                </div>
-                <div className="ludo-seat-list">
-                  {players.map((seat, i) => {
-                    const joined = seat.kind !== "open";
-                    const photo = seat.avatar || seat.invited?.avatar;
-                    return (
-                      <div key={`seatstat-${i}`} className="ludo-seat">
-                        <div className="ludo-seat__avatar">
-                          {photo ? <img src={photo} alt="" /> : <span>{PLAYER_LETTERS[i] || "P"}</span>}
-                        </div>
-                        <div className="ludo-seat__name">{seat.name || `Seat ${i + 1}`}</div>
-                        <div
-                          className={`ludo-seat__badge ${joined ? "ludo-seat__badge--joined" : "ludo-seat__badge--waiting"}`}
-                        >
-                          {seat.kind === "bot"
-                            ? "Computer"
-                            : joined
-                              ? "Joined"
-                              : seat.invited
-                                ? `Invited: ${seat.invited.name}`
-                                : "Waiting…"}
-                        </div>
-                        {isHost && seat.kind === "open" && (
-                          <button
-                            type="button"
-                            className="ludo-btn ludo-btn--sm ludo-btn--ghost"
-                            onClick={() => openEditor(i)}
-                          >
-                            {seat.invited ? "Change" : "Invite"}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-                {isHost && (
-                  <button
-                    type="button"
-                    className="ludo-btn ludo-btn--primary ludo-btn--block ludo-waiting-replace"
-                    onClick={async () => {
-                      setBusyAction(true);
-                      report(await actions.start());
-                      setBusyAction(false);
-                    }}
-                    disabled={busyAction}
-                  >
-                    {busyAction ? "Starting game…" : "Replace with computer"}
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
 
           {(connectionHealth !== "ok" || joinInfo.status === "error") && (
             <div className="ludo-overlay" data-testid="ludo-reconnecting" role="status" aria-live="polite">
@@ -1810,7 +1868,9 @@ const BoardScreen = ({ conn, gameId, me, myProfile, fx, invites, notice, setNoti
         }}
         onPlaySound={fx.playSound}
         canReplaceWithComputer={isHost && Number(editing) > 0 && !ended}
-        onReplaceWithComputer={() => replaceWithComputer(editing)}
+        onReplaceWithComputer={() => replaceWithComputer(editing, editLevel)}
+        level={editLevel}
+        onLevelChange={setEditLevel}
       />
     </div>
   );

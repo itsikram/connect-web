@@ -8,7 +8,7 @@ export const isNewer = (current, next) => !current || current.epoch !== next.epo
  * One game on screen: joins it (again after every reconnect), follows
  * `<key>:state` and offers the player's actions.
  *
- * joinInfo.status: "joining" | "ready" | "not_found" | "error"
+ * joinInfo.status: "joining" | "ready" | "not_found" | "password" | "error"
  */
 export const useParlorGame = ({ key, link, gameId }) => {
   const { socket, connected, request } = link;
@@ -48,8 +48,8 @@ export const useParlorGame = ({ key, link, gameId }) => {
     if (result?.ok) {
       push(result.state);
       setJoinInfo({ status: "ready", canJoin: Boolean(result.canJoin), invite: result.invite || null });
-    } else if (result?.error === "not_found") {
-      setJoinInfo({ status: "not_found", canJoin: false, invite: null });
+    } else if (result?.error === "not_found" || result?.error === "password") {
+      setJoinInfo({ status: result.error, canJoin: false, invite: null });
     } else {
       setJoinInfo((prev) => ({ ...prev, status: prev.status === "ready" ? "ready" : "error", message: result?.message }));
     }

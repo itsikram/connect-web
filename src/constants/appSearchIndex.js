@@ -28,7 +28,7 @@ const TILE_EXTRAS = {
   "video-player": { words: "music song songs audio playlist গান" },
   "saved-videos": { hint: "Watch them without internet", words: "downloads downloaded offline movies সেভ ডাউনলোড" },
   camera: { words: "photo picture selfie filter" },
-  ludo: { words: "ludu play dice board games" },
+  ludo: { words: "ludu play dice board games computer easy medium hard" },
   chess: { words: "play board games computer online with a friend pass and play" },
   carrom: { words: "carom karom caram striker board games play friend computer ক্যারাম" },
   chorpolice: { words: "chor police chor dakat babu thief robber chit paper game play friend computer চোর পুলিশ ডাকাত বাবু" },
@@ -100,6 +100,8 @@ const screenItems = (profileUrl) => [
   screen("stories", "Stories", "Stories from your connects", "fa-photo-video", DEEP, "/story/", "story status স্টোরি"),
   screen("requests", "Connect requests", "People who asked to connect", "fa-user-check", MID, "/connects/requests", "friend request accept pending রিকোয়েস্ট অনুরোধ"),
   screen("sent-requests", "Sent requests", "Requests you are waiting on", "fa-paper-plane", MID, "/connects/sent", "friend request pending connect"),
+  // Any game's room ID works in any game's menu.
+  screen("game-room", "Join a game room", "Type the room ID a friend gave you", "fa-key", MID, "/ludo-game?room", "game room id code join play ludo chess carrom chor police call break 8 ball pool রুম আইডি"),
   screen("places", "Places near you", "On the Connects page", "fa-map-marker-alt", MID, "/connects/places", "nearby map location shops restaurant hospital কাছাকাছি"),
   screen("my-profile", "My profile", "Your page, as others see it", "fa-user", MID, profileUrl(""), "me account page photo picture cover bio প্রোফাইল"),
   screen("my-about", "About me", "Your details on your profile", "fa-id-card", MID, profileUrl("about"), "bio details info profile"),

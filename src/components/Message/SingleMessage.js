@@ -22,6 +22,8 @@ import { QUICK_REACTION_PRESETS } from "../../utils/chatThemes";
 import { getLiveReactIcon, getReactIcon, reactOfEmoji } from "../../utils/reactTypes";
 import { ReactBurstImg } from "../post/ReactPicker";
 import { SecureMessageBubble, isSecureMessage } from "./SecureMessage";
+import GameInviteCard from "./GameInviteCard";
+import { gameOfMessage } from "../../utils/gameMessage";
 import { applyMessageEdit, canEditMessage } from "../../utils/optimisticMessage";
 import { showErrorToast, showSuccessToast } from "../../utils/toastUtils";
 import { copyText, messageCopyText, messageLinks } from "../../utils/messageCopy";
@@ -659,6 +661,7 @@ const SingleMessage = ({
   const copyableText = isSecure ? "" : messageCopyText(msg);
   const links = isSecure ? [] : messageLinks(msg);
   const isCallMessage = msg.messageType === "call";
+  const gameInvite = gameOfMessage(msg);
   const isAudioMessage = () => !isSecure && isAudioMsg(msg);
   const privateFile = driveChatFile(msg.attachment);
   const voice = useDriveChatMedia(isAudioMessage() && privateFile ? msg.attachment : null);
@@ -1062,6 +1065,8 @@ const SingleMessage = ({
           senderPic={connectProfile?.profilePic}
           onStateChange={handleSecureStateChange}
         />
+      ) : gameInvite ? (
+        <GameInviteCard invite={gameInvite} isMine={isSent} />
       ) : isCallMessage ? (
         renderCallContent()
       ) : isAudioMessage() ? (

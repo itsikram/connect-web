@@ -1,5 +1,6 @@
 import React from 'react';
 import { PLAYER_EMOJIS, PLAYER_LETTERS } from '../constants/gameConstants';
+import { LevelPicker } from './LevelPicker';
 
 export const PlayerEditorModal = ({
     show,
@@ -25,6 +26,8 @@ export const PlayerEditorModal = ({
     onPlaySound,
     canReplaceWithComputer,
     onReplaceWithComputer,
+    level,
+    onLevelChange,
 }) => {
     if (!show || editingPlayerIndex == null || !player) return null;
 
@@ -166,18 +169,22 @@ export const PlayerEditorModal = ({
 
                 {canReplaceWithComputer && (
                     <div className="ludo-divider">
-                        <div className="ludo-section-title">Player type</div>
-                        <button
-                            type="button"
-                            className="ludo-btn ludo-btn--accent"
-                            disabled={player?.isBot}
-                            onClick={() => {
-                                onPlaySound && onPlaySound('buttonClick');
-                                onReplaceWithComputer && onReplaceWithComputer();
-                            }}
-                        >
-                            {player?.isBot ? 'Computer Player' : 'Replace with Computer'}
-                        </button>
+                        <div className="ludo-section-title">{player?.isBot ? 'Computer level' : 'Player type'}</div>
+                        <div style={{ marginBottom: player?.isBot ? 0 : 10 }}>
+                            <LevelPicker level={level} onChange={onLevelChange} />
+                        </div>
+                        {!player?.isBot && (
+                            <button
+                                type="button"
+                                className="ludo-btn ludo-btn--accent"
+                                onClick={() => {
+                                    onPlaySound && onPlaySound('buttonClick');
+                                    onReplaceWithComputer && onReplaceWithComputer();
+                                }}
+                            >
+                                Replace with Computer
+                            </button>
+                        )}
                     </div>
                 )}
 

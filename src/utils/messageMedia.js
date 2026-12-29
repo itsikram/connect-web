@@ -1,5 +1,6 @@
 import isValidUrl from "./isValiUrl";
 import { driveChatFile } from "./privateChatFiles";
+import { gameMessagePreview, isGameMessage } from "./gameMessage";
 
 const AUDIO_EXTENSIONS = [
   ".mp3",
@@ -26,6 +27,7 @@ export const hasImageAttachment = (msg) =>
 
 export const getMessageSnippet = (msg) => {
   const text = String(msg?.message || msg?.body || "").trim();
+  if (isGameMessage(msg)) return gameMessagePreview(msg);
   if (text) return text;
   if (msg?.messageType === "call") return msg?.message || "Call";
   if (isAudioMessage(msg)) return "Voice message";

@@ -6,7 +6,7 @@ import { LEVEL_NAMES } from "./PlayerBar";
 import { useConnectSearch } from "../../ludo/hooks/useConnectSearch";
 
 export const MODES = [
-  { id: "online", title: "Play online", text: "Invite a connect, wherever they are", piece: ["q", "w"], icon: "fa-globe" },
+  { id: "online", title: "Play online", text: "Invite a connect or share a room ID", piece: ["q", "w"], icon: "fa-globe" },
   { id: "computer", title: "Vs computer", text: "Easy, medium or hard", piece: ["n", "w"], icon: "fa-robot" },
   { id: "local", title: "Pass & play", text: "Two players on this device", piece: ["r", "w"], icon: "fa-users" },
 ];
@@ -72,7 +72,7 @@ const NewGame = ({ mode, me, busy, onStart, onClose }) => {
       testId="chess-new-game"
       actions={
         <button type="button" className="chess-btn chess-btn--main chess-btn--wide" onClick={start} disabled={busy}>
-          {busy ? "Setting up…" : mode !== "online" ? "Start game" : person ? `Invite ${String(person.fullName || "player").split(" ")[0]}` : "Create a link to share"}
+          {busy ? "Setting up…" : mode !== "online" ? "Start game" : person ? `Invite ${String(person.fullName || "player").split(" ")[0]}` : "Create a room"}
         </button>
       }
     >

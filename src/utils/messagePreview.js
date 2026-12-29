@@ -1,4 +1,5 @@
 import { getServerAddress } from "./offlineUtils";
+import { gameMessagePreview, isGameMessage } from "./gameMessage";
 
 // One-line preview of a chat message for toasts / OS notifications.
 // Mirrors server/utils/messagePreview.js so web, Expo and push text match.
@@ -10,6 +11,7 @@ export function chatMessagePreview(msg = {}) {
   const text = typeof msg.message === "string" ? msg.message.trim() : "";
   const attachment = typeof msg.attachment === "string" ? msg.attachment : "";
 
+  if (isGameMessage(msg)) return gameMessagePreview(msg);
   if (msg.messageType === "call") {
     if (text) return text;
     const label = msg.callType === "video" ? "video" : "audio";

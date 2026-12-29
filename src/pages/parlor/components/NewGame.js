@@ -7,7 +7,7 @@ import { Button, Choices, Dialog, Levels } from "./parts";
 export const MODES = [
   { id: "computer", title: "Play with computer", text: "Works without internet", tab: "Computer", icon: "fa-robot" },
   { id: "local", title: "Pass and play", text: "Friends on this device", tab: "Same device", icon: "fa-mobile-alt" },
-  { id: "online", title: "Play online", text: "Invite connects, wherever they are", tab: "Connects", icon: "fa-globe" },
+  { id: "online", title: "Play online", text: "Invite connects or share a room ID", tab: "Connects", icon: "fa-globe" },
 ];
 
 export const setupKey = (key) => `parlor_${key}_setup`;
@@ -72,7 +72,7 @@ const NewGame = ({ game, mode: first, me, busy, offline, onStart, onClose }) => 
     if (offline) label = "You're offline";
     else if (people.length === 1) label = `Invite ${firstName(people[0].fullName)}`;
     else if (people.length > 1) label = `Invite ${people.length} connects`;
-    else label = needsPerson ? "Pick a connect" : "Create a link to share";
+    else label = needsPerson ? "Pick a connect" : "Create a room";
   }
 
   return (

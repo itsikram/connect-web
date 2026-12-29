@@ -123,7 +123,7 @@ it("vs computer: the computer plays, pause → save & exit → resume from Your 
   });
   await pause(300);
   await startGame(true);
-  expect(q(".ludo-header__subtitle").textContent).toBe("Vs computer");
+  expect(q(".ludo-header__subtitle").textContent).toBe("Vs computer · Medium");
   const firstPath = currentPath;
 
   // Play until the computer has taken a turn.

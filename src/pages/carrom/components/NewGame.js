@@ -8,7 +8,7 @@ import { VARIANT_NAMES, VARIANT_TEXT } from "../lib/words";
 import { PieceArt } from "./PieceArt";
 
 export const MODES = [
-  { id: "online", title: "Play online", text: "Invite a connect, wherever they are", tab: "A connect" },
+  { id: "online", title: "Play online", text: "Invite a connect or share a room ID", tab: "A connect" },
   { id: "computer", title: "Vs computer", text: "Easy, medium or hard", tab: "Computer" },
   { id: "local", title: "Pass & play", text: "Two players on this device", tab: "Same device" },
 ];
@@ -69,7 +69,7 @@ const NewGame = ({ mode: first, me, busy, onStart, onClose }) => {
       testId="carrom-new-game"
       actions={
         <button type="button" className="chess-btn chess-btn--main chess-btn--wide" onClick={start} disabled={busy}>
-          {busy ? "Setting up…" : mode !== "online" ? "Start game" : person ? `Invite ${String(person.fullName || "player").split(" ")[0]}` : "Create a link to share"}
+          {busy ? "Setting up…" : mode !== "online" ? "Start game" : person ? `Invite ${String(person.fullName || "player").split(" ")[0]}` : "Create a room"}
         </button>
       }
     >

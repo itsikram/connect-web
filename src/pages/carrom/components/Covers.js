@@ -21,7 +21,7 @@ export const Message = ({ title, text, action, onAction, testId, busy }) => (
 );
 
 /** Before the game: waiting for the other player. */
-export const LobbyCover = ({ other, isHost, copied, busy, onShare, onInvite, onComputer, onCancel }) => {
+export const LobbyCover = ({ other, isHost, copied, busy, room, onShare, onInvite, onComputer, onCancel }) => {
   const invited = other?.invited;
   return (
     <div className="chess-cover">
@@ -30,10 +30,11 @@ export const LobbyCover = ({ other, isHost, copied, busy, onShare, onInvite, onC
           <Avatar player={invited ? { name: invited.name, avatar: invited.avatar } : other} size="lg" />
         </span>
         <h2>{invited ? `Waiting for ${invited.name}` : "Waiting for a player"}</h2>
-        <p>{invited ? "They get a notification. The game starts when they join." : "Send the link. The game starts when someone joins."}</p>
+        <p>{invited ? "They get a notification. The game starts when they join." : "Share the room ID. The game starts when someone joins."}</p>
+        {room}
         <div className="chess-cover__actions">
-          <button type="button" className="chess-btn chess-btn--main" onClick={onShare}>
-            {copied ? "Link copied" : invited ? "Share link" : "Share the link"}
+          <button type="button" className="chess-btn" onClick={onShare}>
+            {copied ? "Link copied" : "Share link"}
           </button>
           {isHost && (
             <button type="button" className="chess-btn" onClick={onInvite}>

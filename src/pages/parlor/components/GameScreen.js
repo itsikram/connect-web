@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { openCreatePost } from "../../../utils/openComposer";
 import { resumeAudioFromGesture } from "../../../utils/audioUnlock";
 import { PARLOR_INVITES } from "../../../utils/parlorInviteUtils";
+import { LockedRoom, RoomPanel, useGameRoom } from "../../../components/GameRoom";
 import { useConnectionHealth } from "../../ludo/hooks/useConnectionHealth";
 import { useConnectSearch } from "../../ludo/hooks/useConnectSearch";
 import { useLudoVoice } from "../../ludo/hooks/useLudoVoice";
@@ -174,6 +175,12 @@ const GameScreen = ({ game, links, gameId, me, myProfile, sound, invites, notice
   }, [lastAction]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toMenu = useCallback(() => navigate(game.path), [navigate, game]);
+  const { room, setPassword } = useGameRoom({
+    request: link.request,
+    game: game.key,
+    gameId,
+    open: lobby && isMember && link.connected && !link.device,
+  });
 
   const shareLink = async () => {
     const url = `${window.location.origin}${gamePath(game, gameId)}`;
@@ -213,6 +220,14 @@ const GameScreen = ({ game, links, gameId, me, myProfile, sound, invites, notice
       <>
         <Header title={game.name} onBack={toMenu} backLabel={`Back to ${game.name}`} />
         <Message title={title} text={text} action="Back to games" onAction={toMenu} testId={`${game.key}-gone`} />
+      </>
+    );
+  }
+  if (joinInfo.status === "password") {
+    return (
+      <>
+        <Header title={game.name} onBack={toMenu} backLabel={`Back to ${game.name}`} />
+        <LockedRoom request={link.request} connected={link.connected} game={game.key} gameId={gameId} onEntered={actions.join} onBack={toMenu} />
       </>
     );
   }
@@ -369,6 +384,7 @@ const GameScreen = ({ game, links, gameId, me, myProfile, sound, invites, notice
             isHost={isHost}
             copied={copied}
             busy={busy}
+            room={<RoomPanel room={room} name={game.name} setPassword={setPassword} />}
             onShare={shareLink}
             onInvite={setInviting}
             onComputer={() => run(() => actions.start("medium"))}
