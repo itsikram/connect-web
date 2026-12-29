@@ -20,6 +20,9 @@ export const toView = (portrait, x, y) => (portrait ? [y + MARGIN, W + MARGIN - 
 export const toTable = (portrait, vx, vy) =>
   portrait ? { x: W + MARGIN - vy, y: vx - MARGIN } : { x: vx - MARGIN, y: vy - MARGIN };
 
+/** Where a spot is heard: -1 left .. 1 right, never all the way. */
+export const panOf = (portrait, x, y) => (portrait ? y / H - 0.5 : x / W - 0.5) * 0.9;
+
 /** A pointer on the drawing (its box on screen in `rect`), in table units. */
 export const pointOnTable = (portrait, rect, clientX, clientY) => {
   const box = viewBoxOf(portrait);

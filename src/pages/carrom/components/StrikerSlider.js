@@ -25,12 +25,22 @@ const takenOn = (pieces, seat, flipped) => {
  * The player's line with the striker on it. Left is always left, also for the
  * player whose board is turned round.
  */
-const StrikerSlider = memo(({ aim, pieces, flipped, active, onMove, onStep }) => {
+const StrikerSlider = memo(({ aim, pieces, flipped, active, onMove, onStep, onPlaced }) => {
   const { seat, x } = useSyncExternalStore(aim.subscribe, aim.get);
   // While somebody else plays the knob stays where this player left it.
   const shown = useRef(SIZE / 2);
   if (active) shown.current = flipped ? SIZE - x : x;
   const taken = useMemo(() => (active ? takenOn(pieces, seat, flipped) : []), [active, pieces, seat, flipped]);
+
+  // Put down somewhere else: that is heard.
+  const lifted = useRef(null);
+  const lift = () => {
+    lifted.current = x;
+  };
+  const putDown = () => {
+    if (lifted.current !== null && lifted.current !== aim.get().x) onPlaced?.();
+    lifted.current = null;
+  };
 
   const onKeyDown = (event) => {
     const by = KEYS[event.key];
@@ -57,6 +67,9 @@ const StrikerSlider = memo(({ aim, pieces, flipped, active, onMove, onStep }) =>
           const wanted = Number(event.target.value);
           onMove(flipped ? SIZE - wanted : wanted);
         }}
+        onPointerDown={lift}
+        onPointerUp={putDown}
+        onPointerCancel={putDown}
         onKeyDown={onKeyDown}
         aria-label="Place of the striker"
         aria-valuetext={`${Math.round(((shown.current - BASE_MIN_X) / LENGTH) * 100)}% from the left`}

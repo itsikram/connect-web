@@ -6,7 +6,7 @@ One shell for the three games. `ChorPoliceGame.js`, `CallBreakGame.js` and `Pool
 `{ key, name, path, definition, sounds, hasRounds, hero, Table }`
 
 - `definition` is the rules object of `lib/<key>.js` (copied from `server/sockets/parlor/`).
-- `sounds` is `soundSet(key)`.
+- `sounds` is `soundSet(key)` for the card games; pool has a set of its own.
 - `Table` draws the match. The shell does the rest: menu, waiting room, invitations, pause, "is away",
   lost connection, result, sound switch, leave or give up.
 
@@ -30,7 +30,7 @@ box it is given (`flex: 1; min-height: 0`) and never scroll.
 | `sendAim(aim)` | shows the others where this player aims (pool). Nothing comes back |
 | `onAim(fn)` | calls `fn({ seat, seq, aim })` for incoming aims; returns the function that stops it |
 | `computerTurn` | `null`, or `{ seat, level }` when this device has to work out the computer's shot and `send` it |
-| `play(name, { volume })` | plays a sound of `lib/sounds.js` (`GAME_SOUNDS[key]`), respecting the sound switch |
+| `play(name, { volume })` | plays a sound, respecting the sound switch: cards `lib/sounds.js` (`GAME_SOUNDS[key]`), pool `src/utils/gameSounds/pool.js` |
 | `onBusy(bool)` | the table is still showing a move: the result and the turn sound wait |
 
 `computerTurn` is a new object on every render: key effects on `computerTurn?.seat` and `state.match.seq`.

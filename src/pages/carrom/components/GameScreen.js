@@ -104,7 +104,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
         const { variant, players: seats } = detail.state;
         say(outcomeText({ ...detail, variant, names: seats.map(shortName), me: now.meForWords }));
       }
-      onTableEvent(kind, detail);
+      onTableEvent(kind, detail, now.flipped);
     },
     onAim: ({ seat, shots, x, dx, dy, power }) => {
       const now = live.current;
@@ -160,7 +160,10 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
   const canShoot = myTurn && !paused && ready && settled && !(turnsAround && (facing !== turnSeat || arrived !== turnSeat));
 
   const { aim, moveTo, step } = useAim({ state, share: canShoot && withPerson ? shareAim : null });
-  live.current = { gone, aim, mySeat, meForWords, withPerson, turnSeat, settled, shots: state?.shots, outcomeOf };
+  live.current = { gone, aim, flipped, mySeat, meForWords, withPerson, turnSeat, settled, shots: state?.shots, outcomeOf };
+
+  const { play: playSound } = sound;
+  const onPlaced = useCallback(() => playSound("place"), [playSound]);
 
   useComputerPlayer({ snapshot, active: isHost && ready && !gone, aim, play: actions.shoot });
 
@@ -494,7 +497,7 @@ const GameScreen = ({ conn, gameId, me, myProfile, sound, invites, notice, setNo
           </Table>
           {barFor(bottom)}
           {isMember && (
-            <StrikerSlider aim={aim} pieces={snapshot.pieces} flipped={flipped} active={canShoot} onMove={moveTo} onStep={step} />
+            <StrikerSlider aim={aim} pieces={snapshot.pieces} flipped={flipped} active={canShoot} onMove={moveTo} onStep={step} onPlaced={onPlaced} />
           )}
         </div>
 

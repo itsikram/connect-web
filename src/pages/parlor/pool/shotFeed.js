@@ -1,6 +1,7 @@
 // Turns the states of a game into what the table shows. A shot arrives as a few
 // numbers; it is played out here with the same physics as the host, and only
 // then does the new board, turn and score appear. States keep their order.
+import { worthHearing } from "../../../utils/gameSounds/heard";
 import { simulate } from "../lib/poolPhysics";
 
 export const REST_MS = 200; // a breath between the last ball stopping and the verdict
@@ -14,24 +15,9 @@ const shotEventOf = (state) => {
   return action?.type === "move" && action.event ? action.event : null;
 };
 
-/** What is worth hearing: the loudest of the touches that fall together. */
-const soundsOf = (events) => {
-  const heard = [];
-  events.forEach((event) => {
-    if (event.type === "cue" || (event.type !== "pocket" && event.speed < QUIET)) return;
-    const last = heard[heard.length - 1];
-    if (event.type !== "pocket" && last && last.type !== "pocket" && event.t - last.t < SOUND_GAP_MS) {
-      if (event.speed > last.speed) heard[heard.length - 1] = { ...event, t: last.t };
-      return;
-    }
-    heard.push(event);
-  });
-  return heard.slice(0, MAX_SOUNDS);
-};
-
 /**
  * onChange()            read snapshot() again
- * onEvent(kind, detail) shot, hit, wall, pocket (sounds), outcome, choose
+ * onEvent(kind, detail) shot, hit, wall, pocket (sounds, see utils/gameSounds/heard.js), outcome, choose
  * instant()             true: shots are not animated (reduced motion)
  */
 export const createShotFeed = ({ onChange, onEvent, instant = () => false }) => {
@@ -73,7 +59,7 @@ export const createShotFeed = ({ onChange, onEvent, instant = () => false }) => 
       finish();
       return;
     }
-    soundsOf(sim.events).forEach((sound) => later(sound.t, () => onEvent(sound.type, sound)));
+    worthHearing(sim.events, QUIET, SOUND_GAP_MS, MAX_SOUNDS).forEach((sound) => later(sound.t, () => onEvent(sound.type, sound)));
     later(sim.duration + REST_MS, finish);
   };
 

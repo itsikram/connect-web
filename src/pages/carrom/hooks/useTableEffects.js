@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TOP_SPEED } from "../lib/physics";
+import { SIZE, TOP_SPEED } from "../lib/physics";
+import { shotSound, touchSound } from "../../../utils/gameSounds/heard";
 
 const SAY_MS = 1600;
 const RING_MS = 700;
@@ -7,7 +8,8 @@ const SHAKE_MS = 300;
 const HARD = TOP_SPEED * 0.72; // a touch the whole board feels
 const END_AFTER_MS = 450;
 
-const loudness = (speed) => Math.min(1, 0.12 + speed / 2600);
+/** Heard from where it happens: a little to the left or the right. */
+const panOf = (x, flipped) => (x / SIZE - 0.5) * (flipped ? -0.9 : 0.9);
 
 /** Sounds, rings at the pockets and the line over the board, in step with the shot. */
 export const useTableEffects = (play) => {
@@ -49,29 +51,31 @@ export const useTableEffects = (play) => {
     [later],
   );
 
-  /** One event of the table feed (see lib/tableFeed.js). */
+  /** One event of the table feed (see lib/tableFeed.js); `flipped` when seat 1 sits at the bottom. */
   const onTableEvent = useCallback(
-    (kind, detail) => {
+    (kind, detail, flipped = false) => {
+      const hear = ([name, volume], x = SIZE / 2) => play(name, { volume, pan: panOf(x, flipped) });
       switch (kind) {
         case "shot":
           setSaid(null);
-          play("strike", { volume: 0.35 + (detail.shot.power / 1000) * 0.65 });
+          hear(shotSound("carrom", detail.shot.power), detail.shot.x);
           break;
         case "hit":
         case "wall":
-          play(kind, { volume: loudness(detail.speed) });
+          hear(touchSound("carrom", detail), detail.x);
           if (kind === "hit" && detail.speed > HARD) {
             setShaking("tap");
             later(SHAKE_MS, () => setShaking(null));
           }
           break;
         case "pocket":
-          play(detail.kind === "q" ? "queen" : "pocket");
+          if (detail.kind === "q") play("queen");
+          else hear(touchSound("carrom", { type: "pocket", speed: detail.speed }), detail.speed > 0 ? detail.x : undefined);
           if (detail.speed > 0) ring(detail.kind, detail.x, detail.y);
           break;
         case "outcome":
           if (detail.outcome.foul) play("foul");
-          else if (detail.outcome.queen === "covered" && !detail.outcome.potted.includes(0)) play("queen");
+          else if (detail.outcome.queen === "covered" && detail.outcome.winner === null) play("cover");
           break;
         case "start":
           setSaid(null);

@@ -63,7 +63,7 @@ const ParlorGame = ({ game }) => {
   );
 };
 
-/** What `useGameSound` needs for a game; made once so it never changes. */
-export const soundSet = (key) => ({ renderSound, storeKey: `${key}_sounds`, loose: { hit: 0.07, wall: 0.06, card: 0.05 } });
+/** What `useGameSound` needs for a card game; made once so it never changes. */
+export const soundSet = (key) => ({ renderSound, storeKey: `${key}_sounds`, loose: { card: 0.05 } });
 
 export default ParlorGame;

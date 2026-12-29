@@ -266,7 +266,7 @@ test("a shot is played out with its sounds and ends on the state's board", () =>
   const next = stateOf(match, { lastAction: { id: 1, type: "move", seat: 0, event } });
   rerender(<PoolTable {...given} state={next} canAct={false} />);
   expect(given.onBusy).toHaveBeenLastCalledWith(true);
-  expect(given.play).toHaveBeenCalledWith("cue", expect.anything());
+  expect(given.play).toHaveBeenCalledWith("cue_hard", expect.anything());
   act(() => {
     jest.advanceTimersByTime(simulate(event.from, event.shot).duration + 1000);
   });

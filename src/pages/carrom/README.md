@@ -22,8 +22,9 @@ on one device, so all of them are saved and can be continued anywhere.
 
 `physics.js` and `rules.js` have identical copies on the server and in the app;
 `bot.js`, `tableFeed.js`, `art.js` and `words.js` in the app
-(`expo-connect-app/src/lib/carrom`): change all of them. The app makes its sound
-files from its own copy of `sounds.js` (`scripts/carrom-sounds.mjs`).
+(`expo-connect-app/src/lib/carrom`): change all of them. The sounds are
+in `src/utils/gameSounds` (`heard.js` says which one, `carrom.js` how it is made);
+the app has a copy and makes its sound files from it (`scripts/generate-game-sounds.js`).
 
 Shared with chess: the look (`../chess/ChessGame.css`), header, dialogs, people
 picker, seat editor and invitations. Shared with Ludo: its socket, connection

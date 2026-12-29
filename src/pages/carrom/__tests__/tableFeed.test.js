@@ -55,7 +55,7 @@ const tableWith = (spots, extra = {}) => ({
   ...extra,
 });
 /** Seat 0 shoots straight from x at a place. */
-const at = (x, tx, ty, power) => ({ x, ...wholeAim(0, tx - x, ty - 842), power });
+const at = (x, tx, ty, power) => ({ x, ...wholeAim(tx - x, ty - 842), power });
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -94,7 +94,7 @@ test("a shot of the other player plays along its path and only then changes the 
 
 test("the shot on screen ends exactly where the host says", () => {
   const table = newTable("points", ["b", "w"]);
-  const shot = { x: 420, ...wholeAim(1, 90, 400), power: 1000 };
+  const shot = { x: 420, ...wholeAim(90, 400), power: 1000 };
   const { state } = hostShot(table, shot);
   const { pieces, potted } = simulate(state.lastAction.from, shot, 1);
   expect(potted).toEqual(state.lastAction.outcome.potted);
@@ -140,7 +140,7 @@ test("a slow host: the board waits for the word, but nobody can shoot before it"
 test("a shot that isn't allowed never starts", () => {
   const { feed, count } = setup();
   feed.push(stateOf(newTable("classic", ["w", "b"])));
-  expect(feed.shootLocal({ ...BREAK, dy: 10000 })).toBe(false); // backwards
+  expect(feed.shootLocal({ ...BREAK, dx: 0, dy: 0 })).toBe(false); // nowhere
   expect(feed.shootLocal({ ...BREAK, x: 100 })).toBe(false); // off the line
   expect(feed.shootLocal({ ...BREAK, dx: 0.5 })).toBe(false); // not whole
   expect(count("shot")).toBe(0);
@@ -184,7 +184,7 @@ test("a refusal only takes back the shot it is about", () => {
   expect(feed.rejectLocal(0)).toBe(false); // confirmed long ago: its answer was lost
   expect(feed.snapshot().state).toBe(first.state);
 
-  const next = { x: 500, ...wholeAim(1, 0, 1), power: 120 };
+  const next = { x: 500, ...wholeAim(0, 1), power: 120 };
   expect(feed.shootLocal(next)).toBe(true);
   jest.advanceTimersByTime(100);
   expect(feed.rejectLocal(0)).toBe(false); // that one goes on
@@ -284,7 +284,7 @@ test("shots that come while one is playing wait for their turn; far behind, only
   const states = [];
   for (let k = 0; k < 6; k += 1) {
     const seat = table.turn;
-    const played = hostShot(table, { x: 220 + k * 20, ...wholeAim(seat, 0, seat === 0 ? -1 : 1), power: 90 });
+    const played = hostShot(table, { x: 220 + k * 20, ...wholeAim(0, seat === 0 ? -1 : 1), power: 90 });
     states.push(played.state);
     table = played.table;
   }

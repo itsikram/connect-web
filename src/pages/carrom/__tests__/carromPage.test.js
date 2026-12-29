@@ -278,7 +278,7 @@ test("a drag sends one shot the opposite way in whole numbers; the computer answ
   expect(asked("carrom:shoot")[1]).toMatchObject({ shots: 1 });
   expect(asked("carrom:shoot")[1].dy).toBeGreaterThan(0);
   expect(latest().table.shots).toBe(2);
-  expect(mockSounds).toEqual(expect.arrayContaining(["strike", "hit"]));
+  expect(mockSounds).toEqual(expect.arrayContaining(["strike", "break"]));
 });
 
 test("the player in the other seat sees the board turned, and shoots down it", async () => {

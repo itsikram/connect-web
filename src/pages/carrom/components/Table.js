@@ -8,14 +8,14 @@ import Pieces from "./Pieces";
 const FULL_PULL = 420; // board units: a pull this long is full power
 const LEAST = 0.06; // a shorter pull is no shot
 const KEY_POWER = { first: 500, least: 100, step: 50, fast: 150 };
-const KEY_TURN = { step: Math.PI / 180, fast: (5 * Math.PI) / 180, most: (86 * Math.PI) / 180 };
+const KEY_TURN = { step: Math.PI / 180, fast: (5 * Math.PI) / 180 };
 const PLACE_STEP = 8;
 
 /** The shot a pull stands for: the other way, harder the longer it is. Null: too short. */
-const shotOfPull = (seat, flipped, pullX, pullY) => {
+const shotOfPull = (flipped, pullX, pullY) => {
   const part = Math.min(1, Math.hypot(pullX, pullY) / FULL_PULL);
   if (part < LEAST) return null;
-  return { ...wholeAim(seat, ...wayOf(flipped, -pullX, -pullY)), power: Math.round(part * MAX_POWER) };
+  return { ...wholeAim(...wayOf(flipped, -pullX, -pullY)), power: Math.round(part * MAX_POWER) };
 };
 
 /** Rings at a pocket something fell into. */
@@ -76,7 +76,7 @@ const Table = ({ snapshot, flipped, canShoot, waiting, aim, onStep, onShoot, onS
     if (!from || from.id !== event.pointerId) return;
     const units = OUTER / (boardRef.current.getBoundingClientRect().width || 1);
     aim.set({
-      shot: shotOfPull(aim.get().seat, flipped, (event.clientX - from.x) * units, (event.clientY - from.y) * units),
+      shot: shotOfPull(flipped, (event.clientX - from.x) * units, (event.clientY - from.y) * units),
       by: "hand",
     });
   };
@@ -108,9 +108,9 @@ const Table = ({ snapshot, flipped, canShoot, waiting, aim, onStep, onShoot, onS
       angle = Math.atan2(dx, -dy * up);
       power = Math.max(KEY_POWER.least, Math.min(MAX_POWER, shot.power + push));
     }
-    angle = Math.max(-KEY_TURN.most, Math.min(KEY_TURN.most, angle + turn));
+    angle += turn; // all the way round: pieces behind the line can be struck too
     const way = wayOf(flipped, Math.sin(angle), -Math.cos(angle) * up);
-    aim.set({ shot: { ...wholeAim(seat, ...way), power }, by: "keys" });
+    aim.set({ shot: { ...wholeAim(...way), power }, by: "keys" });
   };
 
   const onKeyDown = (event) => {

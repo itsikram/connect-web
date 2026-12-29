@@ -2,12 +2,13 @@
 // the power bar and let go to shoot. In hand, drag the white ball.
 import React, { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { MAX_POWER, R, nearestPlace } from "../lib/poolPhysics";
+import { shotSound, touchSound } from "../../../utils/gameSounds/heard";
 import { useSize } from "../hooks/useSize";
 import { prefersStill } from "../hooks/useStill";
 import AimLayer from "./AimLayer";
 import { BLANK, createAim, shotOf, useShareAim } from "./aimStore";
 import Balls from "./Balls";
-import { fitTable, pocketName, pocketPlace, pointOnTable, startAim, tableTransform, toward, turned, viewBoxOf } from "./geometry";
+import { fitTable, panOf, pocketName, pocketPlace, pointOnTable, startAim, tableTransform, toward, turned, viewBoxOf } from "./geometry";
 import PlayersBar from "./PlayersBar";
 import PowerBar, { LEAST_POWER } from "./PowerBar";
 import { createShotFeed } from "./shotFeed";
@@ -23,8 +24,6 @@ const KEY_TURN = { fine: Math.PI / 720, step: Math.PI / 180, fast: Math.PI / 36 
 const KEY_POWER = { first: 500, step: 50 };
 const MOVE_KEYS = { w: [0, -1], a: [-1, 0], s: [0, 1], d: [1, 0] };
 
-const loudness = (speed) => Math.min(1, 0.12 + speed / 2600);
-
 const PoolTable = ({ state, me, canAct, send, sendAim, onAim, computerTurn, play, onBusy }) => {
   const [aim] = useState(createAim);
   const [, redraw] = useReducer((n) => n + 1, 0);
@@ -32,6 +31,7 @@ const PoolTable = ({ state, me, canAct, send, sendAim, onAim, computerTurn, play
   const press = useRef(null); // { id, kind: 'aim' | 'place' }
   const playRef = useRef(play);
   playRef.current = play;
+  const portraitRef = useRef(false);
   const busyRef = useRef(onBusy);
   busyRef.current = onBusy;
 
@@ -49,13 +49,14 @@ const PoolTable = ({ state, me, canAct, send, sendAim, onAim, computerTurn, play
       },
       onEvent: (kind, detail) => {
         const sound = playRef.current;
+        const hear = ([name, volume], x, y) => sound(name, { volume, pan: x === undefined ? 0 : panOf(portraitRef.current, x, y) });
         if (kind === "shot") {
           setSaid(null);
-          sound("cue", { volume: 0.35 + (detail.event.shot.power / MAX_POWER) * 0.65 });
-        } else if (kind === "hit" || kind === "wall") sound(kind, { volume: loudness(detail.speed) });
-        else if (kind === "pocket") sound("pocket");
+          hear(shotSound("pool", detail.event.shot.power), ...detail.event.from[0]);
+        } else if (kind === "hit" || kind === "wall" || kind === "pocket") hear(touchSound("pool", { ...detail, type: kind }), detail.x, detail.y);
         else if (kind === "outcome") {
           if (detail.event.foul) sound("foul");
+          else if (detail.event.group) sound("group");
           say(outcomeLine(detail.event, detail.state));
         } else if (kind === "choose") say(choiceLine(detail.event, detail.state));
       },
@@ -112,6 +113,7 @@ const PoolTable = ({ state, me, canAct, send, sendAim, onAim, computerTurn, play
     if (!canShoot || now.power < LEAST_POWER) return;
     if (mustCall && now.call === null) {
       aim.set({ power: 0 });
+      play("error");
       setSaid({ id: `call${match.seq}`, text: "Pick a pocket for the 8.", tone: "plain" });
       return;
     }
@@ -161,6 +163,7 @@ const PoolTable = ({ state, me, canAct, send, sendAim, onAim, computerTurn, play
 
   const [rootRef, root] = useSize();
   const portrait = root.height > root.width;
+  portraitRef.current = portrait;
   const [stageRef, stage] = useSize();
   const size = fitTable(portrait, stage.width, stage.height);
   const box = viewBoxOf(portrait);
@@ -198,7 +201,9 @@ const PoolTable = ({ state, me, canAct, send, sendAim, onAim, computerTurn, play
     if (press.current?.id === event.pointerId) drag(event);
   };
   const onPointerEnd = (event) => {
-    if (press.current?.id === event.pointerId) press.current = null;
+    if (press.current?.id !== event.pointerId) return;
+    if (press.current.kind === "place") play("place");
+    press.current = null;
   };
 
   // ------------------------------------------------------------ keyboard
@@ -286,7 +291,7 @@ const PoolTable = ({ state, me, canAct, send, sendAim, onAim, computerTurn, play
                 <AimLayer aim={aim} balls={match.balls} need={need} inHand={inHand} mine={canShoot} playing={playing} />
               </g>
             </svg>
-            {mustCall && <Pockets aim={aim} portrait={portrait} disabled={!canShoot} />}
+            {mustCall && <Pockets aim={aim} portrait={portrait} disabled={!canShoot} play={play} />}
           </div>
           {said && !playing && (
             <p key={said.id} className={`pool-said is-${said.tone}`} data-testid="pool-said">
@@ -323,7 +328,7 @@ const PoolTable = ({ state, me, canAct, send, sendAim, onAim, computerTurn, play
 };
 
 /** The six pockets to choose from for the 8. */
-const Pockets = ({ aim, portrait, disabled }) => {
+const Pockets = ({ aim, portrait, disabled, play }) => {
   const [call, setCall] = useState(aim.get().call);
   useEffect(() => {
     const read = () => setCall(aim.get().call);
@@ -341,7 +346,10 @@ const Pockets = ({ aim, portrait, disabled }) => {
           aria-label={pocketName(portrait, pocket)}
           aria-pressed={call === pocket}
           disabled={disabled}
-          onClick={() => aim.set({ call: pocket })}
+          onClick={() => {
+            play("click");
+            aim.set({ call: pocket });
+          }}
         >
           {call === pocket ? "8" : ""}
         </button>

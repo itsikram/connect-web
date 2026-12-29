@@ -49,7 +49,7 @@ const AimLayer = memo(({ aim, pieces, flipped }) => {
   const hit = meet.hit !== null && pieces[meet.hit];
   const [px, py] = hit ? viewOf(flipped, hit[0], hit[1]) : [0, 0];
   const full = Math.max(0, ux * nx + uy * ny); // 1: hit in the middle, 0: only touched
-  const behind = sy > SIZE / 2 ? NUMBER_AWAY : -NUMBER_AWAY;
+  const behind = uy < 0 ? NUMBER_AWAY : -NUMBER_AWAY;
 
   return (
     <div className={`carrom-aim is-${tone}`} data-testid="carrom-aim" aria-hidden="true">

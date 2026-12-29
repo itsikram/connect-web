@@ -78,7 +78,21 @@ test("thinking in slices answers too, and a cancelled one answers null", async (
   await expect(thinking.promise).resolves.toBe(null);
 });
 
-test("a shot that points at nothing sideways still goes forward", () => {
-  expect(shotProblem(openingPieces(), 0, { x: 300, ...wholeAim(0, 500, 400), power: 500 })).toBe(null);
-  expect(shotProblem(openingPieces(), 1, { x: 300, ...wholeAim(1, -500, -400), power: 500 })).toBe(null);
+test("it takes a piece that lies behind its own line, straight into the near pocket", () => {
+  [0, 1].forEach((seat) => {
+    const pieces = new Array(19).fill(null);
+    pieces[seat === 0 ? 1 : 10] = seat === 0 ? [120, 915] : [120, 85];
+    pieces[seat === 0 ? 10 : 1] = [500, 500];
+    pieces[0] = [560, 500];
+    const table = { ...newTable("classic", ["w", "b"]), pieces, shots: 7, turn: seat };
+    table.got = [[2, 3], [11, 12]];
+    const direct = straightShots(table, seat).filter(({ id, shot }) => id === (seat === 0 ? 1 : 10) && (seat === 0 ? shot.dy > 0 : shot.dy < 0));
+    expect(direct.length).toBeGreaterThan(0);
+    expect(playShot(table, direct[0].shot, { record: false }).outcome.potted).toContain(seat === 0 ? 1 : 10);
+  });
+});
+
+test("a shot back at the own side is allowed", () => {
+  expect(shotProblem(openingPieces(), 0, { x: 300, ...wholeAim(500, 400), power: 500 })).toBe(null);
+  expect(shotProblem(openingPieces(), 1, { x: 300, ...wholeAim(-500, -400), power: 500 })).toBe(null);
 });
