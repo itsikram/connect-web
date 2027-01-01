@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import api from "../api/api";
+import { useReporterState } from "../bugReport/reporterState";
 
 // Admin-controlled feature flags from GET /config/flags. Fetched once per page
 // load and shared by every component. Until they arrive, features count as on
@@ -36,6 +37,8 @@ export const getFeatureFlags = () => fetchFlags();
 
 const useFeatureFlags = () => {
   const [flags, setFlags] = useState(cachedFlags || {});
+  // Not for everyone or no one, but for the people chosen in the admin panel.
+  const { allowed: bugReports } = useReporterState();
 
   useEffect(() => {
     listeners.add(setFlags);
@@ -44,7 +47,7 @@ const useFeatureFlags = () => {
     return () => listeners.delete(setFlags);
   }, []);
 
-  return flags;
+  return useMemo(() => ({ ...flags, bugReports }), [flags, bugReports]);
 };
 
 export default useFeatureFlags;

@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import { drawMarks } from "../bugReport/drawMarks";
 import { deleteReport, listReports, readFile, REPORTS_CHANGED, videoKey } from "../bugReport/reportStore";
 import { clock, markCount, reportSummary } from "../bugReport/reportText";
-import { isBugButtonOn, requestBugReport, setBugButtonOn } from "../bugReport/reporterState";
+import { requestBugReport, setBugButtonOn, useReporterState } from "../bugReport/reporterState";
 import { canRecordScreen } from "../bugReport/screenRecorder";
 import { canCopyPicture, copyPicture, copyReports } from "../bugReport/sendReport";
 import { copyText } from "../utils/messageCopy";
@@ -60,7 +60,7 @@ const saveFile = (blob, name) => {
 /** Menu > Bug reports: the switch for the bug button, and what was reported. */
 const BugReportsPage = () => {
   const myId = useSelector((state) => state.profile?._id);
-  const [on, setOn] = useState(isBugButtonOn);
+  const { allowed, on } = useReporterState();
   const [reports, setReports] = useState(null);
   const [copying, setCopying] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -81,6 +81,7 @@ const BugReportsPage = () => {
 
   // A screenshot from the clipboard (Windows+Shift+S, then Ctrl+V).
   useEffect(() => {
+    if (!allowed) return undefined;
     const onPaste = (event) => {
       const file = Array.from(event.clipboardData?.files || []).find((entry) => entry.type.startsWith("image/"));
       if (!file) return;
@@ -89,12 +90,7 @@ const BugReportsPage = () => {
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, []);
-
-  const toggle = () => {
-    setBugButtonOn(!on);
-    setOn(!on);
-  };
+  }, [allowed]);
 
   const copy = async (list, id) => {
     if (copying) return;
@@ -154,38 +150,44 @@ const BugReportsPage = () => {
         <p>Mark what is wrong, type a few words, copy the message and paste it where the bug gets fixed. Reports stay on this device until you copy them.</p>
       </header>
 
-      <button type="button" className="bugp-switch" role="switch" aria-checked={on} onClick={toggle}>
-        <span>
-          <strong>Bug button on every page</strong>
-          <small>Picture, video or a written note, from any page. Drag it if it is in the way. Picture at once: Alt+Shift+R.</small>
-        </span>
-        <span className="bugp-toggle" aria-hidden="true" />
-      </button>
-
-      <div className="bugp-new">
-        <button type="button" onClick={() => requestBugReport("note")}>
-          <i className="fas fa-pen" aria-hidden="true" /> Write a note
-        </button>
-        <button type="button" onClick={() => chooser.current?.click()}>
-          <i className="fas fa-image" aria-hidden="true" /> Choose a picture
-        </button>
-        {canRecordScreen() ? (
-          <button type="button" onClick={() => requestBugReport("video")}>
-            <i className="fas fa-video" aria-hidden="true" /> Record the screen
+      {allowed ? (
+        <>
+          <button type="button" className="bugp-switch" role="switch" aria-checked={on} onClick={() => setBugButtonOn(!on)}>
+            <span>
+              <strong>Bug button on every page</strong>
+              <small>Picture, video or a written note, from any page. Drag it if it is in the way. Picture at once: Alt+Shift+R.</small>
+            </span>
+            <span className="bugp-toggle" aria-hidden="true" />
           </button>
-        ) : null}
-        <input
-          ref={chooser}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) requestBugReport("file", { file });
-          }}
-        />
-      </div>
+
+          <div className="bugp-new">
+            <button type="button" onClick={() => requestBugReport("note")}>
+              <i className="fas fa-pen" aria-hidden="true" /> Write a note
+            </button>
+            <button type="button" onClick={() => chooser.current?.click()}>
+              <i className="fas fa-image" aria-hidden="true" /> Choose a picture
+            </button>
+            {canRecordScreen() ? (
+              <button type="button" onClick={() => requestBugReport("video")}>
+                <i className="fas fa-video" aria-hidden="true" /> Record the screen
+              </button>
+            ) : null}
+            <input
+              ref={chooser}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) requestBugReport("file", { file });
+              }}
+            />
+          </div>
+        </>
+      ) : (
+        <p>Bug reports are not switched on for your account.</p>
+      )}
 
       {fresh.length > 1 ? (
         <button type="button" className="bugp-all" disabled={Boolean(copying)} onClick={() => copy(fresh, "all")}>
@@ -212,7 +214,7 @@ const BugReportsPage = () => {
         </div>
       ) : null}
 
-      {reports && !reports.length ? (
+      {allowed && reports && !reports.length ? (
         <div className="bugp-empty">
           <i className="fas fa-bug" aria-hidden="true" />
           <p>No reports yet.</p>

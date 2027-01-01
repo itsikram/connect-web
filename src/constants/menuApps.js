@@ -289,6 +289,7 @@ export const MENU_APPS = [
     icon: "🐞",
     faIcon: "fa-bug",
     href: "/bug-reports",
+    flag: "bugReports",
   },
   {
     key: "settings",

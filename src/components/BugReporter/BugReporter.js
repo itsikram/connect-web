@@ -7,11 +7,12 @@ import { pageInfo, watchErrors } from "../../bugReport/pageInfo";
 import { newReportId, newShotKey, videoKey } from "../../bugReport/reportStore";
 import { clock } from "../../bugReport/reportText";
 import {
-  REPORTER_CHANGED,
   REPORT_REQUEST,
   buttonPlace,
-  isBugButtonOn,
+  checkBugAccess,
   keepButtonPlace,
+  setReporterAccount,
+  useReporterState,
 } from "../../bugReport/reporterState";
 import { canRecordScreen, startScreenRecording } from "../../bugReport/screenRecorder";
 import { showErrorToast } from "../../utils/toastUtils";
@@ -21,8 +22,8 @@ const BugReportEditor = lazy(() => import("./BugReportEditor"));
 
 /*
  * The bug button: a small menu on every page (picture of the page, video of the
- * screen, a written note, the list) while it is switched on in Menu > Bug
- * reports. Alt+Shift+R takes the picture at once.
+ * screen, a written note, the list) for the people chosen in the admin panel,
+ * until they hide it in Menu > Bug reports. Alt+Shift+R takes the picture at once.
  */
 
 const DRAG_PX = 6;
@@ -177,7 +178,7 @@ const BugButton = ({ busy, recording, onPicture, onVideo, onNote, onList, onStop
 
 const BugReporter = ({ myId }) => {
   const navigate = useNavigate();
-  const [on, setOn] = useState(isBugButtonOn);
+  const { on } = useReporterState();
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -187,9 +188,14 @@ const BugReporter = ({ myId }) => {
   draftRef.current = draft;
 
   useEffect(() => {
-    const update = () => setOn(isBugButtonOn());
-    window.addEventListener(REPORTER_CHANGED, update);
-    return () => window.removeEventListener(REPORTER_CHANGED, update);
+    setReporterAccount(myId);
+    return () => setReporterAccount("");
+  }, [myId]);
+  // Back in this tab: the list in the admin panel may have changed.
+  useEffect(() => {
+    const look = () => document.visibilityState === "visible" && checkBugAccess();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
   }, []);
   useEffect(() => {
     if (on) watchErrors(api);
