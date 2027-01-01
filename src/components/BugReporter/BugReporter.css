@@ -1,0 +1,98 @@
+/* Above everything of Connect except its lock (AppLock.css, 2147483000). */
+.bugr-layer { position: fixed; inset: 64px 0 76px; z-index: 2147482500; pointer-events: none; }
+html.app-locked .bugr-layer, html.app-locked .bugr-editor { display: none; }
+
+.bugr-button { position: absolute; pointer-events: auto; touch-action: none; user-select: none; }
+.bugr-button > button {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; height: 48px; padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 24px; background: #0a465a; color: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); font-size: 18px; opacity: 0.85; cursor: pointer;
+}
+.bugr-button > button:hover, .bugr-button > button:focus-visible, .bugr-button > button[aria-expanded="true"] { opacity: 1; }
+.bugr-button.is-recording > button { padding: 0 16px; background: #c81e3a; font-size: 14px; font-weight: 700; opacity: 1; }
+.bugr-menu {
+  position: absolute; width: 214px; padding: 6px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px;
+  background: #0c1d25; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.bugr-menu.is-right { right: 56px; }
+.bugr-menu.is-left { left: 56px; }
+.bugr-menu.is-up { bottom: 0; }
+.bugr-menu.is-down { top: 0; }
+.bugr-menu button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 11px;
+  background: transparent; color: #eef4f7; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer;
+}
+.bugr-menu button:hover, .bugr-menu button:focus-visible { background: rgba(255, 255, 255, 0.1); }
+.bugr-menu i { width: 20px; text-align: center; color: #3cc6e2; }
+.bugr-stop { width: 13px; height: 13px; border-radius: 3px; background: #fff; }
+.bugr-time { font-variant-numeric: tabular-nums; }
+
+.bugr-editor {
+  position: fixed; top: 0; right: 0; left: 0; z-index: 2147482500; height: 100dvh;
+  display: flex; flex-direction: column; background: #0c1317; color: #eef4f7; font-size: 15px;
+}
+.bugr-editor:focus { outline: none; }
+.bugr-editor button { font: inherit; cursor: pointer; }
+.bugr-editor button:disabled { opacity: 0.6; cursor: default; }
+.bugr-top {
+  display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+}
+.bugr-spacer { flex: 1; }
+.bugr-editor .bugr-plain, .bugr-editor .bugr-primary { min-height: 42px; padding: 6px 12px; border: 0; border-radius: 21px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.bugr-editor .bugr-plain { background: transparent; color: #dbe7ec; }
+.bugr-editor .bugr-plain:hover { background: rgba(255, 255, 255, 0.1); }
+.bugr-editor .bugr-plain.is-danger { color: #ff8b9c; }
+.bugr-editor .bugr-primary { padding: 6px 16px; background: #057a97; color: #fff; }
+
+.bugr-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bugr-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bugr-stage { flex: 1; min-height: 0; margin: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.bugr-picture { position: relative; flex: none; cursor: crosshair; touch-action: none; user-select: none; }
+.bugr-picture img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.bugr-mark { position: absolute; border: 3px solid #ff2d55; border-radius: 4px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); pointer-events: none; }
+.bugr-mark.is-active { background: rgba(255, 45, 85, 0.14); }
+.bugr-mark.is-drawing { border-style: dashed; }
+.bugr-editor .bugr-mark-number, .bugr-number {
+  display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0;
+  border: 2px solid #fff; border-radius: 50%; background: #ff2d55; color: #fff; font-size: 13px; font-weight: 700;
+}
+.bugr-editor .bugr-mark-number { position: absolute; top: -5px; left: -5px; pointer-events: auto; }
+
+.bugr-side { display: flex; flex-direction: column; gap: 8px; max-height: 44%; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; border-top: 1px solid rgba(255, 255, 255, 0.12); background: #111b21; }
+.bugr-hint, .bugr-small { margin: 0; font-size: 13px; line-height: 1.4; color: #b4c4cc; }
+.bugr-small { font-size: 12px; }
+.bugr-row { display: flex; align-items: flex-start; gap: 8px; }
+.bugr-number { flex: none; margin-top: 8px; }
+.bugr-editor textarea {
+  flex: 1; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 9px 11px; resize: vertical;
+  border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; background: #0c1317; color: #eef4f7; font: inherit; font-size: 16px; line-height: 1.35;
+}
+.bugr-editor textarea.bugr-note { flex: none; }
+.bugr-editor textarea:focus { border-color: #06acce; outline: 2px solid rgba(6, 172, 206, 0.45); }
+.bugr-editor textarea::placeholder { color: #8fa3ad; }
+.bugr-editor .bugr-round { flex: none; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #dbe7ec; }
+.bugr-editor .bugr-round:hover { background: rgba(255, 255, 255, 0.1); }
+
+.bugr-tabs { display: flex; gap: 6px; padding: 8px 10px 0; overflow-x: auto; }
+.bugr-tabs button { flex: none; min-height: 36px; padding: 4px 14px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 18px; background: transparent; color: #dbe7ec; font-size: 13px; font-weight: 600; }
+.bugr-tabs button[aria-selected="true"] { border-color: #057a97; background: #057a97; color: #fff; }
+.bugr-video { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 10px; }
+.bugr-video video { flex: 1; width: 100%; min-height: 0; object-fit: contain; background: #000; }
+.bugr-video-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; }
+.bugr-video-bar input { flex: 1 1 120px; min-width: 0; accent-color: #06acce; }
+.bugr-video-time { font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.bugr-message { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 720px; margin: 0 auto; padding: 16px; }
+.bugr-message p { margin: 0; }
+.bugr-message-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.bugr-add { display: flex; flex-wrap: wrap; gap: 4px; }
+.bugr-body.is-note { max-width: 720px; width: 100%; margin: 0 auto; }
+.bugr-body.is-note .bugr-side { flex: 1; width: 100%; max-height: none; border: 0; background: transparent; }
+.bugr-editor .is-note textarea.bugr-note { min-height: 180px; }
+
+@media (min-width: 800px) {
+  .bugr-body { flex-direction: row; }
+  .bugr-side { width: 340px; max-height: none; border-top: 0; border-left: 1px solid rgba(255, 255, 255, 0.12); }
+}

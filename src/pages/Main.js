@@ -159,6 +159,7 @@ const AudioCall = lazy(() => import("../components/AudioCall/AudioCall.js"));
 const ScreenShareRequests = lazy(() => import("../components/ScreenShare/ScreenShareRequests.js"));
 const WalkieTalkie = lazy(() => import("../walkie/WalkieTalkie.js"));
 const NearbyPeople = lazy(() => import("../components/NearbyPeople/NearbyPeople.js"));
+const BugReporter = lazy(() => import("../components/BugReporter/BugReporter.js"));
 const SinglePost = lazy(() => import("../components/post/SinglePost.js"));
 const SearchResults = lazy(() => import("./SearchResults"));
 const NotificationTest = lazy(() => import("../components/NotificationTest.js"));
@@ -219,6 +220,7 @@ const HeartRate = lazy(() => import("./HeartRate.js"));
 const BloodPressure = lazy(() => import("./BloodPressure.js"));
 const WalkieTalkiePage = lazy(() => import("./WalkieTalkiePage.js"));
 const CallRecordingsPage = lazy(() => import("./CallRecordingsPage.js"));
+const BugReportsPage = lazy(() => import("./BugReportsPage.js"));
 const Health = lazy(() => import("./Health.js"));
 const Rehab = lazy(() => import("./recovery/RecoveryRoutes"));
 const Camera = lazy(() => import("./Camera.js"));
@@ -2541,6 +2543,14 @@ const Main = () => {
               }
             />
             <Route
+              path="/bug-reports"
+              element={
+                <ProtectedRoute>
+                  <BugReportsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/blood-pressure"
               element={
                 <ProtectedRoute>
@@ -2612,6 +2622,7 @@ const Main = () => {
           <ScreenShareRequests myId={profileId} />
           <WalkieTalkie myId={profileId} />
           <NearbyPeople myId={profileId} />
+          <BugReporter myId={profileId} />
         </Suspense>
       ) : null}
       {isAuthenticated && profileId ? <StickyChatBoxContainer /> : null}

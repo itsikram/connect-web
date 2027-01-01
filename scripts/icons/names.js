@@ -41,6 +41,7 @@ const FA = list({
   "plus-circle": "plus-circle",
   "minus-circle": "minus-circle",
   ban: "ban",
+  bug: "bug",
   verified: "badge-check",
   dot: "circle",
   "dot-circle": "dot-circle",

@@ -279,6 +279,18 @@ export const MENU_APPS = [
     href: "/rehab",
   },
   {
+    key: "bug-reports",
+    name: "Bug reports",
+    short: "Bug reports",
+    bn: "বাগ রিপোর্ট",
+    desc: "Mark what is wrong on a picture or video and copy the message",
+    say: "Bug reports. Show what is wrong on a page.",
+    sayBn: "বাগ রিপোর্ট। পেজে কী ভুল আছে তা দেখিয়ে দিন।",
+    icon: "🐞",
+    faIcon: "fa-bug",
+    href: "/bug-reports",
+  },
+  {
     key: "settings",
     name: "Settings",
     short: "Settings",

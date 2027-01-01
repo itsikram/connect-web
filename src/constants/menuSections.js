@@ -129,6 +129,7 @@ export const MENU_SECTIONS = [
         say: "Get the app. Install Connect on your phone.",
         sayBn: "অ্যাপ নিন। ফোনে কানেক্ট ইনস্টল করুন।",
       },
+      app("bug-reports", { icon: "fas fa-bug", colors: BRAND_TILES.dark }),
       app("settings", { icon: "fas fa-cog", colors: BRAND_TILES.deep }),
     ],
   },

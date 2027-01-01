@@ -49,6 +49,7 @@ const TILE_EXTRAS = {
   marketplace: { hint: "Buy and sell things", words: "shop market products কেনাবেচা" },
   wallet: { hint: "Your coins", words: "money coins payment balance কয়েন টাকা" },
   "download-app": { hint: "Install Connect on your phone", words: "android iphone ios apk install mobile অ্যাপ" },
+  "bug-reports": { words: "report a problem error screenshot screen record video mark fix feedback correction সমস্যা ভুল", after: true },
   settings: { words: "preferences options control" },
 };
 
